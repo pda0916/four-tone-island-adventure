@@ -430,7 +430,7 @@ levels.push({waves:6,count:5,interval:5.5,speed:.023,slots:16,hint:'隱藏・六
 const bossSequence=monsterSets.map(set=>set.boss);
 function saveLearning(){try{localStorage.setItem('toneTowerLearning',JSON.stringify(state.learning))}catch{}}
 function hiddenStagesUnlocked(learning=state?.learning||loadLearning()){return [1,2,3,4].every(n=>learning.clearedStages?.includes(n))}
-function bossRushUnlocked(learning=state?.learning||loadLearning()){return [1,2,3,4,5,6].every(n=>learning.clearedStages?.includes(n))}
+function bossRushUnlocked(){return true}
 function markStageCleared(stage){recordAggregateStat('level_complete',stage);if(!state.learning.clearedStages.includes(stage)){state.learning.clearedStages.push(stage);state.learning.clearedStages.sort((a,b)=>a-b);saveLearning()}}
 function difficultyProfile(){let d=state?.learning||loadLearning(),ratio=d.attempts?d.correct/d.attempts:0;if(d.attempts>=10&&ratio>=.82)return{label:'熟練挑戰',speed:1.12};if(d.attempts>=10&&ratio>=.58)return{label:'一般練習',speed:.96};return{label:'放慢節奏',speed:.78}}
 function fresh(){return{running:false,paused:false,result:'',wave:0,levelWave:1,lives:10,gold:Math.max(1000,loadGold()),learning:loadLearning(),checkedLearningEnemies:[],lastMonsterTone:0,score:0,kills:0,combo:0,spawned:0,waveSize:0,enemies:[],towers:[],nextId:0,fireClock:0,lastSpawn:0,castleCooldown:1.5}}
