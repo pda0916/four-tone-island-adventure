@@ -5,6 +5,6 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
-    rollupOptions: { input: ['index.html', 'tone.html', 'math.html'] },
+    rollupOptions: { input: ['index.html', 'tone.html', 'math.html', 'adventure.html'] },
   },
 });
