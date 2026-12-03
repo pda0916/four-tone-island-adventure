@@ -24,7 +24,7 @@
 <div class="overlay" id="menu"><div class="modal"><a class="lobby-link" href="./index.html">← 回遊戲大廳</a><div style="font-size:52px">🧮🏰</div><h1>數學守衛戰</h1><p>答對數學題，再自己選擇防禦塔的位置守城！</p><div class="monster-showcase" aria-label="本遊戲怪物角色"><span><b>👾</b>數字小怪</span><span><b>🐲</b>算術龍</span><span><b>🦖</b>減法恐龍</span><span><b>👹</b>混合怪</span><span><b>🐉</b>關主魔王</span></div><div class="stages" id="stages"></div><button class="btn" id="startBtn">開始第 1 關</button><p style="font-size:13px;color:#587287">每題有四個答案。答對後點選地圖空位放塔；算錯可重試，不會扣分。</p></div></div><div class="overlay hide" id="result"><div class="modal"><div id="resultIcon" style="font-size:64px">🎉</div><h1 id="resultTitle">挑戰成功！</h1><p id="resultText"></p><button class="btn" id="againBtn">再玩一次</button><button class="btn" id="homeBtn">回關卡地圖</button></div></div><div class="overlay hide" id="pause"><div class="modal"><div style="font-size:54px">⏸️</div><h1>休息一下</h1><p>準備好了再繼續守城！</p><button class="btn" id="resumeBtn">繼續遊戲</button><button class="btn" id="pauseHomeBtn">回關卡地圖</button></div></div>
 <script>
 (()=>{'use strict';
-const configs=[{name:'加法森林',detail:'加法暖身｜10 以內',op:'+',min:0,max:5,answerMax:10,enemyHp:2,bossHp:2,waves:1,count:3,speed:.0045,slots:6},{name:'加法山谷',detail:'加法練習｜20 以內',op:'+',min:1,max:10,answerMax:20,enemyHp:2,bossHp:3,waves:1,count:4,speed:.0048,slots:7},{name:'減法沙漠',detail:'減法練習｜20 以內',op:'-',min:5,max:15,subMax:10,answerMax:20,enemyHp:3,bossHp:3,waves:2,count:3,speed:.005,slots:8},{name:'混合城堡',detail:'加減混合｜20 以內',op:'mix',min:10,max:20,subMax:10,answerMax:20,enemyHp:3,bossHp:4,waves:2,count:3,speed:.0052,slots:10}];
+const configs=[{name:'加法森林',detail:'加法暖身｜10 以內',op:'+',min:0,max:5,answerMax:10,enemyHp:4,bossHp:4,waves:1,count:3,speed:.0032,slots:6},{name:'加法山谷',detail:'加法練習｜20 以內',op:'+',min:1,max:10,answerMax:20,enemyHp:5,bossHp:6,waves:1,count:4,speed:.0034,slots:7},{name:'減法沙漠',detail:'減法練習｜20 以內',op:'-',min:5,max:15,subMax:10,answerMax:20,enemyHp:6,bossHp:7,waves:2,count:3,speed:.0036,slots:8},{name:'混合城堡',detail:'加減混合｜20 以內',op:'mix',min:10,max:20,subMax:10,answerMax:20,enemyHp:7,bossHp:9,waves:2,count:3,speed:.0038,slots:10}];
 const boardMaps=[
 {route:[[-3,28],[94,28],[94,43],[14,43],[14,62],[88,62],[88,78],[104,78]],slots:[[44,26],[40,23],[91,25],[92,48],[12,49],[53,44],[12,68],[57,67],[96,64],[15,86],[68,86],[68,96]]},
 {route:[[-3,30],[84,30],[84,38],[17,38],[17,58],[83,58],[83,78],[33,78],[33,93],[104,93]],slots:[[12,27],[47,27],[94,29],[91,48],[48,48],[10,48],[10,68],[49,68],[94,68],[15,87],[65,87],[70,96]]},
@@ -45,6 +45,7 @@ function resume(){if(ended)return;paused=false;$('pause').classList.add('hide');
 $('startBtn').onclick=startGame;$('againBtn').onclick=startGame;$('homeBtn').onclick=()=>{clearTimeout(advanceTimer);$('result').classList.add('hide');$('menu').classList.remove('hide');renderStages()};$('pauseBtn').onclick=pauseGame;$('resumeBtn').onclick=resume;$('pauseHomeBtn').onclick=()=>{clearTimeout(advanceTimer);paused=false;ended=true;cancelAnimationFrame(timer);$('pause').classList.add('hide');$('menu').classList.remove('hide');renderStages()};renderStages();
 })();
 </script></body></html>
+
 
 
 
