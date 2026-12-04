@@ -1,0 +1,16 @@
+{
+  "id": "/four-tone-island-adventure/",
+  "name": "星星守衛基地｜兒童數學與聲調遊戲",
+  "short_name": "星星守衛",
+  "description": "聲調守衛戰、數學守衛戰與星芽旅團冒險遊戲",
+  "start_url": "/four-tone-island-adventure/",
+  "scope": "/four-tone-island-adventure/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#163854",
+  "theme_color": "#163854",
+  "icons": [
+    { "src": "/four-tone-island-adventure/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
