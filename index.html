@@ -34,5 +34,5 @@
   <p class="note"><b>每一題都是一次出擊機會</b><br>慢慢想、答對後再選防禦塔位置；答錯可以重新計算，不會扣星星。</p>
   <footer>聲調守衛基地｜為小小學習者設計</footer>
 </main>
-</body>
+<script>const gameStatsEndpoint='https://tone-guard-stats.pda0916.chatgpt.site/api/collect';function recordGameStat(event,level){try{fetch(gameStatsEndpoint,{method:'POST',mode:'cors',headers:{'content-type':'text/plain;charset=UTF-8'},body:JSON.stringify({game:'lobby',event,...(level?{level}:{})}),keepalive:true}).catch(()=>{})}catch{}}try{let k='statsPage:lobby';if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');recordGameStat('page_view')}}catch{recordGameStat('page_view')}</script></body>
 </html>
