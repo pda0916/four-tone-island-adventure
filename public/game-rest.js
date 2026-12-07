@@ -41,6 +41,15 @@
       <button type="button" data-rest-listen>🔊 再聽一次</button>
       <button type="button" data-rest-continue disabled>繼續遊戲</button>
     </div>
+    <button class="rest-challenge" type="button" data-rest-challenge aria-expanded="false" aria-controls="restAddition">挑戰三位數加法</button>
+    <form id="restAddition" hidden>
+      <label class="rest-equation" for="restAnswer"></label>
+      <div class="rest-buttons">
+        <input id="restAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="輸入答案">
+        <button type="submit">送出答案</button>
+      </div>
+      <p class="rest-feedback" role="status"></p>
+    </form>
   `;
   const style = document.createElement('style');
   style.textContent = `
@@ -51,12 +60,22 @@
     #sharedGameRest .rest-buttons { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
     #sharedGameRest button { color:#3b290e; background:#ffd77e; border:0; border-radius:10px; padding:9px 16px; font:inherit; font-weight:800; min-height:44px; }
     #sharedGameRest button:disabled { opacity:.5; }
+    #sharedGameRest .rest-challenge { margin-top:12px; background:#f2e5bf; }
+    #sharedGameRest .rest-equation { display:block; margin:10px 0 6px; font-size:20px; font-weight:800; }
+    #sharedGameRest input { width:112px; padding:8px; color:#253b50; background:#fffdf5; border:2px solid #947c4d; border-radius:8px; text-align:center; font-size:17px; }
+    #sharedGameRest .rest-feedback { margin:6px 0 0; color:#9a342c; }
   `;
   document.head.append(style);
   document.body.append(dialog);
   const timer = dialog.querySelector('.rest-time');
   const continueButton = dialog.querySelector('[data-rest-continue]');
   const listenButton = dialog.querySelector('[data-rest-listen]');
+  const challengeButton = dialog.querySelector('[data-rest-challenge]');
+  const addition = dialog.querySelector('#restAddition');
+  const answerInput = dialog.querySelector('#restAnswer');
+  const equation = addition.querySelector('.rest-equation');
+  const feedback = addition.querySelector('.rest-feedback');
+  let problem;
   const speech = window.speechSynthesis;
   const canSpeak = Boolean(speech && window.SpeechSynthesisUtterance);
   listenButton.hidden = !canSpeak;
@@ -75,9 +94,40 @@
     } catch {}
   }
 
-  const restIntro = '休息一下吧！你已經玩了三十分鐘。先喝口水、看看遠方。等倒數結束，再按繼續遊戲。';
+  const restIntro = '休息一下吧！你已經玩了三十分鐘。等倒數結束，就能繼續遊戲。也可以挑戰三位數加法，答對就能提前繼續。';
   const restFinished = '休息時間到了！按繼續遊戲，就可以再玩囉。';
-  listenButton.onclick = () => sayRest(Date.now() < state.until ? restIntro : restFinished);
+  const speakProblem = () => sayRest(`請問 ${problem.left} 加 ${problem.right} 等於多少？`);
+  listenButton.onclick = () => {
+    if (Date.now() >= state.until) sayRest(restFinished);
+    else if (problem && !addition.hidden) speakProblem();
+    else sayRest(restIntro);
+  };
+  challengeButton.onclick = () => {
+    if (state.until <= Date.now()) return;
+    if (!problem) {
+      const threeDigits = () => 100 + Math.floor(Math.random() * 900);
+      problem = { left: threeDigits(), right: threeDigits() };
+      equation.textContent = `${problem.left} ＋ ${problem.right} ＝ ？`;
+    }
+    addition.hidden = false;
+    challengeButton.setAttribute('aria-expanded', 'true');
+    answerInput.focus();
+    speakProblem();
+  };
+
+  addition.onsubmit = event => {
+    event.preventDefault();
+    if (!locked || !problem || addition.hidden || state.until <= Date.now()) return;
+    const text = answerInput.value.trim();
+    if (!/^\d{1,4}$/.test(text) || Number(text) !== problem.left + problem.right) {
+      feedback.textContent = '再算一次，答對就能繼續。';
+      answerInput.select();
+      sayRest('再算一次，答對就能繼續。');
+      return;
+    }
+    save(blank());
+    resumePlay();
+  };
   dialog.addEventListener('cancel', event => event.preventDefault());
   window.addEventListener('keydown', event => {
     if (locked && !dialog.contains(event.target)) {
@@ -91,6 +141,12 @@
       if (!locked) {
         locked = true;
         finishAnnounced = false;
+        problem = undefined;
+        addition.hidden = true;
+        challengeButton.hidden = false;
+        challengeButton.setAttribute('aria-expanded', 'false');
+        answerInput.value = '';
+        feedback.textContent = '';
         game.onLock?.();
         dialog.showModal();
         sayRest(restIntro);
@@ -101,6 +157,8 @@
     } else if (locked) {
       timer.textContent = '休息時間到了！';
       continueButton.disabled = false;
+      addition.hidden = true;
+      challengeButton.hidden = true;
       if (!finishAnnounced && pageVisible) {
         finishAnnounced = true;
         sayRest(restFinished);
@@ -125,14 +183,17 @@
     wasPlaying = pageVisible && !locked && Boolean(game.isPlaying?.());
   }
 
-  continueButton.onclick = () => {
-    update();
-    if (state.until > Date.now()) return;
+  function resumePlay() {
     locked = false;
     if (canSpeak) speech.cancel();
     dialog.close();
     game.onContinue?.();
     update();
+  }
+  continueButton.onclick = () => {
+    update();
+    if (!locked || state.until > Date.now()) return;
+    resumePlay();
   };
   window.gameRest = { blocked: () => locked || state.until > Date.now() };
   window.addEventListener('storage', event => {
