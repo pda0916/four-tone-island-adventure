@@ -1,0 +1,118 @@
+#victoryScene {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  margin: 12px 0;
+  border: 2px solid #b58c49;
+  border-radius: 16px;
+  background: #435263;
+  container-type: inline-size;
+}
+
+#victoryScene > * { position: absolute; }
+.victory-landscape { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.victory-shade { inset: 0; background: linear-gradient(#17253672, transparent 65%, #080b1f44); }
+.victory-banner {
+  z-index: 2;
+  inset: 7% 2% auto;
+  font-size: clamp(20px, 6cqw, 42px);
+  color: #fff4cc;
+  text-shadow: 0 3px #422829, 0 0 12px #24182a;
+  animation: victory-title .58s var(--celebrate-at) both cubic-bezier(.2,.75,.33,1.3);
+}
+.victory-castle { left: 7%; bottom: 16%; height: 40%; object-fit: contain; }
+.victory-hero {
+  left: var(--left);
+  bottom: 15%;
+  width: 10%;
+  aspect-ratio: 354.8 / 887;
+  background: var(--heroes) var(--crop) 0 / 500% 100% no-repeat;
+  filter: drop-shadow(0 5px 3px #19172990);
+  transform-origin: center bottom;
+  animation: victory-hop .48s var(--delay) 3 ease-in-out;
+}
+.victory-flag {
+  right: 10%;
+  bottom: 14%;
+  font-size: 12cqw;
+  transform-origin: bottom center;
+  animation: victory-flag .65s .45s both cubic-bezier(.18,.84,.25,1.3);
+}
+.victory-confetti {
+  left: var(--x);
+  top: -8%;
+  width: 5px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--color);
+  animation: victory-fall 1.65s calc(var(--celebrate-at) + var(--delay)) both ease-out;
+}
+.victory-rescue .victory-hero { animation: victory-approach .95s var(--delay) both ease-out; }
+.victory-boss {
+  z-index: 1;
+  right: 12%;
+  bottom: 13%;
+  width: 23%;
+  aspect-ratio: 564 / 664;
+  background: var(--boss) 100% 23.3333% / 385.1064% 109.0361% no-repeat;
+  animation: victory-boss-fade .72s .25s both ease-in;
+}
+.victory-princess {
+  right: 15%;
+  bottom: 14%;
+  height: 44%;
+  width: 15%;
+  object-fit: contain;
+  animation: victory-free .85s 1.42s both ease-in-out;
+}
+.victory-cage {
+  right: 13%;
+  bottom: 12%;
+  width: 19%;
+  height: 48%;
+  display: grid;
+  place-items: center;
+  border: .85cqw solid #553d52;
+  border-radius: 30% 30% 5% 5% / 20% 20% 5% 5%;
+  background: repeating-linear-gradient(90deg, transparent 0 13%, #553d52 13% 17%);
+  box-shadow: 0 5px 10px #30243a7d;
+  font-size: 5cqw;
+  transform-origin: right bottom;
+  animation: victory-unlock .72s 1.05s both ease-in-out;
+}
+@keyframes victory-title {
+  from { opacity: 0; transform: translateY(-28%) scale(.75); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes victory-hop { 50% { transform: translateY(-18%) rotate(-5deg); } }
+@keyframes victory-flag {
+  from { opacity: 0; transform: translateY(40%) rotate(-16deg) scale(.55); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes victory-fall {
+  from { opacity: 0; }
+  16% { opacity: 1; }
+  to { transform: translate(var(--drift), 56cqw) rotate(540deg); opacity: 0; }
+}
+@keyframes victory-approach {
+  from { transform: translateX(-19cqw); opacity: 0; }
+  25% { opacity: 1; }
+  to { transform: none; }
+}
+@keyframes victory-boss-fade {
+  35% { transform: scale(1.08); filter: brightness(1.5); }
+  to { transform: translateY(11%) scale(.55); opacity: 0; }
+}
+@keyframes victory-unlock {
+  30% { transform: rotate(-4deg); }
+  to { transform: translateX(42%) rotate(14deg); opacity: 0; }
+}
+@keyframes victory-free {
+  50% { transform: translate(-26%, -10%); }
+  to { transform: translate(-46%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #victoryScene > * { animation-duration: .01s; animation-delay: 0s; }
+  #victoryScene .victory-confetti { display: none; }
+}
