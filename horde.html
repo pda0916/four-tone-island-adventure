@@ -182,7 +182,7 @@ if (playMs >= 30*60*1000) {
   return;
 }
 if (now-lastSaved >= 1000) { lastSaved = now; saveRest(); }
-let dt=Math.min(.04,(now-last)/1000||0);last=now;let l=levels[stage];spawnClock+=dt;if(spawned<waveQuota()&&spawnClock>=Math.max(.55,1.35-stage*.1)){spawnClock=0;spawn()}for(const e of enemy){if(e.dead)continue;let targetHero=e.engagedHeroId?heroes.find(h=>h.id===e.engagedHeroId&&h.hp>0):null;if(e.engagedHeroId&&!targetHero)e.engagedHeroId=0;if(!targetHero)targetHero=heroes.filter(h=>h.hp>0).map(h=>({h,d:Math.hypot(e.x-h.x,e.y-h.y)})).sort((a,b)=>a.d-b.d)[0];else targetHero={h:targetHero,d:Math.hypot(e.x-targetHero.x,e.y-targetHero.y)};const attackReach=targetHero?(targetHero.h.type==='slow'?112:targetHero.h.type==='ice'?102:78):0;let touching=!!targetHero&&targetHero.d<attackReach;if(touching&&!e.superBoss&&!e.engagedHeroId)e.engagedHeroId=targetHero.h.id;if(e.engagedHeroId){targetHero=heroes.find(h=>h.id===e.engagedHeroId&&h.hp>0);if(targetHero){targetHero={h:targetHero,d:Math.hypot(e.x-targetHero.x,e.y-targetHero.y)};touching=true}else{e.engagedHeroId=0;touching=false}}const guarded=heroes.some(h=>h.hp>0&&h.type==='block'&&Math.abs(e.x-h.x)<40&&Math.abs(e.y-h.y)<48),step=e.speed*dt*(e.slowUntil>now?0.42:1);if(e.superBoss){if(now>=e.attackAt&&heroes.some(h=>h.hp>0)){e.attackAt=now+1250;e.attackAnimAt=now;let arenaRange=Math.hypot(canvas.width,canvas.height),victims=heroes.filter(h=>h.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<=arenaRange).sort((a,b)=>Math.hypot(e.x-a.x,e.y-a.y)-Math.hypot(e.x-b.x,e.y-b.y)).slice(0,1);e.attackHeroIds=victims.map(h=>h.id);e.attackHeroId=victims[0]?.id||0;effects.push({type:'bossArea',x:e.x,y:e.y-(e.superBoss?92:0),targets:victims.map(h=>({x:h.x,y:h.y})),until:now+850});for(const h of victims){h.hp=Math.max(0,h.hp-10);h.flash=12;effects.push({x:h.x,y:h.y-24,icon:h.hp===0?'💫':'💥',until:now+520})}play(victims.some(h=>h.hp===0)?'heroDown':'heroHit')}}else if(touching&&now>=e.attackAt){e.attackAt=now+850;e.attackAnimAt=now;e.attackHeroId=targetHero.h.id;targetHero.h.hp=Math.max(0,targetHero.h.hp-1);targetHero.h.flash=10;effects.push({x:targetHero.h.x,y:targetHero.h.y-24,icon:targetHero.h.hp===0?'💫':'💥',until:now+420});if(e.giant)effects.push({x:targetHero.h.x,y:targetHero.h.y-20,icon:'⚔️',until:now+620,type:'bossStrike'});play(targetHero.h.hp===0?'heroDown':'heroHit')}if(e.superBoss){if(!e.moveAt||now>=e.moveAt||Math.hypot(e.targetX-e.x,e.targetY-e.y)<8){e.targetX=canvas.width*(.12+Math.random()*.76);e.targetY=canvas.height*(.23+Math.random()*.54);e.moveAt=now+900+Math.random()*900}let wanderX=e.targetX-e.x,wanderY=e.targetY-e.y,wanderDistance=Math.hypot(wanderX,wanderY);if(wanderDistance>0){e.x+=wanderX/wanderDistance*step;e.y+=wanderY/wanderDistance*step}}else if((e.giant||targetHero&&targetHero.d<230)&&!touching&&!guarded){if(targetHero){let angle=e.orbitAngle??((e.id*2.399)%(Math.PI*2)),radius=attackReach+22,goalX=targetHero.h.x+Math.cos(angle)*radius,goalY=targetHero.h.y+Math.sin(angle)*radius,dx=goalX-e.x,dy=goalY-e.y,d=Math.hypot(dx,dy)||1,approach=Math.max(step,14*dt);e.x+=dx/d*Math.min(approach,d);e.y+=dy/d*Math.min(approach,d)}else e.x-=step}else if(!touching&&!guarded){if(targetHero&&targetHero.d<230){let angle=e.orbitAngle??((e.id*2.399)%(Math.PI*2)),radius=attackReach+22,goalX=targetHero.h.x+Math.cos(angle)*radius,goalY=targetHero.h.y+Math.sin(angle)*radius,dx=goalX-e.x,dy=goalY-e.y,d=Math.hypot(dx,dy)||1,approach=Math.max(step,14*dt);e.x+=dx/d*Math.min(approach,d);e.y+=dy/d*Math.min(approach,d)}else e.x-=step;}e.phase+=dt*3;if(e.flash>0)e.flash--;if(!e.superBoss&&e.x<55){e.dead=true;life--;play('leak');if(life<=0){life=0;finish(false);return}}}for(let i=0;i<enemy.length;i++){let a=enemy[i];if(a.dead)continue;let pushX=0,pushY=0;for(let j=0;j<enemy.length;j++){if(i===j)continue;let b=enemy[j];if(b.dead)continue;let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||.01,min=(a.giant||b.giant)?76:48;if(d<min){let force=(min-d)/min;pushX+=dx/d*force;pushY+=dy/d*force}}let pushLength=Math.hypot(pushX,pushY);if(pushLength){let strength=Math.min(2.4,pushLength*1.25);a.x=Math.max(38,Math.min(canvas.width-38,a.x+pushX/pushLength*strength));a.y=Math.max(72,Math.min(canvas.height-120,a.y+pushY/pushLength*strength))}}enemy=enemy.filter(e=>!e.dead);for(const h of heroes){
+let dt=Math.min(.04,(now-last)/1000||0);last=now;let l=levels[stage];spawnClock+=dt;if(spawned<waveQuota()&&spawnClock>=Math.max(.55,1.35-stage*.1)){spawnClock=0;spawn()}for(const e of enemy){if(e.dead)continue;let targetHero=e.engagedHeroId?heroes.find(h=>h.id===e.engagedHeroId&&h.hp>0):null;if(e.engagedHeroId&&!targetHero)e.engagedHeroId=0;if(!targetHero)targetHero=heroes.filter(h=>h.hp>0).map(h=>({h,d:Math.hypot(e.x-h.x,e.y-h.y)})).sort((a,b)=>a.d-b.d)[0];else targetHero={h:targetHero,d:Math.hypot(e.x-targetHero.x,e.y-targetHero.y)};const attackReach=targetHero?(targetHero.h.type==='slow'?112:targetHero.h.type==='ice'?102:78):0;let touching=!!targetHero&&targetHero.d<attackReach;if(touching&&!e.superBoss&&!e.engagedHeroId)e.engagedHeroId=targetHero.h.id;if(e.engagedHeroId){targetHero=heroes.find(h=>h.id===e.engagedHeroId&&h.hp>0);if(targetHero){targetHero={h:targetHero,d:Math.hypot(e.x-targetHero.x,e.y-targetHero.y)};touching=true}else{e.engagedHeroId=0;touching=false}}const guarded=heroes.some(h=>h.hp>0&&h.type==='block'&&Math.abs(e.x-h.x)<40&&Math.abs(e.y-h.y)<48),step=e.speed*dt*(e.slowUntil>now?0.42:1);if(e.superBoss){updateBossAttack(e,now)}else if(touching&&now>=e.attackAt){e.attackAt=now+850;e.attackAnimAt=now;e.attackHeroId=targetHero.h.id;targetHero.h.hp=Math.max(0,targetHero.h.hp-1);targetHero.h.flash=10;effects.push({x:targetHero.h.x,y:targetHero.h.y-24,icon:targetHero.h.hp===0?'💫':'💥',until:now+420});if(e.giant)effects.push({x:targetHero.h.x,y:targetHero.h.y-20,icon:'⚔️',until:now+620,type:'bossStrike'});play(targetHero.h.hp===0?'heroDown':'heroHit')}if(e.superBoss){if(!e.moveAt||now>=e.moveAt||Math.hypot(e.targetX-e.x,e.targetY-e.y)<8){e.targetX=canvas.width*(.12+Math.random()*.76);e.targetY=canvas.height*(.23+Math.random()*.54);e.moveAt=now+900+Math.random()*900}let wanderX=e.targetX-e.x,wanderY=e.targetY-e.y,wanderDistance=Math.hypot(wanderX,wanderY);if(wanderDistance>0&&!e.breathCharge&&now-(e.breathFiredAt??-Infinity)>200){e.x+=wanderX/wanderDistance*step;e.y+=wanderY/wanderDistance*step}}else if((e.giant||targetHero&&targetHero.d<230)&&!touching&&!guarded){if(targetHero){let angle=e.orbitAngle??((e.id*2.399)%(Math.PI*2)),radius=attackReach+22,goalX=targetHero.h.x+Math.cos(angle)*radius,goalY=targetHero.h.y+Math.sin(angle)*radius,dx=goalX-e.x,dy=goalY-e.y,d=Math.hypot(dx,dy)||1,approach=Math.max(step,14*dt);e.x+=dx/d*Math.min(approach,d);e.y+=dy/d*Math.min(approach,d)}else e.x-=step}else if(!touching&&!guarded){if(targetHero&&targetHero.d<230){let angle=e.orbitAngle??((e.id*2.399)%(Math.PI*2)),radius=attackReach+22,goalX=targetHero.h.x+Math.cos(angle)*radius,goalY=targetHero.h.y+Math.sin(angle)*radius,dx=goalX-e.x,dy=goalY-e.y,d=Math.hypot(dx,dy)||1,approach=Math.max(step,14*dt);e.x+=dx/d*Math.min(approach,d);e.y+=dy/d*Math.min(approach,d)}else e.x-=step;}e.phase+=dt*3;if(e.flash>0)e.flash--;if(!e.superBoss&&e.x<55){e.dead=true;life--;play('leak');if(life<=0){life=0;finish(false);return}}}for(let i=0;i<enemy.length;i++){let a=enemy[i];if(a.dead)continue;let pushX=0,pushY=0;for(let j=0;j<enemy.length;j++){if(i===j)continue;let b=enemy[j];if(b.dead)continue;let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||.01,min=(a.giant||b.giant)?76:48;if(d<min){let force=(min-d)/min;pushX+=dx/d*force;pushY+=dy/d*force}}let pushLength=Math.hypot(pushX,pushY);if(pushLength){let strength=Math.min(2.4,pushLength*1.25);a.x=Math.max(38,Math.min(canvas.width-38,a.x+pushX/pushLength*strength));a.y=Math.max(72,Math.min(canvas.height-120,a.y+pushY/pushLength*strength))}}enemy=enemy.filter(e=>!e.dead);for(const h of heroes){
 if(h.hp<=0)continue;
 if(h.pendingStrikeAt){
   if(now<h.pendingStrikeAt)continue;
@@ -192,7 +192,131 @@ if(h.pendingStrikeAt){
   h.flashAt=now+70;
   continue;
 }
-if(h.exiting){let dx=h.exitX-h.x,dy=h.exitY-h.y,d=Math.hypot(dx,dy);if(d<9)h.exiting=false;else{let next=freeHeroPosition(h,Math.min(canvas.width-68,h.x+dx/d*112*dt),Math.max(60,Math.min(canvas.height-125,h.y+dy/d*112*dt)));h.x=next.x;h.y=next.y;if(h.exiting)continue}}let target=enemy.filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0];if(target){let dx=target.x-h.x,dy=target.y-h.y,d=Math.hypot(dx,dy),attackRange=h.range+(target.superBoss?(h.bossRangeBonus??0):target.giant?(h.giantRangeBonus??0):0);h.facing=Math.sign(dx)||h.facing||1;if(d>attackRange){let next=freeHeroPosition(h,Math.min(canvas.width-68,h.x+dx/d*90*dt),Math.max(60,Math.min(canvas.height-125,h.y+dy/d*90*dt)));h.x=next.x;h.y=next.y}else if(now>h.attackAt){h.attackAt=now+(h.type==='range'?1050:h.type==='slow'?900:720);h.attackAnimAt=now;h.attackTargetId=target.id;h.pendingStrikeAt=now+heroWindupMs}}}heroes=heroes.filter(h=>h.x<canvas.width+100&&h.hp>0);effects=effects.filter(f=>f.until>now);projectiles=projectiles.filter(p=>p.until>now);$('castleHealth').setAttribute('aria-valuenow',String(life));$('castleHealthFill').style.width=Math.max(0,life/20*100)+'%';$('castleHealthFill').style.background=life<=5?'#f05261':life<=10?'#ffb347':'linear-gradient(90deg,#42cb71,#a7e56d)';$('kills').textContent=`⭐ 擊退 ${kills}`;$('enemyInfo').textContent=`怪物：${enemy.length}／${waveQuota()}`;if(bossDefeated&&enemy.length>0)$('mission').textContent=`魔王已倒下・還有 ${enemy.length} 隻小怪，繼續答題派英雄！`;draw(now);if(spawned>=waveQuota()&&enemy.every(e=>e.dead)){if(wave<l.waves){wave++;beginWave();last=now;raf=requestAnimationFrame(loop)}else if(stage<6||(stage>=7&&stage<levels.length-1)){finish(true,true)}else finish(true);return}raf=requestAnimationFrame(loop)}function drawMonsterSprite(img, x, y, width, height) {
+if(h.exiting){let dx=h.exitX-h.x,dy=h.exitY-h.y,d=Math.hypot(dx,dy);if(d<9)h.exiting=false;else{let next=freeHeroPosition(h,Math.min(canvas.width-68,h.x+dx/d*112*dt),Math.max(60,Math.min(canvas.height-125,h.y+dy/d*112*dt)));h.x=next.x;h.y=next.y;if(h.exiting)continue}}let target=enemy.filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0];if(target){let dx=target.x-h.x,dy=target.y-h.y,d=Math.hypot(dx,dy),attackRange=h.range+(target.superBoss?(h.bossRangeBonus??0):target.giant?(h.giantRangeBonus??0):0);h.facing=Math.sign(dx)||h.facing||1;if(d>attackRange){let next=freeHeroPosition(h,Math.min(canvas.width-68,h.x+dx/d*90*dt),Math.max(60,Math.min(canvas.height-125,h.y+dy/d*90*dt)));h.x=next.x;h.y=next.y}else if(now>h.attackAt){h.attackAt=now+(h.type==='range'?1050:h.type==='slow'?900:720);h.attackAnimAt=now;h.attackTargetId=target.id;h.pendingStrikeAt=now+heroWindupMs}}}heroes=heroes.filter(h=>h.x<canvas.width+100&&h.hp>0);effects=effects.filter(f=>f.until>now);projectiles=projectiles.filter(p=>p.until>now);$('castleHealth').setAttribute('aria-valuenow',String(life));$('castleHealthFill').style.width=Math.max(0,life/20*100)+'%';$('castleHealthFill').style.background=life<=5?'#f05261':life<=10?'#ffb347':'linear-gradient(90deg,#42cb71,#a7e56d)';$('kills').textContent=`⭐ 擊退 ${kills}`;$('enemyInfo').textContent=`怪物：${enemy.length}／${waveQuota()}`;if(bossDefeated&&enemy.length>0)$('mission').textContent=`魔王已倒下・還有 ${enemy.length} 隻小怪，繼續答題派英雄！`;draw(now);if(spawned>=waveQuota()&&enemy.every(e=>e.dead)){if(wave<l.waves){wave++;beginWave();last=now;raf=requestAnimationFrame(loop)}else if(stage<6||(stage>=7&&stage<levels.length-1)){finish(true,true)}else finish(true);return}raf=requestAnimationFrame(loop)}const bossMotion = {
+  chargeMs: 260,
+  breathMs: 620,
+  intervalMs: 1250,
+
+  pose(boss, now, depth, sprite) {
+    const width = 180 * depth;
+    const height = 200 * depth;
+    const ratio = sprite.naturalWidth ? sprite.naturalWidth / sprite.naturalHeight : 1;
+    const spriteWidth = Math.min(width, height * ratio);
+    const spriteHeight = spriteWidth / ratio;
+    const charge = boss.breathCharge
+      ? Math.min(1, 1 - (boss.breathCharge.releaseAt - now) / this.chargeMs)
+      : 0;
+    const releaseAge = now - (boss.breathFiredAt ?? -Infinity);
+    const recoil = releaseAge < 280 ? Math.sin(Math.PI * releaseAge / 280) : 0;
+    const hurtAge = now - (boss.hitAt ?? -Infinity);
+    const stagger = hurtAge < 140 ? Math.sin(Math.PI * hurtAge / 140) : 0;
+    const breathing = Math.sin(now / 230 + boss.phase);
+    const scaleY = 1 + breathing * .026 - charge * .085 + recoil * .12;
+    const flip = boss.breathSide || 1;
+    const lean = flip * (.17 * recoil - .12 * charge - .07 * stagger);
+    const footX = boss.x + flip * stagger * 7;
+    const footY = boss.y + 16 + breathing * 3;
+    const mouthX = spriteWidth * (boss.monsterArtId === 16 ? -.37 : -.34);
+    const mouthY = -spriteHeight * (boss.monsterArtId === 16 ? .70 : .72);
+    return {
+      spriteWidth, spriteHeight, scaleY, flip, lean, footX, footY, charge, stagger,
+      mouth: {x: footX + flip * mouthX + lean * mouthY, y: footY + scaleY * mouthY}
+    };
+  },
+
+  draw(boss, sprite, now, depth) {
+    if (!sprite.naturalWidth) return false;
+    const pose = this.pose(boss, now, depth, sprite);
+    ctx.save();
+    ctx.transform(pose.flip, 0, pose.lean, pose.scaleY, pose.footX, pose.footY);
+    if (pose.stagger > .1) ctx.filter = 'brightness(1.34)';
+    ctx.drawImage(sprite, -pose.spriteWidth / 2, -pose.spriteHeight, pose.spriteWidth, pose.spriteHeight);
+    ctx.restore();
+    if (boss.breathCharge) {
+      const glow = ctx.createRadialGradient(pose.mouth.x, pose.mouth.y, 1, pose.mouth.x, pose.mouth.y, 24 * depth);
+      glow.addColorStop(0, '#fff4b7');
+      glow.addColorStop(.31, '#ff9e39');
+      glow.addColorStop(1, '#ff572200');
+      ctx.save();
+      ctx.globalAlpha = .22 + pose.charge * .68;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(pose.mouth.x, pose.mouth.y, 24 * depth, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    return true;
+  },
+
+  drawFire(fire, now) {
+    const age = now - fire.started;
+    const boss = enemy.find(creature => creature.id === fire.bossId && !creature.dead);
+    const origin = boss
+      ? this.pose(boss, now, .82 + Math.max(0, Math.min(1, boss.y / canvas.height)) * .34, getMonsterArt(boss.monsterArtId)).mouth
+      : fire;
+    const direction = Math.atan2(fire.targetY - origin.y, fire.targetX - origin.x);
+    const distance = Math.max(28, Math.hypot(fire.targetX - origin.x, fire.targetY - origin.y));
+    ctx.save();
+    ctx.translate(origin.x, origin.y);
+    ctx.rotate(direction);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let index = 0; index < 24; index++) {
+      const travel = (age - index * 18) / 280;
+      if (travel < 0 || travel > 1) continue;
+      const spread = Math.sin(index * 2.37) * (4 + travel * 26);
+      const x = travel * distance;
+      const radius = 5 + travel * 20;
+      ctx.globalAlpha = .88 * (1 - travel * .66);
+      ctx.fillStyle = index % 3 === 0 ? '#ea4319' : index % 3 === 1 ? '#f9711d' : '#ffb43b';
+      ctx.beginPath();
+      ctx.ellipse(x, spread, radius * 1.32, radius * .57, Math.sin(index) * .36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffda73';
+      ctx.globalAlpha *= .8;
+      ctx.beginPath();
+      ctx.ellipse(x - radius * .25, spread, radius * .63, radius * .29, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+};
+
+function updateBossAttack(boss, now) {
+  if (boss.breathCharge) {
+    if (now < boss.breathCharge.releaseAt) return;
+    const target = heroes.find(hero => hero.id === boss.breathCharge.targetId && hero.hp > 0);
+    boss.breathCharge = null;
+    if (!target) return;
+    boss.breathFiredAt = now;
+    const depth = .82 + Math.max(0, Math.min(1, boss.y / canvas.height)) * .34;
+    const {mouth} = bossMotion.pose(boss, now, depth, getMonsterArt(boss.monsterArtId));
+    effects.push({
+      type: 'bossFire', bossId: boss.id, x: mouth.x, y: mouth.y, targetX: target.x, targetY: target.y - 35,
+      started: now, until: now + bossMotion.breathMs
+    });
+    target.hp = Math.max(0, target.hp - 10);
+    target.flash = 12;
+    play('fire');
+    if (!target.hp) play('heroDown');
+    return;
+  }
+  if (now < boss.attackAt) return;
+  let closest;
+  let distance = Infinity;
+  for (const hero of heroes) {
+    if (hero.hp <= 0) continue;
+    const separation = Math.hypot(hero.x - boss.x, hero.y - boss.y);
+    if (separation < distance) {
+      closest = hero;
+      distance = separation;
+    }
+  }
+  if (!closest) return;
+  boss.breathSide = closest.x > boss.x ? -1 : 1;
+  boss.breathCharge = {targetId: closest.id, releaseAt: now + bossMotion.chargeMs};
+  boss.attackAt = now + bossMotion.intervalMs;
+}
+function drawMonsterSprite(img, x, y, width, height) {
   if (!img || !img.complete || !img.naturalWidth) return false;
   const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
   const spriteWidth = img.naturalWidth * scale;
@@ -234,7 +358,8 @@ if (castle && castle.naturalWidth) {
   const height = 95;
   const width = height * castle.naturalWidth / castle.naturalHeight;
   ctx.drawImage(castle, 55 - width / 2, h * .55 + 7 - height, width, height);
-} else ctx.fillText('🏰',55,h*.55);ctx.restore();ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillStyle=stage===5?'#fff2bf':'#344052';ctx.fillText(['沙門遺跡','風蝕峽谷','古代神殿','夕陽綠洲','海底王宮','彩珊瑚林','沉船航道','深藍海溝','雪山堡壘','極光山脊','冰晶洞窟','凍湖木橋','熔岩鍛造場','黑曜石峽谷','火山王庭','餘燼神殿'][stage]||'冒險戰場',w*.5,57);ctx.restore();for(const e of enemy){let bob=Math.sin(now/180+e.phase)*3,depth=.82+Math.max(0,Math.min(1,e.y/h))*.34,sw=(e.superBoss?180:e.giant?118:68)*depth,sh=(e.superBoss?200:e.giant?130:86)*depth,attackAge=now-(e.attackAnimAt||0),attackTarget=heroes.find(h=>h.id===e.attackHeroId),lunge=attackTarget&&attackAge>=0&&attackAge<(e.giant?340:260)?Math.sin(attackAge/(e.giant?340:260)*Math.PI)*(e.giant?26:14):0,angle=attackTarget?Math.atan2(attackTarget.y-e.y,attackTarget.x-e.x):Math.PI;let drawX=e.x+Math.cos(angle)*lunge,drawY=e.y+Math.sin(angle)*lunge;ctx.save();ctx.fillStyle='#132c3855';ctx.beginPath();ctx.ellipse(drawX,e.y+20,sw*.34,8*depth,0,0,Math.PI*2);ctx.fill();if(e.attackHeroId&&attackAge>=0&&attackAge<420){ctx.globalAlpha=1-attackAge/500;ctx.strokeStyle=e.superBoss?'#ff4f68':'#ff8d48';ctx.lineWidth=e.superBoss?9:6;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=22;ctx.beginPath();ctx.arc(e.x,e.y,sw*.72+attackAge*.08,-.9+attackAge/600,1.5+attackAge/600);ctx.stroke();ctx.globalAlpha=1}if(e.flash||e.attackHeroId&&attackAge>=0&&attackAge<180)ctx.filter='brightness(1.5) saturate(1.4)';let drawn=drawMonsterSprite(getMonsterArt(e.monsterArtId),drawX-sw/2,drawY-sh+16+bob,sw,sh);ctx.filter='none';if(!drawn&&!e.superBoss){ctx.font=(e.giant?48:30)*depth+'px serif';ctx.textAlign='center';ctx.shadowColor='#142c3888';ctx.shadowBlur=10*depth;ctx.shadowOffsetY=5*depth;ctx.fillText(e.icon,e.x,e.y+bob)}if(e.superBoss&&stage===6){let cageX=canvas.width-162,cageY=canvas.height*.43,cageW=112,cageH=164,cx=cageX+cageW/2;ctx.save();ctx.textAlign='center';ctx.font='bold 17px system-ui';ctx.lineWidth=4;ctx.strokeStyle='#5d3c54';ctx.fillStyle='#fff4d8';ctx.strokeText('公主被困',cx,cageY-12);ctx.fillText('公主被困',cx,cageY-12);ctx.fillStyle='#263d5355';ctx.fillRect(cageX,cageY,cageW,cageH);if(princessArt.complete&&princessArt.naturalWidth)ctx.drawImage(princessArt,cageX+24,cageY+34,64,96);else{ctx.font='52px serif';ctx.fillText('👸',cx,cageY+102)}ctx.strokeStyle='#67455b';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cageX,cageY+4);ctx.lineTo(cageX+cageW,cageY+4);ctx.moveTo(cageX,cageY+cageH-4);ctx.lineTo(cageX+cageW,cageY+cageH-4);for(let bar=0;bar<5;bar++){let bx=cageX+8+bar*24;ctx.moveTo(bx,cageY);ctx.lineTo(bx,cageY+cageH)}ctx.stroke();ctx.strokeStyle='#d5b579';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cageX+8,cageY+112);ctx.lineTo(cageX+cageW-8,cageY+112);ctx.stroke();ctx.font='24px serif';ctx.fillText('🔒',cageX+cageW-5,cageY+cageH+16);ctx.restore()}ctx.restore();let barW=e.superBoss?176:38*depth,barH=e.superBoss?14:6*depth,barY=e.y+(e.superBoss?26:22*depth);ctx.fillStyle='#803b49';ctx.fillRect(e.x-barW/2,barY,barW,barH);ctx.fillStyle='#5cdb77';ctx.fillRect(e.x-barW/2,barY,barW*e.hp/e.max,barH);if(e.superBoss){ctx.fillStyle='#542d65';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff4d8';let bossName=stage===15?'魔幻考試魔王':'超級大魔王';ctx.strokeText(bossName,e.x,e.y-sh+8);ctx.fillText(bossName,e.x,e.y-sh+8);ctx.font='bold 14px system-ui';ctx.strokeText(e.hp.toLocaleString('zh-TW')+' / 10,000',e.x,barY+barH+17);ctx.fillText(e.hp.toLocaleString('zh-TW')+' / 10,000',e.x,barY+barH+17)}else if(e.giant){ctx.fillStyle='#633';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('魔王',e.x,e.y-sh+11)}ctx.fillStyle='#fff';ctx.textAlign='left'}const heroScale = heroScaleFactor();
+} else ctx.fillText('🏰',55,h*.55);ctx.restore();ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillStyle=stage===5?'#fff2bf':'#344052';ctx.fillText(['沙門遺跡','風蝕峽谷','古代神殿','夕陽綠洲','海底王宮','彩珊瑚林','沉船航道','深藍海溝','雪山堡壘','極光山脊','冰晶洞窟','凍湖木橋','熔岩鍛造場','黑曜石峽谷','火山王庭','餘燼神殿'][stage]||'冒險戰場',w*.5,57);ctx.restore();for(const e of enemy){let bob=Math.sin(now/180+e.phase)*3,depth=.82+Math.max(0,Math.min(1,e.y/h))*.34,sw=(e.superBoss?180:e.giant?118:68)*depth,sh=(e.superBoss?200:e.giant?130:86)*depth,attackAge=now-(e.attackAnimAt||0),attackTarget=heroes.find(h=>h.id===e.attackHeroId),lunge=attackTarget&&attackAge>=0&&attackAge<(e.giant?340:260)?Math.sin(attackAge/(e.giant?340:260)*Math.PI)*(e.giant?26:14):0,angle=attackTarget?Math.atan2(attackTarget.y-e.y,attackTarget.x-e.x):Math.PI;let drawX=e.x+Math.cos(angle)*lunge,drawY=e.y+Math.sin(angle)*lunge;ctx.save();ctx.fillStyle='#132c3855';ctx.beginPath();ctx.ellipse(drawX,e.y+20,sw*.34,8*depth,0,0,Math.PI*2);ctx.fill();if(e.attackHeroId&&attackAge>=0&&attackAge<420){ctx.globalAlpha=1-attackAge/500;ctx.strokeStyle=e.superBoss?'#ff4f68':'#ff8d48';ctx.lineWidth=e.superBoss?9:6;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=22;ctx.beginPath();ctx.arc(e.x,e.y,sw*.72+attackAge*.08,-.9+attackAge/600,1.5+attackAge/600);ctx.stroke();ctx.globalAlpha=1}if(!e.superBoss&&(e.flash||e.attackHeroId&&attackAge>=0&&attackAge<180))ctx.filter='brightness(1.5) saturate(1.4)';const sprite = getMonsterArt(e.monsterArtId);
+let drawn = e.superBoss ? bossMotion.draw(e, sprite, now, depth) : drawMonsterSprite(sprite,drawX-sw/2,drawY-sh+16+bob,sw,sh);ctx.filter='none';if(!drawn){ctx.font=(e.giant?48:30)*depth+'px serif';ctx.textAlign='center';ctx.shadowColor='#142c3888';ctx.shadowBlur=10*depth;ctx.shadowOffsetY=5*depth;ctx.fillText(e.icon,e.x,e.y+bob)}if(e.superBoss&&stage===6){let cageX=canvas.width-162,cageY=canvas.height*.43,cageW=112,cageH=164,cx=cageX+cageW/2;ctx.save();ctx.textAlign='center';ctx.font='bold 17px system-ui';ctx.lineWidth=4;ctx.strokeStyle='#5d3c54';ctx.fillStyle='#fff4d8';ctx.strokeText('公主被困',cx,cageY-12);ctx.fillText('公主被困',cx,cageY-12);ctx.fillStyle='#263d5355';ctx.fillRect(cageX,cageY,cageW,cageH);if(princessArt.complete&&princessArt.naturalWidth)ctx.drawImage(princessArt,cageX+24,cageY+34,64,96);else{ctx.font='52px serif';ctx.fillText('👸',cx,cageY+102)}ctx.strokeStyle='#67455b';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cageX,cageY+4);ctx.lineTo(cageX+cageW,cageY+4);ctx.moveTo(cageX,cageY+cageH-4);ctx.lineTo(cageX+cageW,cageY+cageH-4);for(let bar=0;bar<5;bar++){let bx=cageX+8+bar*24;ctx.moveTo(bx,cageY);ctx.lineTo(bx,cageY+cageH)}ctx.stroke();ctx.strokeStyle='#d5b579';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cageX+8,cageY+112);ctx.lineTo(cageX+cageW-8,cageY+112);ctx.stroke();ctx.font='24px serif';ctx.fillText('🔒',cageX+cageW-5,cageY+cageH+16);ctx.restore()}ctx.restore();let barW=e.superBoss?176:38*depth,barH=e.superBoss?14:6*depth,barY=e.y+(e.superBoss?26:22*depth);ctx.fillStyle='#803b49';ctx.fillRect(e.x-barW/2,barY,barW,barH);ctx.fillStyle='#5cdb77';ctx.fillRect(e.x-barW/2,barY,barW*e.hp/e.max,barH);if(e.superBoss){ctx.fillStyle='#542d65';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff4d8';let bossName=stage===15?'魔幻考試魔王':'超級大魔王';ctx.strokeText(bossName,e.x,e.y-sh+8);ctx.fillText(bossName,e.x,e.y-sh+8);ctx.font='bold 14px system-ui';ctx.strokeText(e.hp.toLocaleString('zh-TW')+' / 10,000',e.x,barY+barH+17);ctx.fillText(e.hp.toLocaleString('zh-TW')+' / 10,000',e.x,barY+barH+17)}else if(e.giant){ctx.fillStyle='#633';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('魔王',e.x,e.y-sh+11)}ctx.fillStyle='#fff';ctx.textAlign='left'}const heroScale = heroScaleFactor();
 for (const h1 of heroes) {
   const depth = .82 + Math.max(0, Math.min(1, h1.y / h)) * .34;
   const height = 94 * heroScale * depth;
@@ -250,7 +375,8 @@ for (const h1 of heroes) {
     ctx.fillText(h1.icon,h1.x,h1.y);
   }
   ctx.restore();
-  let bw=36*depth,by=h1.y+11*depth;ctx.fillStyle='#4b3446';ctx.fillRect(h1.x-bw/2,by,bw,5*depth);ctx.fillStyle=h1.hp>30?'#59d981':'#ff6464';ctx.fillRect(h1.x-bw/2,by,bw*h1.hp/h1.max,5*depth);ctx.font='bold '+Math.max(9,10*depth)+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#173653';ctx.fillText(String(h1.hp),h1.x,by+16*depth)}for(const p of projectiles){let target=enemy.find(e=>e.id===p.targetId&&!e.dead),tx=target?target.x:p.tx,ty=target?target.y-18:p.ty,progress=Math.max(0,Math.min(1,(now-p.started)/(p.until-p.started))),px=p.x+(tx-p.x)*progress,py=p.y+(ty-p.y)*progress,glow=p.icon==='🔥'?'#ff7b24':p.icon==='🌪️'?'#5dd9d1':p.icon==='⭐'?'#ffd43b':p.icon==='⚡'?'#9b65ff':'#7de8ff';ctx.save();ctx.globalAlpha=1;ctx.font='bold 25px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=glow;ctx.shadowBlur=12;ctx.fillText(p.icon,px,py);ctx.restore()}for(const f of effects){let t=(f.until-now)/(f.type==='bossArea'?850:f.type==='bossStrike'?620:500);ctx.save();if(f.type==='bossArea'){let progress=Math.max(0,Math.min(1,1-t));for(const target of f.targets||[]){let dx=target.x-f.x,dy=target.y-f.y,dist=Math.hypot(dx,dy)||1,angle=Math.atan2(dy,dx),travel=Math.min(1,progress/.72),endX=f.x+dx*travel,endY=f.y+dy*travel,width=8+10*Math.sin(progress*Math.PI);ctx.globalAlpha=(1-progress)*.72+.2;ctx.lineCap='round';ctx.shadowColor='#ff542f';ctx.shadowBlur=20;ctx.strokeStyle='#ff673d';ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(endX,endY);ctx.stroke();ctx.shadowBlur=8;ctx.strokeStyle='#fff3b0';ctx.lineWidth=Math.max(2,width*.28);ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(endX,endY);ctx.stroke();let impact=Math.max(0,(progress-.48)/.52);if(impact>0){ctx.globalAlpha=(1-impact)*.9;ctx.strokeStyle='#fff19a';ctx.lineWidth=5;ctx.shadowBlur=22;ctx.beginPath();ctx.arc(target.x,target.y-18,12+impact*48,angle-.75,angle+.75);ctx.stroke();ctx.fillStyle='#fff8d6';ctx.font='bold 25px serif';ctx.textAlign='center';ctx.fillText('💥',target.x,target.y-25-impact*14)}}ctx.restore();continue}if(f.type==='bossStrike'){let pulse=1-t;ctx.globalAlpha=t;ctx.strokeStyle='#ff5b52';ctx.lineWidth=8*(1-pulse)+2;ctx.shadowColor='#ffd56e';ctx.shadowBlur=24;ctx.beginPath();ctx.arc(f.x,f.y,20+pulse*58,0,Math.PI*2);ctx.stroke();ctx.font='bold 40px serif';ctx.fillText('⚔️',f.x,f.y-16-pulse*22);ctx.restore();continue}ctx.globalAlpha=Math.min(1,t*1.8);ctx.font='bold '+(32+Math.max(0,1-t)*18)+'px serif';ctx.textAlign='center';ctx.shadowColor=f.icon==='🔥'?'#ff692e':f.icon==='⚡'?'#fff55e':f.icon==='🌪️'?'#8cf3ff':'#ffe57a';ctx.shadowBlur=16;ctx.fillText(f.icon,f.x,f.y-(1-t)*24);ctx.restore()}ctx.textAlign='left';ctx.restore()}function renderVictoryScene(rescue, title) {
+  let bw=36*depth,by=h1.y+11*depth;ctx.fillStyle='#4b3446';ctx.fillRect(h1.x-bw/2,by,bw,5*depth);ctx.fillStyle=h1.hp>30?'#59d981':'#ff6464';ctx.fillRect(h1.x-bw/2,by,bw*h1.hp/h1.max,5*depth);ctx.font='bold '+Math.max(9,10*depth)+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#173653';ctx.fillText(String(h1.hp),h1.x,by+16*depth)}for(const p of projectiles){let target=enemy.find(e=>e.id===p.targetId&&!e.dead),tx=target?target.x:p.tx,ty=target?target.y-18:p.ty,progress=Math.max(0,Math.min(1,(now-p.started)/(p.until-p.started))),px=p.x+(tx-p.x)*progress,py=p.y+(ty-p.y)*progress,glow=p.icon==='🔥'?'#ff7b24':p.icon==='🌪️'?'#5dd9d1':p.icon==='⭐'?'#ffd43b':p.icon==='⚡'?'#9b65ff':'#7de8ff';ctx.save();ctx.globalAlpha=1;ctx.font='bold 25px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=glow;ctx.shadowBlur=12;ctx.fillText(p.icon,px,py);ctx.restore()}for(const f of effects){if(f.type==='bossFire'){bossMotion.drawFire(f,now);continue}
+let t=(f.until-now)/(f.type==='bossStrike'?620:500);ctx.save();if(f.type==='bossStrike'){let pulse=1-t;ctx.globalAlpha=t;ctx.strokeStyle='#ff5b52';ctx.lineWidth=8*(1-pulse)+2;ctx.shadowColor='#ffd56e';ctx.shadowBlur=24;ctx.beginPath();ctx.arc(f.x,f.y,20+pulse*58,0,Math.PI*2);ctx.stroke();ctx.font='bold 40px serif';ctx.fillText('⚔️',f.x,f.y-16-pulse*22);ctx.restore();continue}ctx.globalAlpha=Math.min(1,t*1.8);ctx.font='bold '+(32+Math.max(0,1-t)*18)+'px serif';ctx.textAlign='center';ctx.shadowColor=f.icon==='🔥'?'#ff692e':f.icon==='⚡'?'#fff55e':f.icon==='🌪️'?'#8cf3ff':'#ffe57a';ctx.shadowBlur=16;ctx.fillText(f.icon,f.x,f.y-(1-t)*24);ctx.restore()}ctx.textAlign='left';ctx.restore()}function renderVictoryScene(rescue, title) {
   const scene = $('victoryScene');
   scene.classList.toggle('victory-rescue', rescue);
   scene.setAttribute('aria-label', rescue ? '魔王倒下，牢籠打開，公主獲救！' : title + ' 英雄跳躍慶祝，升起勝利旗。');
