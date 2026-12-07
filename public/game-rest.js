@@ -35,9 +35,12 @@
   dialog.setAttribute('aria-labelledby', 'sharedGameRestTitle');
   dialog.innerHTML = `
     <h2 id="sharedGameRestTitle">休息一下吧！</h2>
-    <p>遊戲時間已累計 30 分鐘。</p>
+    <p>你已經玩了 30 分鐘。休息 10 分鐘，可以喝口水、看看遠方。倒數結束後，按「繼續遊戲」就能再玩。</p>
     <p class="rest-time" role="timer"></p>
-    <button type="button" disabled>繼續遊戲</button>
+    <div class="rest-buttons">
+      <button type="button" data-rest-listen>🔊 再聽一次</button>
+      <button type="button" data-rest-continue disabled>繼續遊戲</button>
+    </div>
   `;
   const style = document.createElement('style');
   style.textContent = `
@@ -45,13 +48,36 @@
     #sharedGameRest::backdrop { background:#152635bd; }
     #sharedGameRest h2 { margin:0 0 12px; }
     #sharedGameRest .rest-time { font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; }
+    #sharedGameRest .rest-buttons { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
     #sharedGameRest button { color:#3b290e; background:#ffd77e; border:0; border-radius:10px; padding:9px 16px; font:inherit; font-weight:800; min-height:44px; }
     #sharedGameRest button:disabled { opacity:.5; }
   `;
   document.head.append(style);
   document.body.append(dialog);
   const timer = dialog.querySelector('.rest-time');
-  const continueButton = dialog.querySelector('button');
+  const continueButton = dialog.querySelector('[data-rest-continue]');
+  const listenButton = dialog.querySelector('[data-rest-listen]');
+  const speech = window.speechSynthesis;
+  const canSpeak = Boolean(speech && window.SpeechSynthesisUtterance);
+  listenButton.hidden = !canSpeak;
+  let finishAnnounced = false;
+
+  function sayRest(text) {
+    if (!canSpeak) return;
+    try {
+      const message = new SpeechSynthesisUtterance(text);
+      const voice = speech.getVoices().find(option => /^zh[-_]TW/i.test(option.lang));
+      if (voice) message.voice = voice;
+      message.lang = 'zh-TW';
+      message.rate = .86;
+      speech.cancel();
+      speech.speak(message);
+    } catch {}
+  }
+
+  const restIntro = '休息一下吧！你已經玩了三十分鐘。先喝口水、看看遠方。等倒數結束，再按繼續遊戲。';
+  const restFinished = '休息時間到了！按繼續遊戲，就可以再玩囉。';
+  listenButton.onclick = () => sayRest(Date.now() < state.until ? restIntro : restFinished);
   dialog.addEventListener('cancel', event => event.preventDefault());
   window.addEventListener('keydown', event => {
     if (locked && !dialog.contains(event.target)) {
@@ -64,8 +90,10 @@
     if (state.until > now) {
       if (!locked) {
         locked = true;
+        finishAnnounced = false;
         game.onLock?.();
         dialog.showModal();
+        sayRest(restIntro);
       }
       const remaining = Math.ceil((state.until - now) / 1000);
       timer.textContent = `休息倒數 ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
@@ -73,6 +101,10 @@
     } else if (locked) {
       timer.textContent = '休息時間到了！';
       continueButton.disabled = false;
+      if (!finishAnnounced && pageVisible) {
+        finishAnnounced = true;
+        sayRest(restFinished);
+      }
     }
   }
 
@@ -97,6 +129,7 @@
     update();
     if (state.until > Date.now()) return;
     locked = false;
+    if (canSpeak) speech.cancel();
     dialog.close();
     game.onContinue?.();
     update();
