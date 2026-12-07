@@ -54,8 +54,8 @@
   right: 12%;
   bottom: 13%;
   width: 23%;
-  aspect-ratio: 564 / 664;
-  background: var(--boss) 100% 23.3333% / 385.1064% 109.0361% no-repeat;
+  height: 60%;
+  background: var(--boss) center bottom / contain no-repeat;
   animation: victory-boss-fade .72s .25s both ease-in;
 }
 .victory-princess {
