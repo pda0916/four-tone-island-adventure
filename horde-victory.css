@@ -25,9 +25,9 @@
 .victory-hero {
   left: var(--left);
   bottom: 15%;
-  width: 10%;
-  aspect-ratio: 354.8 / 887;
-  background: var(--heroes) var(--crop) 0 / 500% 100% no-repeat;
+  width: 15%;
+  aspect-ratio: 340 / 360;
+  background: var(--heroes) 0 var(--crop) / 319.4118% 402.2222% no-repeat;
   filter: drop-shadow(0 5px 3px #19172990);
   transform-origin: center bottom;
   animation: victory-hop .48s var(--delay) 3 ease-in-out;
