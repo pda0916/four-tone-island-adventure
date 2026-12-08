@@ -36,10 +36,10 @@
 </main>
 <script>const gameStatsEndpoint='https://tone-guard-stats.pda0916.chatgpt.site/api/collect';function recordGameStat(event,level){try{fetch(gameStatsEndpoint,{method:'POST',mode:'cors',headers:{'content-type':'text/plain;charset=UTF-8'},body:JSON.stringify({game:'lobby',event,...(level?{level}:{})}),keepalive:true}).catch(()=>{})}catch{}}try{let k='statsPage:lobby';if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');recordGameStat('page_view')}}catch{recordGameStat('page_view')}</script><script>
   const restScript = document.createElement('script');
-  restScript.src = './game-rest.js?v=4';
+  restScript.src = './game-rest.js?v=5';
   restScript.onerror = () => {
     const fallback = document.createElement('script');
-    fallback.src = './public/game-rest.js?v=4';
+    fallback.src = './public/game-rest.js?v=5';
     document.head.append(fallback);
   };
   document.head.append(restScript);

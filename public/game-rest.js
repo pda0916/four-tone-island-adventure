@@ -105,8 +105,9 @@
   challengeButton.onclick = () => {
     if (state.until <= Date.now()) return;
     if (!problem) {
-      const threeDigits = () => 100 + Math.floor(Math.random() * 900);
-      problem = { left: threeDigits(), right: threeDigits() };
+      const left = 100 + Math.floor(Math.random() * 801);
+      const right = 100 + Math.floor(Math.random() * (901 - left));
+      problem = { left, right };
       equation.textContent = `${problem.left} ＋ ${problem.right} ＝ ？`;
     }
     addition.hidden = false;

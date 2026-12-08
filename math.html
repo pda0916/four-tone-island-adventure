@@ -60,10 +60,10 @@ window.gameRestSession = {
 })();
 </script><script>
   const restScript = document.createElement('script');
-  restScript.src = './game-rest.js?v=4';
+  restScript.src = './game-rest.js?v=5';
   restScript.onerror = () => {
     const fallback = document.createElement('script');
-    fallback.src = './public/game-rest.js?v=4';
+    fallback.src = './public/game-rest.js?v=5';
     document.head.append(fallback);
   };
   document.head.append(restScript);
