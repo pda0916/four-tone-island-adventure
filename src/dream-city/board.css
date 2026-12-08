@@ -1,0 +1,85 @@
+.city-board-shell {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #30415f26;
+  border-radius: 22px;
+  background: #e8f4ee;
+  isolation: isolate;
+}
+.city-board-surface {
+  display: block;
+  width: 100%;
+  height: clamp(360px, 66vh, 650px);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.city-board-surface:active { cursor: grabbing; }
+.city-board-surface canvas { display: block; }
+.city-board-nav {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+}
+.city-board-nav > * { pointer-events: auto; }
+.city-board-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #91abad;
+  border-radius: 12px;
+  background: #fffef6f5;
+  box-shadow: 0 3px 12px #243d5025;
+}
+.city-board-tools button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #253952;
+  padding: 0 7px;
+  min-width: 36px;
+  min-height: 42px;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.city-board-tools button:nth-child(-n+2) { font-size: 1.24rem; }
+.city-board-tools button:hover:not(:disabled) { background: #e7f4ed; }
+.city-board-tools button[aria-pressed="true"] { background: #d5f1dc; color: #154a38; }
+.city-board-tools button:disabled { opacity: .6; cursor: default; }
+.city-board-tools button:focus-visible,
+.city-board-locator:focus-visible { outline: 3px solid #538abd; outline-offset: -2px; }
+.city-board-locator {
+  color: #253952;
+  background: #fffef6f5;
+  border: 1px solid #91abad;
+  box-shadow: 0 3px 12px #243d5025;
+  border-radius: 12px;
+  min-height: 46px;
+  max-width: 100%;
+  padding: 4px 7px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+}
+@media (max-width: 660px) {
+  .city-board-surface { height: clamp(245px, 52vh, 490px); }
+  .city-board-nav { left: 5px; right: 5px; bottom: 5px; }
+  .city-board-tools button { min-width: 32px; padding: 0 5px; }
+  .city-board-locator { max-width: 43%; }
+  .city-board-shell { border-radius: 14px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .city-board-surface { height: clamp(220px, 62vh, 340px); }
+}

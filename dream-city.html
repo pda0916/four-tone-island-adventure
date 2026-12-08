@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c4e54">
+  <meta name="description" content="在 40 格夢想城市擲骰探索、答題買地、蓋房收租，練習一百元以內的整十數加減法。">
+  <title>數學大富翁－夢想城市</title>
+  <style>
+    :root { background:#f6f6e8; color:#19413f; font-family:system-ui,"Microsoft JhengHei",sans-serif; }
+    body { margin:0; }
+    .city-loader { min-height:80vh; display:grid; align-content:center; justify-items:center; padding:20px; text-align:center; }
+    .city-loader a { color:inherit; }
+  </style>
+</head>
+<body>
+  <div id="city-root">
+    <section class="city-loader" aria-live="polite">
+      <h1>數學大富翁－夢想城市</h1>
+      <p id="city-load-status">正在準備城市地圖…</p>
+      <a href="./index.html">返回遊戲大廳</a>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const version = '?v=city-1';
+      function loadCity(folder, fallback) {
+        document.documentElement.dataset.cityAssetBase = folder;
+        const stylesheet = document.createElement('link');
+        stylesheet.rel = 'stylesheet';
+        stylesheet.href = folder + 'play.css' + version;
+        const bundle = document.createElement('script');
+        bundle.src = folder + 'play.js' + version;
+        bundle.onerror = () => {
+          stylesheet.remove();
+          if (fallback) loadCity(fallback);
+          else document.querySelector('#city-load-status').textContent = '遊戲檔案暫時無法載入，請重新整理。';
+        };
+        document.head.append(stylesheet, bundle);
+      }
+      loadCity('./dream-city/', './public/dream-city/');
+    })();
+  </script>
+</body>
+</html>
