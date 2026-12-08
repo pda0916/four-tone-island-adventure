@@ -45,7 +45,7 @@
     <form id="restAddition" hidden>
       <label class="rest-equation" for="restAnswer"></label>
       <div class="rest-buttons">
-        <input id="restAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="輸入答案">
+        <input id="restAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="12" required placeholder="輸入答案">
         <button type="submit">送出答案</button>
       </div>
       <p class="rest-feedback" role="status"></p>
@@ -117,18 +117,19 @@
 
   addition.onsubmit = event => {
     event.preventDefault();
-    if (!locked || !problem || addition.hidden || state.until <= Date.now()) return;
-    const text = answerInput.value.trim();
+    if (!locked || !problem || addition.hidden) return;
+    const text = answerInput.value.trim().replace(/[０-９]/g, digit =>
+      String(digit.charCodeAt(0) - '０'.charCodeAt(0)));
     if (!/^\d{1,4}$/.test(text) || Number(text) !== problem.left + problem.right) {
       feedback.textContent = '再算一次，答對就能繼續。';
       answerInput.select();
       sayRest('再算一次，答對就能繼續。');
       return;
     }
-    save(blank());
     resumePlay();
   };
   dialog.addEventListener('cancel', event => event.preventDefault());
+  dialog.addEventListener('keydown', event => event.stopPropagation());
   window.addEventListener('keydown', event => {
     if (locked && !dialog.contains(event.target)) {
       event.preventDefault();
@@ -184,11 +185,14 @@
   }
 
   function resumePlay() {
+    save(blank());
+    lastTick = Date.now();
+    wasPlaying = false;
     locked = false;
-    if (canSpeak) speech.cancel();
     dialog.close();
-    game.onContinue?.();
-    update();
+    try { if (canSpeak) speech.cancel(); } catch {}
+    try { game.onContinue?.(); }
+    finally { update(); }
   }
   continueButton.onclick = () => {
     update();
