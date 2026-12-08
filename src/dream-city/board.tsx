@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import './board.css';
 
 type PawnId = string | number;
+type BoardView = 'full' | 'follow' | 'zoom';
 export interface BoardTile {
   name: string;
   kind: string;
@@ -22,13 +23,13 @@ export interface BoardPlayer {
 export interface CityBoardProps {
   tiles: BoardTile[];
   players: BoardPlayer[];
-  activePlayerId: PawnId;
-  onInspect: (index: number) => void;
+  activePlayerId?: PawnId;
+  onInspect?: (index: number) => void;
   onArrive?: () => void;
   moving?: { playerId: PawnId; from: number; steps: number; key: number };
   celebration?: PawnId;
   mood?: 'happy' | 'sad' | 'victory';
-  follow?: boolean;
+  preview?: boolean;
   paused?: boolean;
   fast?: boolean;
 }
@@ -247,13 +248,12 @@ interface Travel {
 
 class CityScene extends Phaser.Scene {
   private readonly getProps: () => CityBoardProps;
-  private readonly onFollowChange: (follows: boolean) => void;
+  private readonly onViewChange: (view: BoardView) => void;
   private readonly tileViews: TileView[] = [];
   private readonly pawnViews = new Map<PawnId, PawnView>();
   private travel?: Travel;
   private loaded = false;
-  private following = true;
-  private fitMode = true;
+  private view: BoardView = 'full';
   private reduceMotion = false;
   private lastActive?: PawnId;
   private highlighted?: number;
@@ -267,10 +267,10 @@ class CityScene extends Phaser.Scene {
   private pennants?: Phaser.GameObjects.Graphics;
   private accents?: Phaser.GameObjects.Graphics;
 
-  constructor(getProps: () => CityBoardProps, onFollowChange: (follows: boolean) => void) {
+  constructor(getProps: () => CityBoardProps, onViewChange: (view: BoardView) => void) {
     super('dream-city-board');
     this.getProps = getProps;
-    this.onFollowChange = onFollowChange;
+    this.onViewChange = onViewChange;
   }
 
   preload() {
@@ -289,12 +289,10 @@ class CityScene extends Phaser.Scene {
     this.car = this.add.graphics().setDepth(2);
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
     this.loaded = true;
-    this.following = this.getProps().follow ?? true;
-    if (this.scale.width < 580 && this.following) this.focusActive(true);
-    else this.fitBoard(false);
+    this.fitBoard();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this));
-    this.registerPointer();
+    if (!this.getProps().preview) this.registerPointer();
   }
 
   private createCity() {
@@ -347,16 +345,20 @@ class CityScene extends Phaser.Scene {
     g.lineStyle(1.4,0xae9b82,.75).strokeRoundedRect(x+3,y+3,TILE_W-8,TILE_H-6,13);
     g.fillStyle(color).fillRoundedRect(x+8,y+7,TILE_W-18,9,5);
     g.fillStyle(color,.20).fillRoundedRect(x+7,y+54,TILE_W-16,39,10);
+    g.fillStyle(tile.kind === 'start' ? 0x1d6958 : 0xfffcf1).fillCircle(x+18,y+24,12);
+    this.add.text(x+18,y+24,String(index+1),{
+      fontFamily:FONT,fontStyle:'bold',fontSize:16,color:tile.kind === 'start' ? '#ffffff' : '#365467',
+    }).setOrigin(.5).setDepth(6).setResolution(1.5);
     const building = this.add.graphics().setDepth(5);
     const illustrationIndex=BUILDING_ART.indexOf(tile.art??'');
     const illustration=illustrationIndex >= 0 && this.textures.exists('city-buildings')
       ? this.add.image(x+TILE_W/2-5,y+55,'city-buildings',illustrationIndex).setOrigin(.5,1).setDisplaySize(64,54).setDepth(5)
       : undefined;
-    this.add.text(x+TILE_W/2-1,y+60,tile.name,{
-      fontFamily:FONT,fontStyle:'bold',fontSize:tile.name.length>5? 16:18,color:'#263c50',align:'center',
+    this.add.text(x+TILE_W/2-1,y+60,tile.kind === 'start' ? '起點 →' : tile.name,{
+      fontFamily:FONT,fontStyle:'bold',fontSize:tile.kind === 'start' ? 20 : 17,color:'#263c50',align:'center',
     }).setOrigin(.5,0).setDepth(6).setResolution(1.5);
-    const status = this.add.text(x+TILE_W/2-1,y+81,'',{
-      fontFamily:FONT,fontStyle:'bold',fontSize:13,color:'#576855',align:'center',
+    const status = this.add.text(x+TILE_W/2-1,y+83,'',{
+      fontFamily:FONT,fontStyle:'bold',fontSize:12,color:'#576855',align:'center',
     }).setOrigin(.5,0).setDepth(6).setResolution(1.5);
     const highlight = this.add.graphics().setDepth(7);
     this.tileViews[index] = {building,illustration,status,highlight};
@@ -407,8 +409,8 @@ class CityScene extends Phaser.Scene {
       if (!start || start.id!==event.id || !event.isDown || this.getProps().paused) return;
       const dx=event.x-start.x,dy=event.y-start.y;
       if (Math.hypot(dx,dy)>8) start.dragged=true;
-      if (!start.dragged) return;
-      this.stopFollowing();
+      if (!start.dragged || this.view==='full') return;
+      this.setView('zoom');
       const camera=this.cameras.main;
       camera.setScroll(start.scrollX-dx/camera.zoom,start.scrollY-dy/camera.zoom);
     });
@@ -422,16 +424,16 @@ class CityScene extends Phaser.Scene {
         const {x,y}=tileOrigin(index);
         return point.x>=x && point.x<x+TILE_W && point.y>=y && point.y<y+TILE_H;
       });
-      if (tile>=0) this.getProps().onInspect(tile);
+      if (tile>=0) this.getProps().onInspect?.(tile);
     });
     this.input.on('pointerupoutside',()=>{this.pointer=undefined;});
     this.input.on('wheel',(event: Phaser.Input.Pointer,_objects: unknown,_dx: number,dy: number)=>{
-      if (!this.getProps().paused && dy) this.zoomBy(dy>0 ? -1 : 1,event.x,event.y);
+      if (!this.getProps().paused && this.view!=='full' && dy) this.zoomBy(dy>0 ? -1 : 1,event.x,event.y);
     });
   }
 
   private get fitZoom() {
-    return Math.max(.15,Math.min(this.scale.width/WORLD_W,(this.scale.height-45)/WORLD_H));
+    return Math.min(this.scale.width/WORLD_W,this.scale.height/WORLD_H);
   }
 
   private applyZoom(zoom: number) {
@@ -442,26 +444,29 @@ class CityScene extends Phaser.Scene {
     camera.setBounds(-padX,-padY,WORLD_W+padX*2,WORLD_H+padY*2);
   }
 
-  private stopFollowing() {
-    this.fitMode=false;
-    if (this.following) this.onFollowChange(false);
-    this.following=false;
+  private setView(view: BoardView) {
+    if (this.view===view) return;
+    this.view=view;
+    this.onViewChange(view);
   }
 
-  fitBoard(stopFollow = true) {
+  fitBoard() {
     if (!this.loaded) return;
-    if (stopFollow) this.stopFollowing();
-    this.fitMode=true;
+    this.setView('full');
     const zoom=this.fitZoom;
     this.applyZoom(zoom);
-    this.cameras.main.centerOn(WORLD_W/2,WORLD_H/2+12/zoom);
+    this.cameras.main.centerOn(WORLD_W/2,WORLD_H/2);
   }
 
   zoomBy(direction: number,pointerX?: number,pointerY?: number) {
     if (!this.loaded) return;
     const camera=this.cameras.main;
     const zoom=Phaser.Math.Clamp(camera.zoom*(direction>0?1.24:1/1.24),this.fitZoom,1.5);
-    this.stopFollowing();
+    if (zoom<=this.fitZoom) {
+      this.fitBoard();
+      return;
+    }
+    this.setView('zoom');
     if (pointerX!==undefined && pointerY!==undefined) {
       const delta=1/camera.zoom-1/zoom;
       this.applyZoom(zoom);
@@ -471,9 +476,7 @@ class CityScene extends Phaser.Scene {
 
   followPawn() {
     if (!this.loaded) return;
-    this.following=true;
-    this.fitMode=false;
-    this.onFollowChange(true);
+    this.setView('follow');
     this.focusActive(true);
   }
 
@@ -487,10 +490,10 @@ class CityScene extends Phaser.Scene {
   }
 
   private onResize() {
-    if (this.fitMode) this.fitBoard(false);
+    if (this.view==='full') this.fitBoard();
     else {
       this.applyZoom(Math.max(this.fitZoom,this.cameras.main.zoom));
-      if (this.following) this.focusActive(false);
+      if (this.view==='follow') this.focusActive(false);
     }
   }
 
@@ -512,7 +515,7 @@ class CityScene extends Phaser.Scene {
       body.fillStyle(0x26384a).fillCircle(-4,-31,1.5).fillCircle(4,-31,1.5);
       figure=body;
     }
-    const badge=this.add.text(0,7,String(index+1),{
+    const badge=this.add.text(0,-5,String(index+1),{
       fontFamily:FONT,fontStyle:'bold',fontSize:13,color:'#ffffff',stroke:'#22364a',strokeThickness:4,
     }).setOrigin(.5,0).setResolution(1.5);
     const plate=this.add.container(0,0,[graphics,figure,badge]).setDepth(10);
@@ -525,7 +528,7 @@ class CityScene extends Phaser.Scene {
     const {x,y}=tileOrigin(index);
     const dx=[-16,13,-2,23][offset%4];
     const dy=[0,-11,8,-2][offset%4];
-    return {x:x+TILE_W*.57+dx,y:y+60+dy};
+    return {x:x+TILE_W*.57+dx,y:y+53+dy};
   }
 
   private syncTravel(props: CityBoardProps,delta: number) {
@@ -538,10 +541,6 @@ class CityScene extends Phaser.Scene {
       const steps=Phaser.Math.Clamp(Math.trunc(moving.steps),-40,40);
       const duration=this.reduceMotion || props.fast || Math.abs(steps)>12 ? 63 : 165;
       this.travel={key:moving.key,playerId:moving.playerId,from:moving.from,steps,age:0,duration,arrived:false};
-      if (this.fitMode && this.following && props.follow!==false) {
-        this.fitMode=false;
-        this.focusActive(true);
-      }
     }
     const travel=this.travel;
     if (!travel || travel.arrived || props.paused) return;
@@ -641,12 +640,10 @@ class CityScene extends Phaser.Scene {
         }
       }
       pawn.plate.setPosition(point.x,point.y-dy).setDepth(11+index+(isActive?5:0));
-      if (isActive && this.following && props.follow!==false && !props.paused) {
+      if (isActive && this.view==='follow' && !props.paused) {
         const camera=this.cameras.main;
-        if (!this.fitMode && (props.moving || this.lastActive!==player.id)) {
-          const viewX=camera.scrollX+camera.width*.5,viewY=camera.scrollY+camera.height*.5;
-          camera.centerOn(Phaser.Math.Linear(viewX,point.x,.13),Phaser.Math.Linear(viewY,point.y,.13));
-        }
+        const viewX=camera.scrollX+camera.width*.5,viewY=camera.scrollY+camera.height*.5;
+        camera.centerOn(Phaser.Math.Linear(viewX,point.x,.13),Phaser.Math.Linear(viewY,point.y,.13));
       }
     });
     this.lastActive=active?.id;
@@ -659,15 +656,15 @@ export function CityBoard(props: CityBoardProps) {
   const liveProps=useRef(props);
   liveProps.current=props;
   const scene=useRef<CityScene|null>(null);
-  const [follows,setFollows]=useState(props.follow??true);
+  const [view,setView]=useState<BoardView>('full');
 
   useEffect(()=>{
     const host=surface.current;
     if (!host) return;
-    const board=new CityScene(()=>liveProps.current,setFollows);
+    const board=new CityScene(()=>liveProps.current,setView);
     scene.current=board;
     const game=new Phaser.Game({
-      type:location.protocol === 'file:' ? Phaser.CANVAS : Phaser.AUTO,
+      type:Phaser.CANVAS,
       parent:host,
       width:host.clientWidth || 620,height:host.clientHeight || 425,
       scale:{mode:Phaser.Scale.RESIZE},
@@ -675,22 +672,22 @@ export function CityBoard(props: CityBoardProps) {
       loader:{imageLoadType:'HTMLImageElement'},
       render:{antialias:true,roundPixels:false},
       audio:{noAudio:true},
-      input:{mouse:{preventDefaultWheel:true},touch:{capture:true}},
+      input:props.preview ? false : {mouse:{preventDefaultWheel:false},touch:{capture:false}},
       banner:false,
     });
     return ()=>{
       scene.current=null;
       game.destroy(true);
     };
-  },[]);
+  },[props.preview]);
 
   return (
-    <section className="city-board-shell" aria-label="夢想城市地圖">
+    <section className="city-board-shell" aria-label={props.preview ? '夢想城市棋盤預覽' : '夢想城市棋盤'} data-view={view}>
       <div className="city-board-surface" ref={surface} aria-hidden="true" />
-      <div className="city-board-nav">
+      {!props.preview && <div className="city-board-nav">
         <select className="city-board-locator" aria-label="查詢地點" value=""
           onChange={event=>{
-            if (event.target.value!=='') props.onInspect(Number(event.target.value));
+            if (event.target.value!=='') props.onInspect?.(Number(event.target.value));
           }} disabled={props.paused}>
           <option value="" disabled>查詢地點</option>
           {props.tiles.map((tile,index)=><option value={index} key={index}>{index+1}．{tile.name}</option>)}
@@ -698,10 +695,10 @@ export function CityBoard(props: CityBoardProps) {
         <div className="city-board-tools" role="group" aria-label="地圖縮放與追蹤">
           <button type="button" aria-label="縮小地圖" title="縮小地圖" onClick={()=>scene.current?.zoomBy(-1)} disabled={props.paused}>−</button>
           <button type="button" aria-label="放大地圖" title="放大地圖" onClick={()=>scene.current?.zoomBy(1)} disabled={props.paused}>＋</button>
-          <button type="button" onClick={()=>scene.current?.fitBoard()} disabled={props.paused}>全圖</button>
-          <button type="button" aria-pressed={follows} onClick={()=>scene.current?.followPawn()} disabled={props.paused}>追蹤</button>
+          <button type="button" aria-pressed={view==='full'} onClick={()=>scene.current?.fitBoard()} disabled={props.paused}>全圖</button>
+          <button type="button" aria-pressed={view==='follow'} onClick={()=>scene.current?.followPawn()} disabled={props.paused}>跟隨棋子</button>
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

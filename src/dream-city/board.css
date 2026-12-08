@@ -10,32 +10,31 @@
 .city-board-surface {
   display: block;
   width: 100%;
-  height: clamp(360px, 66vh, 650px);
+  aspect-ratio: 1400 / 1235;
+  max-height: min(74svh, 760px);
   overflow: hidden;
+  touch-action: pan-y;
+}
+.city-board-shell:not([data-view="full"]) .city-board-surface {
   touch-action: none;
   cursor: grab;
 }
-.city-board-surface:active { cursor: grabbing; }
+.city-board-shell:not([data-view="full"]) .city-board-surface:active { cursor: grabbing; }
 .city-board-surface canvas { display: block; }
 .city-board-nav {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  z-index: 2;
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
-  pointer-events: none;
+  gap: 4px;
+  padding: 4px;
+  border-top: 1px solid #a1bcb0;
 }
-.city-board-nav > * { pointer-events: auto; }
 .city-board-tools {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
+  padding: 1px;
   border: 1px solid #91abad;
   border-radius: 12px;
   background: #fffef6f5;
@@ -48,7 +47,7 @@
   color: #253952;
   padding: 0 7px;
   min-width: 36px;
-  min-height: 42px;
+  min-height: 40px;
   font: inherit;
   font-size: .78rem;
   font-weight: 750;
@@ -66,20 +65,19 @@
   border: 1px solid #91abad;
   box-shadow: 0 3px 12px #243d5025;
   border-radius: 12px;
-  min-height: 46px;
-  max-width: 100%;
+  min-height: 44px;
+  max-width: 40%;
   padding: 4px 7px;
   font: inherit;
   font-size: .82rem;
   font-weight: 700;
 }
 @media (max-width: 660px) {
-  .city-board-surface { height: clamp(245px, 52vh, 490px); }
-  .city-board-nav { left: 5px; right: 5px; bottom: 5px; }
-  .city-board-tools button { min-width: 32px; padding: 0 5px; }
-  .city-board-locator { max-width: 43%; }
+  .city-board-surface { max-height: 65svh; }
+  .city-board-tools button { min-width: 29px; padding: 0 5px; }
+  .city-board-locator { max-width: 36%; }
   .city-board-shell { border-radius: 14px; }
 }
-@media (max-height: 540px) and (orientation: landscape) {
-  .city-board-surface { height: clamp(220px, 62vh, 340px); }
+@media (min-width: 620px) and (max-height: 540px) and (orientation: landscape) {
+  .city-board-surface { max-height: max(140px, calc(100svh - 96px)); }
 }

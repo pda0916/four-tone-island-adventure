@@ -5,7 +5,6 @@ import type { Question, QuestionKind } from './model';
 import { citySpeak } from './audio';
 
 export const cityAssetBase = document.documentElement.dataset.cityAssetBase ?? './dream-city/';
-export const cityParkUrl = cityAssetBase + 'city-park.webp';
 const charactersUrl = cityAssetBase + 'city-characters.webp';
 export const money = (amount: number) => amount.toLocaleString('zh-TW') + ' 元';
 export const categories: QuestionKind[] = ['addition', 'subtraction', 'change'];

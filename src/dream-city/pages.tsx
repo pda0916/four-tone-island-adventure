@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CHARACTERS, makePracticeQuestion, scoreGame } from './model';
+import { CHARACTERS, TILES, makePracticeQuestion, scoreGame } from './model';
 import type { GameConfig, GameState, Mistake, Player, QuestionKind } from './model';
 import { citySound, citySpeak } from './audio';
+import { CityBoard } from './board';
 import { Avatar, categories, categoryLabels, money, QuestionCard } from './ui';
 
 export type Session = { id: string; state: GameState; revision: number };
@@ -15,6 +16,7 @@ const initialPlayers: GameConfig['players'] = [
   { name: '玩家 4', character: 7, controller: 'normal' },
 ];
 const modes = [{ count: 10, title: '快速' }, { count: 20, title: '一般' }, { count: 30, title: '完整' }, { count: 0, title: '自由' }];
+const previewTiles = TILES.map(tile => ({ ...tile, region: tile.district }));
 
 export function Setup({ saved, start, onResume, confirm, onRecords, onPractice }: {
   saved: Session | null; start(config: GameConfig): void; onResume(): void; confirm: boolean; onRecords(): void; onPractice(): void;
@@ -46,18 +48,20 @@ export function Setup({ saved, start, onResume, confirm, onRecords, onPractice }
     start({ players: team, rounds, advanced });
   }
   return <div className="setup-layout">
-    <section className="setup-art">
+    <section className="setup-map">
       <div className="setup-story">
-        <span className="wordmark">數學大富翁</span>
-        <h1>夢想城市</h1>
-        <p>擲骰遊覽 40 格城市。算對生活數學題，就能買地、蓋商店、收租金。</p>
-        <div className="setup-utilities">
-          <button className="button" onClick={onPractice}>錯題練習</button>
-          <button className="button" onClick={onRecords}>學習紀錄</button>
-        </div>
+        <div><h1>夢想城市棋盤</h1><p>擲骰走過 40 格，答題買地、蓋商店、收租金。</p></div>
+        <a className="button setup-jump" href="#city-setup">準備開局 ↓</a>
+      </div>
+      <CityBoard preview tiles={previewTiles} players={players.slice(0, count).map((entry, index) => ({
+        ...entry, id: index, color: CHARACTERS[entry.character].color, position: 0,
+      }))} />
+      <div className="setup-utilities">
+        <button className="button" onClick={onPractice}>錯題練習</button>
+        <button className="button" onClick={onRecords}>學習紀錄</button>
       </div>
     </section>
-    <form className="setup-form" onSubmit={submit}>
+    <form className="setup-form" id="city-setup" onSubmit={submit}>
       {saved && saved.state.phase !== 'finished' && <div className="saved-game">
         <div><b>有一局可以接著玩</b><span>第 {saved.state.round} 回合 ・ {saved.state.players.length} 位玩家</span></div>
         <button type="button" className="button primary" onClick={onResume}>繼續</button>

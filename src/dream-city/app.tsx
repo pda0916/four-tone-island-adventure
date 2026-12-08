@@ -10,7 +10,7 @@ import {
   type CityAudioSettings, defaultCityAudio, setCityAudio, startCityMusic, stopCityMusic,
   citySound, citySpeak, stopCitySpeech,
 } from './audio';
-import { Avatar, cityParkUrl, Dice, money, Popover, QuestionCard, readLocal, SceneIcon, writeLocal } from './ui';
+import { Avatar, Dice, money, Popover, QuestionCard, readLocal, SceneIcon, writeLocal } from './ui';
 import { controllers, gatherMistakes, Practice, Records, Results, Setup } from './pages';
 import type { MatchReport, Session } from './pages';
 import './city.css';
@@ -201,6 +201,7 @@ function App() {
     lastSpoken.current = '';
     updateSession(record);
     setView(record.state.phase === 'finished' ? 'results' : 'game');
+    window.scrollTo(0, 0);
     setCityAudio(settings.audio);
     startCityMusic();
     const first = record.state.players[record.state.turn];
@@ -246,7 +247,7 @@ function App() {
     ? { playerId: state.turn, from: player.position, steps: state.moves, key: session.revision }
     : undefined;
 
-  return <div className="city-app" style={{ '--city-art': 'url("' + cityParkUrl + '")' } as React.CSSProperties}>
+  return <div className="city-app">
     <header className="city-nav">
       <a className="lobby-link" href="./index.html"><span aria-hidden="true">←</span> 遊戲大廳</a>
       <div className="city-brand">數學大富翁<span>夢想城市</span></div>
@@ -262,7 +263,7 @@ function App() {
       {view === 'records' && <Records reports={reports} close={returnSetup} onPractice={() => setView('practice')} />}
       {view === 'results' && state && <Results state={state} restart={() => enter({ id: newId(), state: makeGame(state.settings), revision: 0 })}
         close={returnSetup} onPractice={() => setView('practice')} />}
-      {view === 'game' && state && player && session && <>
+      {view === 'game' && state && player && session && <div className="play-layout">
         <section className="players-bar" aria-label="遊戲玩家">
           {state.players.map((entry, index) => <div className={'player-card' + (state.turn === index ? ' turn-active' : '')} key={index} style={{ '--player-color': ownerColor(state, index) } as React.CSSProperties}>
             <Avatar character={entry.character} />
@@ -270,7 +271,6 @@ function App() {
             {state.turn === index && <span className="turn-indicator">本回合</span>}
           </div>)}
         </section>
-        <div className="play-layout">
           <section className="game-map" aria-label="夢想城市地圖">
             <CityBoard tiles={boardTiles} players={boardPlayers} activePlayerId={state.turn}
               moving={moving} celebration={flash?.id} mood={flash?.mood} paused={resting} fast={cpu && settings.fast}
@@ -318,8 +318,7 @@ function App() {
             </div>}
             {!!state.history.length && <details className="turn-log"><summary>回合紀錄</summary><ol>{state.history.slice(-5).reverse().map((line, i) => <li key={i}>{line}</li>)}</ol></details>}
           </section>
-        </div>
-      </>}
+      </div>}
     </main>
     {panel === 'rules' && <Popover title="遊戲玩法" onClose={() => setPanel(null)}><ol className="rules-list">
       <li><b>擲骰出發</b>。輪到自己的角色時擲骰，按點數走格。</li>
