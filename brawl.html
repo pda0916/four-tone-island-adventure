@@ -48,14 +48,17 @@ const maxArmy = 180;
 const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
 function art(file) {
   const image = new Image();
-  image.onerror = () => { image.onerror = null; image.src = './public/assets/' + file; };
-  image.src = './assets/' + file;
+  const publishedFromSource = location.hostname.endsWith('.github.io');
+  const primary = publishedFromSource ? './public/assets/' : './assets/';
+  const alternate = publishedFromSource ? './assets/' : './public/assets/';
+  image.onerror = () => { image.onerror = null; image.src = alternate + file; };
+  image.src = primary + file;
   return image;
 }
 const atlas = art('horde-hero-motion.webp');
 const lightning = art('horde-lightning-motion.webp');
 const castleArt = art('horde-castle-1.webp');
-const monsterArt = [1,4,8,14,18].map(n => art('horde-monster-'+String(n).padStart(2,'0')+'.png'));
+const monsterArt = [1,4,8,14,16].map(n => art('horde-painted-monster-'+String(n).padStart(2,'0')+'.webp'));
 const heroRows = [0,358,719,1088,1448], heroColumns = [0,340,680,1086];
 const anchors = [[183,532,877],[183,514,858],[176,520,867],[189,526,871]];
 const roster = [
