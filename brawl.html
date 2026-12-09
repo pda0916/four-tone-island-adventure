@@ -98,6 +98,18 @@ const roster = [
   {name:'月瓶貓頭鷹',skill:'遠程月瓶',icon:'🧪',hp:78,range:245,power:42,speed:84,cooldown:1.75,color:'#baadff',file:'owl',cuts:[0,633,1328,2172]}
 ];
 for (const hero of roster) if(hero.file) hero.art = art('brawl/'+hero.file+'.webp');
+const professions=[
+ {role:'火焰戰士',category:'近戰',life:155,armor:.12},
+ {role:'風暴法師',category:'魔法',life:98},
+ {role:'星光射手',category:'遠攻',life:110},
+ {role:'寒冰術士',category:'魔法控制',life:105},
+ {role:'雷霆法師',category:'魔法爆發',life:92},
+ {role:'竹棍武僧',category:'近戰範圍',life:175,armor:.18},
+ {role:'晶盾騎士',category:'高血防守',life:260,armor:.4},
+ {role:'疾風鬥士',category:'敏捷近戰',life:115},
+ {role:'潮汐祭司',category:'治療輔助',life:125,heal:10},
+ {role:'月瓶秘術師',category:'遠程重擊',life:95}
+];
 function frame(hero,pose) {
   if(hero.art) return [hero.art,hero.cuts[pose],0,hero.cuts[pose+1]-hero.cuts[pose],724,(hero.cuts[pose+1]-hero.cuts[pose])*.48];
   if(hero.lightning) return [lightning,pose*724,0,724,724,[350,346,342][pose]];
@@ -232,7 +244,7 @@ function save(){
     coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests]}));}catch{}
 }
 function note(text){$('message').textContent=text;}
-function maxHealth(){return (armorItems[player.armor]?.health||0)+86+Math.round(roster[player.hero].hp*.28)+(player.lv-1)*13;}
+function maxHealth(){return (armorItems[player.armor]?.health||0)+professions[player.hero].life+(player.lv-1)*13;}
 function levelXP(){return 55+(player.lv-1)*34;}
 function worldRand(seed){const n=Math.sin(seed*91.7+8.2)*43758.5453;return n-Math.floor(n);}
 function hotZone(x,y){return Math.hypot(x-home.x,y-home.y)<250 || shops.some(s=>Math.hypot(s.x-x,s.y-y)<124) || gates.some(g=>Math.hypot(g.x-x,g.y-y)<100);}
@@ -301,7 +313,7 @@ function nearbyGate(){return player&&gates.find(g=>distance(player,g)<105);}
 function nearbyDrop(){return player&&drops.find(d=>distance(player,d)<68);}
 function hud(){
   if(!player)return;
-  $('who').textContent=roster[player.hero].name+' · Lv.'+player.lv;
+  $('who').textContent=roster[player.hero].name+' · '+professions[player.hero].role+' · Lv.'+player.lv;
   $('health').textContent='❤️ '+Math.ceil(player.hp)+'／'+maxHealth();
   $('gold').textContent='🪙 '+player.coins.toLocaleString('zh-TW');
   $('equipped').textContent=gear[player.weapon].icon+' '+gear[player.weapon].name;
@@ -373,6 +385,8 @@ function defeat(enemy){
 }
 function strike(enemy,data){
   player.attack=data.cooldown;player.pose=.38;
+  const healing=professions[player.hero].heal||0;
+  if(healing){player.hp=Math.min(maxHealth(),player.hp+healing);effect(player.x,player.y-65,'#a4f4d5','+'+healing+' 生命');}
   if(Math.abs(enemy.x-player.x)>2)player.face=Math.sign(enemy.x-player.x);
   const hits=[enemy],splash=data.hero.splash||data.hero.chain;
   if(splash&&player.weapon==='focus'){
@@ -447,7 +461,7 @@ function tick(dt){
     if(canChase&&d<=42){
       if(!enemy.attack){
         enemy.attack=1.05;
-        const damage=Math.max(1,Math.round((7+enemy.rank*4)*(enemy.boss?1.7:1)*(1-(data.hero.armor||0)))-(armorItems[player.armor]?.defense||0));
+        const damage=Math.max(1,Math.round((7+enemy.rank*4)*(enemy.boss?1.7:1)*(1-(professions[player.hero].armor||0)))-(armorItems[player.armor]?.defense||0));
         player.hp=Math.max(0,player.hp-damage);player.hit=.2;
         effect(enemy.x,enemy.y-24,'#ff9b80','−'+damage,player.x,player.y-40);
         if(player.hp<=0){returnToCamp();break;}
@@ -797,8 +811,13 @@ roster.forEach((hero,index)=>{
   const paint=()=>{painter.clearRect(0,0,80,70);sprite(hero,0,40,66,62,1,painter);};
   image.addEventListener('load',paint);paint();
   const name=document.createElement('strong'),skill=document.createElement('small');
-  name.textContent=hero.name;skill.textContent=hero.skill;
-  button.append(portrait,name,skill);button.onclick=()=>{
+  const job=professions[index];
+  name.textContent=hero.name;skill.textContent=job.category+' · '+hero.skill;
+  const attributes=document.createElement('small');
+  attributes.textContent='生命 '+job.life+' · 傷害 '+hero.power;
+  const defense=document.createElement('small');
+  defense.textContent=job.heal?'答對攻擊回復 '+job.heal+' 生命':'減傷 '+Math.round((job.armor||0)*100)+'% · '+(hero.range>=125?'遠距':'近距');
+  button.append(portrait,name,skill,attributes,defense);button.onclick=()=>{
     if(player){
       save();
       const progress=readSave();
