@@ -17,7 +17,7 @@ button:hover:not(:disabled),a:hover{border-color:#f1cf80}button:disabled{opacity
 .field{position:relative;overflow:hidden;border:2px solid #c4a96b;border-radius:17px;background:#7b915a;box-shadow:0 5px #263931,0 12px 22px #0a121b77}
 #field{display:block;width:100%;height:clamp(300px,61svh,665px);touch-action:none;cursor:crosshair}
 .mapBadge{position:absolute;left:9px;top:8px;border-radius:8px;background:#15252ddd;border:1px solid #d8bd7f70;padding:5px 9px;pointer-events:none}
-#map{position:absolute;right:9px;top:8px;border-radius:8px;border:1px solid #ddc18b9c;background:#172d31df;pointer-events:none;width:116px;height:84px}
+#map{position:absolute;right:9px;top:8px;border-radius:8px;border:1px solid #ddc18b9c;background:#172d31df;pointer-events:none;width:200px;height:190px}
 .controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
 .joystick{position:relative;width:106px;height:106px;flex:0 0 auto;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle,#304f59,#1b2e39 68%,#69867e 72%,#283f4b 76%);border:1px solid #efcf818c;box-shadow:inset 0 0 12px #0e1d25;cursor:grab;color:#ebd396}
 .joystick span{position:absolute;pointer-events:none;line-height:1}
@@ -37,14 +37,14 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 .zone-card .scene-image{display:block;border:0;border-radius:0;padding:0;min-height:0}
 .zone-card div{display:grid;gap:3px;padding:6px}.zone-card small{color:#bed8c3}.zone-card button{width:100%}
 @media(max-width:620px){.zone-list{grid-template-columns:repeat(2,minmax(0,1fr))}.header-actions button{padding-inline:7px}}
-@media(max-width:620px){.hud{font-size:.83rem;padding:5px 7px;gap:5px}.xp{width:48px}.commands{max-width:230px;justify-content:flex-end;gap:5px}.commands button{padding:6px 9px}.hero canvas{height:46px;width:49px}#map{width:86px;height:63px}.controls{gap:4px}#field{height:clamp(290px,53svh,510px)}}
+@media(max-width:620px){.hud{font-size:.83rem;padding:5px 7px;gap:5px}.xp{width:48px}.commands{max-width:230px;justify-content:flex-end;gap:5px}.commands button{padding:6px 9px}.hero canvas{height:46px;width:49px}#map{width:150px;height:143px}.controls{gap:4px}#field{height:clamp(290px,53svh,510px)}}
 @media(max-width:375px){.commands{max-width:190px}.joystick{width:94px;height:94px}}
 </style>
 </head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="角色與存檔">角色</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
-<div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="116" height="84" aria-label="區域小地圖"></canvas></div>
+<div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="400" height="380" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
 <section class="commands"><button class="primary" id="attack">⚔️ 攻擊</button><button id="interact" disabled>互動</button><button id="bag">背包</button></section></div>
 <p id="message" role="status">選擇英雄，開始探索。</p>
@@ -1210,17 +1210,21 @@ function draw(){
   }
 }
 function drawMap(){
-  const map=$('map'),context=map.getContext('2d'),w=map.width,h=map.height;
-  context.clearRect(0,0,w,h);context.fillStyle=zones[area].color;context.fillRect(0,0,w,h);
-  if(terrainCache&&terrainArea===area)context.drawImage(terrainCache,0,0,w,h);
-  const scale=(x,y)=>[x*w/world.w,y*h/world.h];
-  for(const shop of shops){const [x,y]=scale(shop.x,shop.y);context.fillStyle='#ffd679';context.fillRect(x-2,y-2,5,5);}
-  const boss=monsters.find(enemy=>enemy.boss&&enemy.hp>0);
-  if(boss){const [x,y]=scale(boss.x,boss.y);context.fillStyle='#ff7665';context.fillRect(x-3,y-3,6,6);}
-  for(const gate of gates){const [x,y]=scale(gate.x,gate.y);context.fillStyle='#e4a5ff';context.fillRect(x-2,y-2,5,5);}
-  const [x,y]=scale(player?.x??home.x,player?.y??home.y);
-  context.strokeStyle='#f8ffea91';context.strokeRect(x-view.w/view.zoom*w/world.w/2,y-view.h/view.zoom*h/world.h/2,view.w/view.zoom*w/world.w,view.h/view.zoom*h/world.h);
-  context.fillStyle='#e6fff4';context.beginPath();context.arc(x,y,3.5,0,Math.PI*2);context.fill();
+ const map=$('map'),context=map.getContext('2d'),w=map.width,h=300;
+ context.clearRect(0,0,w,map.height);context.fillStyle='#19313b';context.fillRect(0,0,w,map.height);
+ if(terrainCache&&terrainArea===area)context.drawImage(terrainCache,0,0,w,h);
+ const scale=(x,y)=>[x*w/world.w,y*h/world.h];
+ const mark=(x,y,text,color,size=20)=>{context.font='bold '+size+'px system-ui';context.textAlign='center';context.textBaseline='middle';context.lineWidth=5;context.strokeStyle='#122331';context.strokeText(text,x,y);context.fillStyle=color;context.fillText(text,x,y);};
+ for(const enemy of monsters){if(enemy.hp<=0||enemy.boss)continue;const [x,y]=scale(enemy.x,enemy.y);context.fillStyle='#fa6c68';context.strokeStyle='#502830';context.lineWidth=1;context.beginPath();context.arc(x,y,3,0,Math.PI*2);context.fill();context.stroke();}
+ const icons=['⚔','⚔','⚔','盾','友'],offsets=[[-8,-20],[0,0],[0,0],[-10,22],[20,20]];
+ shops.forEach((shop,i)=>{const [x,y]=scale(shop.x,shop.y),[dx,dy]=offsets[i];context.strokeStyle='#fff1b0';context.lineWidth=2;context.beginPath();context.moveTo(x,y);context.lineTo(x+dx,y+dy);context.stroke();mark(x+dx,y+dy,icons[i],'#ffe48b',23);});
+ const [cx,cy]=scale(home.x-95,home.y);mark(cx-18,cy,'城','#fff0bb',22);
+ for(const gate of gates){const [x,y]=scale(gate.x,gate.y);mark(x,y,'◆','#e6a4ff',23);}
+ const boss=monsters.find(enemy=>enemy.boss&&enemy.hp>0);if(boss){const [x,y]=scale(boss.x,boss.y);mark(x,y,'👑','#ffbd73',27);}
+ const [x,y]=scale(player?.x??home.x,player?.y??home.y);
+ context.strokeStyle='#ffffffcc';context.lineWidth=2;context.strokeRect(x-view.w/view.zoom*w/world.w/2,y-view.h/view.zoom*h/world.h/2,view.w/view.zoom*w/world.w,view.h/view.zoom*h/world.h);
+ mark(x,y,'▲','#fff',25);
+ context.fillStyle='#122b35';context.fillRect(0,h,w,80);context.textAlign='left';context.font='bold 19px system-ui';context.fillStyle='#fff0c9';context.fillText('▲ 你　⚔ 武器　盾 防具　友 夥伴',10,h+27);context.fillStyle='#e6d7ef';context.fillText('◆ 傳送　👑 魔王　● 怪物　城 營地',10,h+59);
 }
 function onMapTap(event){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
