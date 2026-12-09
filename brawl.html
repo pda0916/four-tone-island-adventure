@@ -177,10 +177,12 @@ function createMonsters(){
     if(!hotZone(px,py))points.push([px,py]);
   }
   points.push([3305,2450],[3350,2200],[3040,2690],[2670,2490],[2700,2100]);
+  points.push([4920,3420]);
   return points.map(([x,y],id)=>{
     const {rank,enemies}=zones[area], [type,name]=enemies[id%enemies.length];
-    const max=rank===1?64+id%4*8:85+rank*19+id%4*9;
-    return {id,x,y,originX:x,originY:y,rank,type,name,max,hp:max,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
+    const boss=id===points.length-1;
+    const max=boss?420+rank*155:rank===1?64+id%4*8:85+rank*19+id%4*9;
+    return {id,x,y,originX:x,originY:y,rank,type,name:boss?zones[area].name+'魔王':name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
   });
 }
 function openDialog(dialog){
@@ -261,11 +263,12 @@ function effect(x,y,color,text='',tx=x,ty=y,arc=false){
   effects.push({x,y,tx,ty,color,text,t:.52,arc});
 }
 function defeat(enemy){
-  enemy.hp=0;enemy.respawn=aliveTime+28;player.kills++;
-  const gained=21+enemy.rank*8, coins=10+enemy.rank*4;
+  enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:28);player.kills++;
+  const multiplier=enemy.boss?5:1;
+  const gained=(21+enemy.rank*8)*multiplier, coins=(10+enemy.rank*4)*multiplier;
   player.xp+=gained;player.coins+=coins;
   effect(enemy.x,enemy.y-35,'#ffe183','+'+gained+' 經驗');
-  if(player.kills%3===1 || enemy.rank>=3&&player.kills%4===0){
+  if(enemy.boss || player.kills%3===1 || enemy.rank>=3&&player.kills%4===0){
     const choices=enemy.rank===1?['blade','bow']:enemy.rank===2?['axe','bow','moon']:['axe','moon','dawn'];
     const item=choices[Math.abs(enemy.id+player.kills)%choices.length];
     drops.push({x:enemy.x,y:enemy.y,item});
@@ -335,18 +338,27 @@ function tick(dt){
   for(const enemy of monsters){
     if(enemy.hp<=0){
       if(aliveTime>enemy.respawn&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>230){
-        enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;
+        enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.returning=false;
       }
       continue;
+    }
+    if(enemy.returning){
+      if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<7){enemy.returning=false;enemy.hp=enemy.max;}
+      else move(enemy,enemy.originX,enemy.originY,dt*125);
+      continue;
+    }
+    const leash=enemy.boss?240:210;
+    if(Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>leash||hotZone(player.x,player.y)){
+      if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)>105)enemy.returning=true;
     }
     if(distance(enemy,player)>780)continue;
     enemy.attack=Math.max(0,enemy.attack-dt);enemy.hit=Math.max(0,enemy.hit-dt);enemy.slow=Math.max(0,enemy.slow-dt);
     const d=distance(enemy,player);
-    const canChase=!hotZone(player.x,player.y)&&d<195&&Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<275;
+    const canChase=!enemy.returning&&!hotZone(player.x,player.y)&&d<195&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)<=leash;
     if(canChase&&d<=42){
       if(!enemy.attack){
         enemy.attack=1.05;
-        const damage=Math.max(1,Math.round((7+enemy.rank*4)*(1-(data.hero.armor||0))));
+        const damage=Math.max(1,Math.round((7+enemy.rank*4)*(enemy.boss?1.7:1)*(1-(data.hero.armor||0))));
         player.hp=Math.max(0,player.hp-damage);player.hit=.2;
         effect(enemy.x,enemy.y-24,'#ff9b80','−'+damage,player.x,player.y-40);
         if(player.hp<=0){returnToCamp();break;}
@@ -494,15 +506,18 @@ function drawShop(shop){
   if(player&&distance(player,shop)<115)label('E 或點商店',x,y+46,'#fff1cf','700 13px system-ui');
 }
 function drawEnemy(enemy){
-  const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.rank===1?58:77+enemy.rank*6;
+  const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.boss?118:enemy.rank===1?58:77+enemy.rank*6;
   shadow(x,y,size*.38);
   ctx.save();ctx.translate(x,y+(enemy.attack>.9?3:Math.sin(aliveTime*5+enemy.id)*2));ctx.scale(enemy.face,1);
   if(enemy.hit>0)ctx.filter='brightness(1.45)';
   if(img.naturalWidth)ctx.drawImage(img,-size/2,-size,size,size);
   else label('👾',0,-12,'#f3d8ca','31px system-ui');
   ctx.restore();
-  ctx.fillStyle='#263039';ctx.fillRect(x-23,y+4,46,5);
-  ctx.fillStyle=enemy.hit?'#ffd092':'#f88c78';ctx.fillRect(x-23,y+4,46*enemy.hp/enemy.max,5);
+  const width=enemy.boss?92:76;
+  label((enemy.boss?'👑 魔王 ':'')+'Lv.'+enemy.rank,x,y-size-32,enemy.boss?'#ffe18c':'#fff4d8','800 14px system-ui');
+  label(Math.max(0,Math.ceil(enemy.hp))+'／'+enemy.max,x,y-size-16,'#fff4d8','700 12px system-ui');
+  ctx.fillStyle='#263039';ctx.fillRect(x-width/2,y-size-10,width,6);
+  ctx.fillStyle=enemy.hit?'#ffd092':enemy.boss?'#f3b854':'#f88c78';ctx.fillRect(x-width/2,y-size-10,width*clamp(enemy.hp/enemy.max,0,1),6);
   if(enemy===target){ctx.strokeStyle='#ffe58c';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+1,29,10,0,0,Math.PI*2);ctx.stroke();}
 }
 function drawDrop(drop){
@@ -573,6 +588,8 @@ function drawMap(){
   context.clearRect(0,0,w,h);context.fillStyle=zones[area].color;context.fillRect(0,0,w,h);
   const scale=(x,y)=>[x*w/world.w,y*h/world.h];
   for(const shop of shops){const [x,y]=scale(shop.x,shop.y);context.fillStyle='#ffd679';context.fillRect(x-2,y-2,5,5);}
+  const boss=monsters.find(enemy=>enemy.boss&&enemy.hp>0);
+  if(boss){const [x,y]=scale(boss.x,boss.y);context.fillStyle='#ff7665';context.fillRect(x-3,y-3,6,6);}
   for(const gate of gates){const [x,y]=scale(gate.x,gate.y);context.fillStyle='#e4a5ff';context.fillRect(x-2,y-2,5,5);}
   const [x,y]=scale(player?.x??home.x,player?.y??home.y);
   context.strokeStyle='#f8ffea91';context.strokeRect(x-view.w/view.zoom*w/world.w/2,y-view.h/view.zoom*h/world.h/2,view.w/view.zoom*w/world.w,view.h/view.zoom*h/world.h);
