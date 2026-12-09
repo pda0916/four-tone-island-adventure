@@ -52,8 +52,12 @@ function art(file) {
   const publishedFromSource = location.hostname.endsWith('.github.io');
   const primary = publishedFromSource ? './public/assets/' : './assets/';
   const alternate = publishedFromSource ? './assets/' : './public/assets/';
-  image.onerror = () => { image.onerror = null; image.src = alternate + file; };
-  image.src = primary + file;
+  const version = '?v=arena2';
+  const sources = [primary+file+version,alternate+file+version];
+  if(publishedFromSource) sources.push('https://raw.githubusercontent.com/pda0916/four-tone-island-adventure/ea784b7/public/assets/'+file);
+  let attempt=0;
+  image.onerror = () => { if(++attempt<sources.length) image.src=sources[attempt]; };
+  image.src = sources[0];
   return image;
 }
 const atlas = art('brawl/heroes.webp');
