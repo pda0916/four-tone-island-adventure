@@ -42,7 +42,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 </style>
 </head>
 <body><main>
-<header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="zoneMap">地圖</button><button id="choose" aria-label="角色與存檔">角色</button></div></header>
+<header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="角色與存檔">角色</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
 <div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="116" height="84" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
@@ -53,6 +53,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <dialog id="rosterDialog"><header><h2>選擇冒險英雄</h2><div class="header-actions"><button id="previewZones">預覽地圖</button><button id="resume" hidden>繼續冒險</button></div></header><p>點選一位英雄開始。每位英雄都有不同天生技能，之後可更換武器。</p><div id="roster"></div></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="items"></div></dialog>
 <dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
+<dialog id="mathDialog"><header><h2>算對，發動攻擊！</h2><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -161,6 +162,62 @@ let player=null,monsters=[],drops=[],target=null,destination=null,itemMode='',al
 let autoAttack=false, autoTarget=false;
 const stick={id:null,x:0,y:0};
 let area=0;
+let combatQuestion=null;
+let musicContext=null,musicTimer=null,musicOn=true,musicStep=0;
+function stopMusic(){clearTimeout(musicTimer);musicTimer=null;if(musicContext)musicContext.suspend().catch(()=>{});}
+function startMusic(){
+ if(!musicOn||document.hidden||pausedByRest)return;
+ try{
+  musicContext ||= new (window.AudioContext||window.webkitAudioContext)();
+  musicContext.resume().catch(()=>{});
+  if(musicTimer)return;
+  const play=()=>{
+   if(!musicOn||document.hidden||pausedByRest){stopMusic();return;}
+   const melody=[0,4,7,11,7,4,2,7,9,7,4,2,0,7,4,2];
+   const now=musicContext.currentTime,note=melody[musicStep++%melody.length];
+   const tone=musicContext.createOscillator(),gain=musicContext.createGain();
+   tone.type='sine';tone.frequency.value=220*Math.pow(2,(note+(area%3)*2)/12);
+   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.035,now+.035);gain.gain.exponentialRampToValueAtTime(.001,now+.65);
+   tone.connect(gain);gain.connect(musicContext.destination);tone.start(now);tone.stop(now+.7);tone.onended=()=>{tone.disconnect();gain.disconnect();};
+   musicTimer=setTimeout(play,380);
+  };
+  play();
+ }catch{}
+}
+$('music').onclick=()=>{musicOn=!musicOn;$('music').setAttribute('aria-pressed',String(musicOn));$('music').textContent=musicOn?'♫ 音樂':'♫ 靜音';if(musicOn)startMusic();else stopMusic();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(player)startMusic();});
+
+function askCombat(enemy){
+  if(combatQuestion||enemy.hp<=0)return;
+  const cap=10+Math.floor(Math.random()*21);
+  const add=Math.random()<.5;
+  const a=add?1+Math.floor(Math.random()*(cap-1)):cap;
+  const b=1+Math.floor(Math.random()*(add?cap-a:a-1));
+  const answer=add?a+b:a-b;
+  combatQuestion={enemy,answer};
+  $('mathQuestion').textContent=a+(add?' ＋ ':' − ')+b+' ＝ ?';
+  $('mathFeedback').textContent='';
+  const options=new Set([answer]);
+  while(options.size<4)options.add(1+Math.floor(Math.random()*30));
+  const choices=[...options];
+  for(let i=choices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
+  $('mathAnswers').replaceChildren();
+  choices.forEach(value=>{
+    const button=document.createElement('button');button.textContent=value;button.style.fontSize='24px';
+    button.onclick=()=>{
+      if(!combatQuestion||window.gameRest?.blocked())return;
+      if(value!==combatQuestion.answer){$('mathFeedback').textContent='再算一次，加油！';return;}
+      const victim=combatQuestion.enemy;
+      combatQuestion=null;closeDialog($('mathDialog'));
+      if(victim.hp>0){strike(victim,stats());note('答對了，發動攻擊！');}
+    };
+    $('mathAnswers').append(button);
+  });
+  openDialog($('mathDialog'));
+}
+function leaveCombat(){combatQuestion=null;target=null;destination=null;setAuto(false);closeDialog($('mathDialog'));}
+$('leaveMath').onclick=leaveCombat;
+$('mathDialog').oncancel=event=>{event.preventDefault();leaveCombat();};
 let saved=readSave(), lastFrame=0,lastHUD=0,lastSave=0,pausedByRest=false;
 function readSave(){
   try{
@@ -201,6 +258,7 @@ function openDialog(dialog){
 }
 function closeDialog(dialog){if(dialog.open)dialog.close();}
 function enter(hero,record=null){
+  startMusic();
   if(window.gameRest?.blocked())return;
   const finite=(n,fallback)=>typeof n==='number'&&Number.isFinite(n)?n:fallback;
   const owned=new Set(['focus',...(record?.owned||[]).filter(k=>Object.hasOwn(gear,k))]);
@@ -346,7 +404,7 @@ function scoop(loot){
   }else{player.owned.add(loot.item);note('撿到「'+gear[loot.item].name+'」！開啟背包即可裝備。');}
   save();hud();
 }
-function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open;}
+function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open||$('mathDialog').open;}
 function tick(dt){
   if(!player||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
   aliveTime+=dt;
@@ -361,7 +419,7 @@ function tick(dt){
   if(dx||dy){target=null;autoTarget=false;destination=null;player.walk=move(player,player.x+dx*1000,player.y+dy*1000,dt*data.speed*Math.min(1,Math.hypot(dx,dy)));}
   else if(target?.hp>0){
     if(distance(player,target)>data.reach*.92)player.walk=move(player,target.x,target.y,dt*data.speed);
-    else if(!player.attack){strike(target,data);}
+    else if(!player.attack){askCombat(target);}
   }else if(destination){
     if(distance(player,destination)<7)destination=null;
     else player.walk=move(player,destination.x,destination.y,dt*data.speed);
@@ -544,27 +602,9 @@ function label(text,x,y,color='#fff1c5',font='800 15px system-ui'){
   ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
 }
 function ground(left,top,right,bottom){
-  const size=600, zone=zones[area], painting=zoneImage(area);
-  ctx.fillStyle='#243743';ctx.fillRect(left,top,right-left,bottom-top);
-  for(let ty=Math.max(0,Math.floor(top/size));ty<=Math.min(Math.floor(world.h/size),Math.floor(bottom/size));ty++){
-    for(let tx=Math.max(0,Math.floor(left/size));tx<=Math.min(Math.floor(world.w/size),Math.floor(right/size));tx++){
-      const x=tx*size,y=ty*size;
-      const width=Math.min(size,world.w-x),height=Math.min(size,world.h-y);
-      ctx.fillStyle=zone.color;ctx.fillRect(x,y,width+1,height+1);
-      if(painting.naturalWidth||terrainArt.naturalWidth){
-        ctx.save();ctx.translate(x+(tx%2?width:0),y+(ty%2?height:0));
-        ctx.scale(tx%2?-1:1,ty%2?-1:1);
-        if(painting.naturalWidth)ctx.drawImage(painting,0,0,width+1,height+1);
-        else ctx.drawImage(terrainArt,0,0,terrainArt.naturalWidth/2,terrainArt.naturalHeight/2,0,0,width+1,height+1);
-        ctx.restore();ctx.globalAlpha=1;
-      }
-      for(let i=0;i<11;i++){
-        const seed=tx*771+ty*83+i*3, px=x+worldRand(seed)*width,py=y+worldRand(seed+1)*height;
-        ctx.fillStyle=i%3===0?'#fff5bf35':'#253a2820';
-        ctx.beginPath();ctx.ellipse(px,py,3+worldRand(seed+2)*7,2,i/3,0,Math.PI*2);ctx.fill();
-      }
-    }
-  }
+ const image=zoneImage(area);
+ ctx.fillStyle=zones[area].color;ctx.fillRect(left,top,right-left,bottom-top);
+ if(image.naturalWidth)ctx.drawImage(image,0,0,world.w,world.h);
 }
 function shadow(x,y,w,shade='#25352969'){
   ctx.fillStyle=shade;ctx.beginPath();ctx.ellipse(x,y,w,w*.32,0,0,Math.PI*2);ctx.fill();
@@ -773,9 +813,9 @@ function loop(time){
 }
 window.addEventListener('pagehide',save);
 window.gameRestSession={
-  isPlaying:()=>Boolean(player&&!modalOpen()&&!pausedByRest),
-  onLock(){pausedByRest=true;controls.clear();releaseStick();save();},
-  onContinue(){pausedByRest=false;}
+  isPlaying:()=>Boolean(player&&(!modalOpen()||$('mathDialog').open)&&!pausedByRest),
+  onLock(){stopMusic();pausedByRest=true;controls.clear();releaseStick();save();},
+  onContinue(){pausedByRest=false;startMusic();}
 };
 const rest=document.createElement('script');
 rest.src='./game-rest.js?v=5';rest.onerror=()=>{rest.onerror=null;rest.src='./public/game-rest.js?v=5';};
