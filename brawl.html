@@ -56,7 +56,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 </style>
 </head>
 <body><main>
-<header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="角色與存檔">角色</button></div></header>
+<header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
 <div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="400" height="300" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
@@ -124,6 +124,10 @@ const professions=[
  {role:'潮汐祭司',category:'治療輔助',life:125,heal:10},
  {role:'月瓶秘術師',category:'遠程重擊',life:95}
 ];
+const protagonistIndex=roster.length;
+const protagonistArt=art('brawl/protagonist.png');
+roster.push({name:'星野冒險家',skill:'勇氣斬擊',icon:'🗡️',hp:180,range:60,power:20,speed:150,cooldown:1.1,color:'#78d6d1',protagonist:true});
+professions.push({role:'冒險家',category:'近戰',life:180,armor:.12});
 function frame(hero,pose) {
   if(hero.art) return [hero.art,hero.cuts[pose],0,hero.cuts[pose+1]-hero.cuts[pose],724,(hero.cuts[pose+1]-hero.cuts[pose])*.48];
   if(hero.lightning) return [lightning,pose*724,0,724,724,[350,346,342][pose]];
@@ -131,6 +135,21 @@ function frame(hero,pose) {
   return [atlas,x,y,heroColumns[pose+1]-x,heroRows[hero.row+1]-y,anchors[hero.row][pose]-x];
 }
 function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
+  if(hero.protagonist){
+    if(!protagonistArt.naturalWidth)return;
+    const sx=292,sy=17,sw=579,sh=1285,w=height*sw/sh;
+    const stride=walking?Math.sin(aliveTime*11):0;
+    target.save();target.translate(x,y-(walking?Math.abs(stride)*2:Math.sin(aliveTime*2)*.6));target.scale(direction,1);
+    if(pose)target.rotate(pose===1?-.12:.16);
+    // Cutout rig: each leg pivots independently at the hip, torso stays joined.
+    const split=.66,hipY=-height*(1-split);
+    for(let leg=0;leg<2;leg++){
+      target.save();const hipX=(leg?1:-1)*w*.19;target.translate(hipX,hipY);target.rotate(stride*(leg?-1:1)*.19);
+      target.drawImage(protagonistArt,sx+leg*sw/2,sy+sh*split,sw/2,sh*(1-split),-w/2+leg*w/2-hipX,-1,w/2,height*(1-split)+1);target.restore();
+    }
+    target.drawImage(protagonistArt,sx,sy,sw,sh*(split+.015),-w/2,-height,w,height*(split+.015));
+    target.restore();return;
+  }
   const [img,sx,sy,sw,sh,anchor]=frame(hero,pose);
   const scale=height/sh;
   target.save();target.translate(x,y);target.scale(direction,1);
@@ -1043,7 +1062,7 @@ function decorateShop(){
 }
 function addHeroRows(){
  const list=$('items');
- roster.forEach((hero,index)=>{
+ roster.slice(0,protagonistIndex).forEach((hero,index)=>{
   const owned=companions.some(c=>c.hero===index),price=100+index*25;
   const row=document.createElement('div');row.className='row';
   const name=document.createElement('span');name.textContent=hero.name+' · '+professions[index].role;
@@ -1355,35 +1374,9 @@ window.addEventListener('blur',()=>{controls.clear();releaseStick();});
 $('attack').onclick=wantAttack;$('interact').onclick=interact;$('bag').onclick=()=>openItems('bag');
 $('zoneMap').onclick=openZones;$('previewZones').onclick=openZones;$('closeZones').onclick=()=>closeDialog($('zoneDialog'));
 $('closeItems').onclick=()=>closeDialog($('itemDialog'));
-$('choose').onclick=()=>{$('resume').hidden=!player&&!saved;openDialog($('rosterDialog'));};
+$('choose').onclick=()=>openItems('bag');
 $('resume').onclick=()=>{if(player)closeDialog($('rosterDialog'));else if(saved)enter(saved.hero,saved);};
 $('rosterDialog').oncancel=event=>{if(!player)event.preventDefault();};
-roster.forEach((hero,index)=>{
-  const button=document.createElement('button');button.className='hero';button.type='button';
-  const portrait=document.createElement('canvas');portrait.width=80;portrait.height=70;portrait.setAttribute('aria-hidden','true');
-  const painter=portrait.getContext('2d'), image=frame(hero,0)[0];
-  const paint=()=>{painter.clearRect(0,0,80,70);sprite(hero,0,40,66,62,1,painter);};
-  image.addEventListener('load',paint);paint();
-  const name=document.createElement('strong'),skill=document.createElement('small');
-  const job=professions[index];
-  name.textContent=hero.name;skill.textContent=job.category+' · '+hero.skill;
-  const attributes=document.createElement('small');
-  attributes.textContent='生命 '+job.life+' · 傷害 '+hero.power;
-  const defense=document.createElement('small');
-  defense.textContent=job.heal?'答對攻擊回復 '+job.heal+' 生命':'減傷 '+Math.round((job.armor||0)*100)+'% · '+(hero.range>=125?'遠距':'近距');
-  button.append(portrait,name,skill,attributes,defense);button.onclick=()=>{
-    if(player){
-      save();
-      const progress=readSave();
-      if(progress)enter(index,{...progress,hero:index});
-      else enter(index,{...player,owned:[...player.owned],armors:[...player.armors],openedChests:[...openedChests],area});
-      note('已換成'+roster[index].name+'，繼續冒險。');
-    }else if(saved)enter(index,{...saved,hero:index});
-    else enter(index);
-    saved=readSave();
-  };
-  $('roster').append(button);
-});
 function loop(time){
   const dt=Math.min(.042,(time-(lastFrame||time))/1000);lastFrame=time;
   tick(dt);draw();
@@ -1401,6 +1394,7 @@ const rest=document.createElement('script');
 rest.src='./game-rest.js?v=5';rest.onerror=()=>{rest.onerror=null;rest.src='./public/game-rest.js?v=5';};
 document.head.append(rest);
 size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
-$('resume').hidden=!saved;openDialog($('rosterDialog'));
+enter(protagonistIndex,saved);
+document.addEventListener('pointerdown',()=>{if(musicOn)startMusic();},{once:true});
 </script>
 </body></html>
