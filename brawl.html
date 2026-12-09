@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>英雄大亂鬥｜星野冒險</title>
 <style>
 :root{color-scheme:dark;background:#101c25;color:#fff0cf;font:16px/1.4 system-ui,"Microsoft JhengHei",sans-serif}
@@ -53,7 +53,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 @media(max-width:520px){#items{grid-template-columns:1fr;padding:0 12px 14px}#itemDialog>header{padding:12px}#shopSummary{padding:12px}#shopTabs{padding-inline:12px}#itemTitle{font-size:1.1rem}}
 
 #paperdoll{padding:14px;text-align:center;background:radial-gradient(ellipse,#365363,#192f3c 75%);border-bottom:1px solid #718b8d60}#paperdoll[hidden]{display:none}.doll-heading{font-weight:800;color:#ffdf9b}.doll-body{position:relative;height:320px;max-width:520px;margin:auto}.doll-body svg{position:absolute;height:285px;left:50%;top:16px;transform:translateX(-50%);opacity:.9}.doll-slot{position:absolute;width:31%;font-size:.95rem;background:#142b38e8;border-color:#8da8a1;z-index:1;padding:7px 3px}.doll-slot small{display:block;font-size:.73rem;color:#d0ded4}.doll-slot[aria-pressed=true]{border-color:#ffdc85;background:#4f5a47}.doll-slot.helmet{left:1%;top:8px}.doll-slot.necklace{right:1%;top:8px}.doll-slot.chest{left:1%;top:88px}.doll-slot.gloves{right:1%;top:88px}.doll-slot.weapon{left:1%;top:169px}.doll-slot.pants{right:1%;top:169px}.doll-slot.boots{left:35%;bottom:0}#paperdoll>small{display:block;color:#bcd3ce;font-size:.8rem;margin-top:8px}#items .row[hidden]{display:none}
-.outfit-figure{position:absolute;width:240px;height:310px;left:50%;top:0;transform:translateX(-50%);pointer-events:none}</style>
+.outfit-figure{position:absolute;width:240px;height:310px;left:50%;top:0;transform:translateX(-50%);pointer-events:none}body,dialog{touch-action:manipulation}dialog{overscroll-behavior:contain}button,canvas,.row,.doll-slot,#mathQuestion,#mathAnswers{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{font-size:16px;touch-action:auto}</style>
 </head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
@@ -70,6 +70,18 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
 <script>
 'use strict';
+// Mobile game gestures: prevent browser zoom while allowing single-finger menu scrolling.
+for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,event=>event.preventDefault(),{passive:false});
+document.addEventListener('touchmove',event=>{if(event.touches.length>1)event.preventDefault();},{passive:false});
+let lastGameTap={time:0,x:0,y:0};
+document.addEventListener('touchend',event=>{
+ if(event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable]'))return;
+ const touch=event.changedTouches[0];if(!touch)return;
+ const now=performance.now(),near=Math.hypot(touch.clientX-lastGameTap.x,touch.clientY-lastGameTap.y)<32;
+ if(now-lastGameTap.time<320&&near)event.preventDefault();
+ lastGameTap={time:now,x:touch.clientX,y:touch.clientY};
+},{passive:false});
+document.addEventListener('dblclick',event=>{if(!(event.target instanceof Element&&event.target.closest('input,textarea,[contenteditable]')))event.preventDefault();});
 const $ = id => document.getElementById(id);
 const canvas=$('field'),ctx=canvas.getContext('2d');
 const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
