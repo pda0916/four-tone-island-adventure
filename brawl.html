@@ -629,14 +629,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic()
 
 function askCombat(enemy){
   if(combatQuestion||enemy.hp<=0)return;
+  const triple=Math.random()<.2;
   const cap=10+Math.floor(Math.random()*21);
-  const add=Math.random()<.5;
-  const a=add?1+Math.floor(Math.random()*(cap-1)):cap;
-  const b=1+Math.floor(Math.random()*(add?cap-a:a-1));
-  const answer=add?a+b:a-b;
-  combatQuestion={enemy,answer,explanation:a+(add?'加':'減')+b+'等於'+answer+'。'};
-  $('mathQuestion').textContent=a+(add?' ＋ ':' − ')+b+' ＝ ?';
-  combatQuestion.speech=a+(add?'加':'減')+b+'等於多少？';
+  const add=triple||Math.random()<.5;
+  const a=add?1+Math.floor(Math.random()*(cap-(triple?2:1))):cap;
+  const b=1+Math.floor(Math.random()*(add?cap-a-(triple?1:0):a-1));
+  const c=triple?1+Math.floor(Math.random()*(cap-a-b)):0;
+  const answer=add?a+b+c:a-b;
+  const spoken=a+(add?'加':'減')+b+(triple?'加'+c:'');
+  combatQuestion={enemy,answer,explanation:spoken+'等於'+answer+'。',speech:spoken+'等於多少？'};
+  $('mathQuestion').textContent=a+(add?' ＋ ':' − ')+b+(triple?' ＋ '+c:'')+' ＝ ?';
   speakQuestion();
   $('mathFeedback').textContent='';
   const options=new Set([answer]);
