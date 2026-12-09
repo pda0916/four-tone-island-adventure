@@ -53,7 +53,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 @media(max-width:520px){#items{grid-template-columns:1fr;padding:0 12px 14px}#itemDialog>header{padding:12px}#shopSummary{padding:12px}#shopTabs{padding-inline:12px}#itemTitle{font-size:1.1rem}}
 
 #paperdoll{padding:14px;text-align:center;background:radial-gradient(ellipse,#365363,#192f3c 75%);border-bottom:1px solid #718b8d60}#paperdoll[hidden]{display:none}.doll-heading{font-weight:800;color:#ffdf9b}.doll-body{position:relative;height:320px;max-width:520px;margin:auto}.doll-body svg{position:absolute;height:285px;left:50%;top:16px;transform:translateX(-50%);opacity:.9}.doll-slot{position:absolute;width:31%;font-size:.95rem;background:#142b38e8;border-color:#8da8a1;z-index:1;padding:7px 3px}.doll-slot small{display:block;font-size:.73rem;color:#d0ded4}.doll-slot[aria-pressed=true]{border-color:#ffdc85;background:#4f5a47}.doll-slot.helmet{left:1%;top:8px}.doll-slot.necklace{right:1%;top:8px}.doll-slot.chest{left:1%;top:88px}.doll-slot.gloves{right:1%;top:88px}.doll-slot.weapon{left:1%;top:169px}.doll-slot.pants{right:1%;top:169px}.doll-slot.boots{left:35%;bottom:0}#paperdoll>small{display:block;color:#bcd3ce;font-size:.8rem;margin-top:8px}#items .row[hidden]{display:none}
-.outfit-figure{position:absolute;width:240px;height:310px;left:50%;top:0;transform:translateX(-50%);pointer-events:none}body,dialog{touch-action:manipulation}dialog{overscroll-behavior:contain}button,canvas,.row,.doll-slot,#mathQuestion,#mathAnswers{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{font-size:16px;touch-action:auto}</style>
+.outfit-figure{position:absolute;width:240px;height:310px;left:50%;top:0;transform:translateX(-50%);pointer-events:none}body,dialog{touch-action:manipulation}dialog{overscroll-behavior:contain}button,canvas,.row,.doll-slot,#mathQuestion,#mathAnswers{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{font-size:16px;touch-action:auto}#shopSummary[hidden],#shopNotice[hidden],#equipmentListTitle[hidden]{display:none}#equipmentListTitle{padding:10px 18px;margin:0;font-size:1.05rem;background:#294553;color:#ffe2a0}#paperdoll .doll-heading{font-size:1rem}.doll-slot{border-width:2px}.doll-slot[aria-pressed=true]{background:#795f2d;border-color:#ffe3a0;box-shadow:0 0 0 2px #ffe3a033}.doll-slot small{font-size:.78rem}.equipment-empty{padding:20px;text-align:center;border:1px dashed #73958c;border-radius:12px;color:#cee0d9;grid-column:1/-1}#items .row.equipped .item-state{color:#ffe5a9}#items .row{margin-top:8px}</style>
 </head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
@@ -1007,10 +1007,11 @@ let itemTab='buy',shopMessage='',selectedSlot=null;
 function openItems(mode){
   if(!player||window.gameRest?.blocked())return;
   if(mode==='shop'&&!nearbyShop()){note('先走到有金色招牌的武器店。');return;}
-  itemTab='buy';shopMessage='';selectedSlot=null;itemMode=mode;renderItems();openDialog($('itemDialog'));
+  itemTab='buy';shopMessage='';selectedSlot=mode==='shop'?null:'weapon';itemMode=mode;renderItems();openDialog($('itemDialog'));
 }
 function renderItems(){
   const shop=itemMode==='shop';
+  if($('equipmentListTitle'))$('equipmentListTitle').hidden=true;
   $('itemTitle').textContent=shop?nearbyShop()?.name+' · '+player.coins+' 金幣':'背包 · 裝備武器';
   const list=$('items');list.replaceChildren();
   const armorShop=shop&&(nearbyShop()?.armor||nearbyShop()?.heroes);
@@ -1046,19 +1047,25 @@ function renderItems(){
   decorateShop();renderPaperdoll();
 }
 function renderPaperdoll(){
- const root=$('paperdoll');root.replaceChildren();root.hidden=itemMode==='shop'&&nearbyShop()?.heroes;if(root.hidden)return;
+ const root=$('paperdoll');root.replaceChildren();root.hidden=itemMode==='shop';if(root.hidden)return;
  const heading=document.createElement('div');heading.className='doll-heading';heading.textContent='人物裝備 · 防禦 '+armorBonus('defense')+' · 生命 '+maxHealth();root.append(heading);
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
   const key=slot==='weapon'?player.weapon:player.equipment[slot],item=slot==='weapon'?gear[key]:armorItems[key];
-  const button=document.createElement('button');button.className='doll-slot '+slot;button.setAttribute('aria-pressed',String(selectedSlot===slot));button.textContent=(item?.icon||'＋')+' '+name;const title=document.createElement('small');title.textContent=item?.name||'尚未裝備';button.append(title);button.onclick=()=>{selectedSlot=selectedSlot===slot?null:slot;renderItems();};body.append(button);
+  const button=document.createElement('button');button.className='doll-slot '+slot;button.setAttribute('aria-pressed',String(selectedSlot===slot));button.textContent=(item?.icon||'＋')+' '+name;const title=document.createElement('small');title.textContent=item?.name||'尚未裝備';button.append(title);button.onclick=()=>{selectedSlot=slot;renderItems();$('equipmentListTitle').scrollIntoView({block:'nearest',behavior:'smooth'});};body.append(button);
  }
  const figure=document.createElement('canvas');figure.width=240;figure.height=310;figure.className='outfit-figure';figure.setAttribute('aria-label','主角目前穿戴的裝備');const figureCtx=figure.getContext('2d');sprite(roster[protagonistIndex],0,120,292,270,1,figureCtx);body.querySelector('svg')?.remove();body.prepend(figure);
- root.append(body);const hint=document.createElement('small');hint.textContent=selectedSlot?'正在查看'+equipmentSlots[selectedSlot]+' · 再點部位可查看全部':'點選部位更換裝備 · 人物以整套冒險護甲呈現';root.append(hint);
- for(const row of $('items').children)if(row.dataset.slot)row.hidden=!!selectedSlot&&row.dataset.slot!==selectedSlot;
+ root.append(body);const hint=document.createElement('small');hint.textContent='① 點選人物部位　② 在下方點「穿上」或「裝備」';root.append(hint);
+ let visible=0;
+ for(const row of $('items').children)if(row.dataset.slot){row.hidden=row.dataset.slot!==selectedSlot;if(!row.hidden)visible++;}
+ let title=$('equipmentListTitle');if(!title){title=document.createElement('h3');title.id='equipmentListTitle';$('items').before(title);}title.hidden=false;title.textContent=equipmentSlots[selectedSlot]+' · 可用裝備';
+ if(!visible){const empty=document.createElement('div');empty.className='equipment-empty';empty.textContent='還沒有'+equipmentSlots[selectedSlot]+'，可到裝備店購買。';$('items').append(empty);}
+
 }
 function decorateShop(){
  const shop=itemMode==='shop',heroShop=shop&&nearbyShop()?.heroes;
+ $('shopSummary').hidden=!shop;
+ $('shopNotice').hidden=!shop;
  $('itemTitle').textContent=shop?nearbyShop().name:'冒險背包';
  $('shopSummary').replaceChildren();const description=document.createElement('div');description.textContent=heroShop?'招募並肩作戰的小英雄':shop?'挑選裝備，準備下一場冒險':'管理你的武器與防具';const tip=document.createElement('small');tip.textContent=heroShop?'每位英雄可招募一次，加入後自動跟隨':shop?'購買後立即裝備 · 出售可取回原價一半金幣':'點選裝備即可切換，已裝備的防具可卸下';description.append(tip);const wallet=document.createElement('strong');wallet.textContent='🪙 '+player.coins;wallet.style.whiteSpace='nowrap';$('shopSummary').append(description,wallet);
  const tabs=$('shopTabs');tabs.replaceChildren();tabs.hidden=!shop||heroShop;
@@ -1098,7 +1105,7 @@ function addArmorRows(){
   const row=document.createElement('div');row.className='row';row.dataset.slot=armorSlot(key);
   const desc=document.createElement('div');desc.textContent=item.icon+' '+item.name;
   const info=document.createElement('small');info.textContent='防禦 +'+item.defense+' · 生命 +'+item.health;desc.append(info);
-  const buy=document.createElement('button');buy.textContent=owned?(wornArmor(key)?'卸下':'裝備'):'購買 '+item.price;
+  const buy=document.createElement('button');buy.textContent=owned?(wornArmor(key)?'卸下':'穿上'):'購買 '+item.price;
   buy.disabled=!owned&&player.coins<item.price;
   buy.onclick=()=>{if(!owned){if(!nearbyShop()||player.coins<item.price)return;player.coins-=item.price;player.armors.add(key);}const slot=armorSlot(key);if(wornArmor(key))delete player.equipment[slot];else player.equipment[slot]=key;player.armor=player.equipment.chest||null;player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();};
   row.append(desc,buy);
