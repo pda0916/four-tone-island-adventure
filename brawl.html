@@ -768,7 +768,7 @@ function move(unit,x,y,amount){
   const speed=Math.min(amount,d)/d;
   if(unit===player)heading={x:dx/d,y:dy/d};
   const nextX=clamp(unit.x+dx*speed,50,world.w-50),nextY=clamp(unit.y+dy*speed,50,world.h-50);
-  const blocked=(px,py)=>obstacles.some(item=>Math.hypot(px-item.x,py-item.y)<item.radius+18);
+  const blocked=(px,py)=>obstacles.some(item=>Math.hypot(px-item.x,py-item.y)<item.radius+18)||ponds().some(p=>((px-p.x)/(p.rx+15))**2+((py-p.y)/(p.ry+15))**2<1);
   if(!blocked(nextX,unit.y))unit.x=nextX;
   if(!blocked(unit.x,nextY))unit.y=nextY;
   if(Math.abs(dx)>2)unit.face=Math.sign(dx);
@@ -777,17 +777,17 @@ function move(unit,x,y,amount){
 const obstacles=[
   {x:home.x-95,y:home.y+10,radius:57,building:true},
   ...shops.map(shop=>({x:shop.x,y:shop.y-28,radius:55,building:true})),
-  ...Array.from({length:70},(_,index)=>({
+  ...Array.from({length:220},(_,index)=>({
     x:240+worldRand(index+430)*5900,y:250+worldRand(index+1200)*4250,
     radius:22+worldRand(index+800)*17,building:false
   })).filter(item=>!hotZone(item.x,item.y)&&Math.hypot(item.x-4920,item.y-3420)>160)
 ];
 function drawRock(rock){
-  const {x,y,radius:r}=rock;
-  shadow(x,y,r*.95);
-  ctx.fillStyle='#515d61';ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x-r*.7,y-r*.85);ctx.lineTo(x+r*.12,y-r*1.35);ctx.lineTo(x+r*.85,y-r*.75);ctx.lineTo(x+r,y);ctx.lineTo(x+r*.25,y+r*.15);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#a1ada5';ctx.beginPath();ctx.moveTo(x-r*.7,y-r*.85);ctx.lineTo(x+r*.12,y-r*1.35);ctx.lineTo(x+r*.55,y-r*.8);ctx.lineTo(x-r*.1,y-r*.55);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#79936a';ctx.beginPath();ctx.ellipse(x-r*.42,y-r*.4,r*.33,r*.13,-.5,0,Math.PI*2);ctx.fill();
+ const {x,y,radius:r}=rock;
+ const index=(area===3||area===6||area===7)?2:area===5?3:Math.floor(worldRand(x)*2);
+ const image=sceneryArt[index],width=index===2?r*3.8:r*4.8,height=index===2?r*3:r*6;
+ shadow(x,y,r);
+ if(image.naturalWidth){ctx.save();ctx.filter=area===4?'brightness(1.5) saturate(.35)':area===8?'hue-rotate(35deg)':area===5?'hue-rotate(90deg)':'';ctx.drawImage(image,x-width/2,y-height+12,width,height);ctx.restore();}
 }
 function nearestEnemy(origin,range){
   let nearest=null,min=range;
@@ -1078,10 +1078,37 @@ function label(text,x,y,color='#fff1c5',font='800 15px system-ui'){
   ctx.font=font;ctx.lineWidth=3;ctx.strokeStyle='#193037';ctx.textAlign='center';
   ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
 }
+const sceneryArt=['tree','tree-high','rocks-high','plant'].map(name=>art('brawl/terrain/'+name+'.png'));
+const landscapes=[
+ ['#a5be78','#b9cd8c','#d9c797','#74b9bd'],['#74966b','#86aa76','#bdb48b','#568e91'],
+ ['#92b7a0','#aec8a8','#d8cfac','#65aebb'],['#dec397','#ead3aa','#cda977','#81b9b1'],
+ ['#d2e1e4','#e4ecec','#a9bfc7','#8cbdcf'],['#a59bb5','#b7adc5','#d5bed0','#918ac1'],
+ ['#9b9dbb','#b4b4cc','#c9b7d3','#8fa4d6'],['#9b8178','#b19a85','#d3b497','#dc8c67'],
+ ['#869baa','#9faebb','#b9bec7','#769db9'],['#ced7c1','#e0e5d2','#dbcbac','#a1c7cf']
+];
+const pondCache=new Map();
+function ponds(){if(pondCache.has(area))return pondCache.get(area);const result=Array.from({length:9},(_,i)=>({x:550+worldRand(i+area*90+750)*5200,y:500+worldRand(i+area*43+95)*3700,rx:110+worldRand(i+33)*110,ry:65+worldRand(i+64)*65})).filter(p=>!hotZone(p.x,p.y)&&Math.hypot(p.x-4920,p.y-3420)>350);pondCache.set(area,result);return result;}
+function drawTerrain(context){
+ const palette=landscapes[area];context.fillStyle=palette[0];context.fillRect(0,0,world.w,world.h);
+ for(let i=0;i<650;i++){
+  const x=worldRand(i+area*200+30)*world.w,y=worldRand(i+654)*world.h;
+  context.fillStyle=i%3?palette[1]:palette[0];context.beginPath();context.ellipse(x,y,30+worldRand(i+12)*90,15+worldRand(i+67)*45,0,0,Math.PI*2);context.fill();
+ }
+ context.lineCap='round';context.lineJoin='round';
+ for(const end of [...shops,...gates,{x:4920,y:3420}]){
+  context.beginPath();context.moveTo(home.x,home.y);context.quadraticCurveTo((home.x+end.x)/2+Math.sin(area+end.x)*180,(home.y+end.y)/2,end.x,end.y);
+  context.strokeStyle=palette[1];context.lineWidth=92;context.stroke();context.strokeStyle=palette[2];context.lineWidth=65;context.stroke();
+ }
+ for(const p of ponds()){
+  context.fillStyle=palette[2];context.beginPath();context.ellipse(p.x,p.y,p.rx+12,p.ry+12,0,0,Math.PI*2);context.fill();
+  context.fillStyle=palette[3];context.beginPath();context.ellipse(p.x,p.y,p.rx,p.ry,0,0,Math.PI*2);context.fill();
+  context.strokeStyle='#ffffff50';context.lineWidth=3;context.beginPath();context.ellipse(p.x-15,p.y-12,p.rx*.63,p.ry*.57,0,Math.PI,Math.PI*1.8);context.stroke();
+ }
+}
+let terrainCache=null,terrainArea=-1;
 function ground(left,top,right,bottom){
- const image=zoneImage(area);
- ctx.fillStyle=zones[area].color;ctx.fillRect(left,top,right-left,bottom-top);
- if(image.naturalWidth)ctx.drawImage(image,0,0,world.w,world.h);
+ if(terrainArea!==area){terrainCache=document.createElement('canvas');terrainCache.width=world.w/2;terrainCache.height=world.h/2;const c=terrainCache.getContext('2d');c.scale(.5,.5);drawTerrain(c);terrainArea=area;}
+ ctx.fillStyle=landscapes[area][0];ctx.fillRect(left,top,right-left,bottom-top);ctx.drawImage(terrainCache,0,0,world.w,world.h);
 }
 function shadow(x,y,w,shade='#25352969'){
   ctx.fillStyle=shade;ctx.beginPath();ctx.ellipse(x,y,w,w*.32,0,0,Math.PI*2);ctx.fill();
@@ -1184,6 +1211,7 @@ function draw(){
 function drawMap(){
   const map=$('map'),context=map.getContext('2d'),w=map.width,h=map.height;
   context.clearRect(0,0,w,h);context.fillStyle=zones[area].color;context.fillRect(0,0,w,h);
+  if(terrainCache&&terrainArea===area)context.drawImage(terrainCache,0,0,w,h);
   const scale=(x,y)=>[x*w/world.w,y*h/world.h];
   for(const shop of shops){const [x,y]=scale(shop.x,shop.y);context.fillStyle='#ffd679';context.fillRect(x-2,y-2,5,5);}
   const boss=monsters.find(enemy=>enemy.boss&&enemy.hp>0);
