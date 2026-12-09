@@ -36,6 +36,7 @@ canvas{display:block;width:100%;height:clamp(250px,52svh,550px);touch-action:non
 <p id="message" role="status">左方已有主堡和第一座兵營。先點英雄出兵，再開始守城。</p>
 <div class="tools"><h2>兵營生產</h2><label>兵營 <select id="barracks" aria-label="選擇生產兵營"></select></label><label>每批 <select id="batch"><option>1</option><option selected>5</option><option>10</option></select></label><span id="queued"></span></div>
 <div id="roster" aria-label="英雄名單"></div>
+<details class="tools"><summary>英雄能力與技能</summary><ul id="heroGuide"></ul></details>
 </main>
 <script>
 'use strict';
@@ -62,18 +63,18 @@ const monsterArt = [1,4,8,14,16].map(n => art('horde-painted-monster-'+String(n)
 const heroRows = [0,358,719,1088,1448], heroColumns = [0,340,680,1086];
 const anchors = [[183,532,877],[183,514,858],[176,520,867],[189,526,871]];
 const roster = [
-  {name:'火焰英雄', role:'近戰', hp:140, range:35, power:19, color:'#ff8253', row:0},
-  {name:'龍捲風英雄',role:'遠攻',hp:85,range:173,power:13,color:'#73e2c5',row:1},
-  {name:'星星英雄',role:'遠攻',hp:85,range:154,power:16,color:'#ffe371',row:2},
-  {name:'雪球英雄',role:'減速',hp:90,range:186,power:11,color:'#9feaff',row:3,slow:true},
-  {name:'閃電英雄',role:'遠攻',hp:95,range:160,power:22,color:'#dca7ff',lightning:true},
-  {name:'翠竹熊貓',role:'近戰',hp:160,range:46,power:21,color:'#a6e879',file:'panda',cuts:[0,683,1384,2172]},
-  {name:'晶盾鼴鼠',role:'防守',hp:245,range:32,power:14,color:'#f2aaf5',file:'mole',cuts:[0,710,1436,2172]},
-  {name:'彈簧狐工匠',role:'近戰',hp:130,range:65,power:24,color:'#ffa454',file:'fox',cuts:[0,687,1407,2172]},
-  {name:'珊瑚六角龍',role:'減速',hp:108,range:130,power:13,color:'#6ee5d0',file:'axolotl',cuts:[0,722,1355,2172],slow:true},
-  {name:'月瓶貓頭鷹',role:'遠攻',hp:85,range:202,power:19,color:'#baadff',file:'owl',cuts:[0,633,1328,2172]}
+  {name:'火焰英雄',skill:'火焰橫掃',icon:'🔥',hp:150,range:55,power:26,speed:106,cooldown:.96,color:'#ff8253',row:0,splash:{radius:35,max:3,ratio:.5}},
+  {name:'龍捲風英雄',skill:'群怪風暴',icon:'🌪️',hp:88,range:160,power:13,speed:100,cooldown:1.40,color:'#73e2c5',row:1,splash:{radius:73,max:6,ratio:.68}},
+  {name:'星星英雄',skill:'星光連射',icon:'⭐',hp:90,range:158,power:15,speed:109,cooldown:.55,color:'#ffe371',row:2},
+  {name:'雪球英雄',skill:'冰球緩速',icon:'❄️',hp:95,range:186,power:12,speed:97,cooldown:.95,color:'#9feaff',row:3,slow:{duration:1.8,multiplier:.5}},
+  {name:'閃電英雄',skill:'連鎖閃電',icon:'⚡',hp:100,range:165,power:28,speed:103,cooldown:1.35,color:'#dca7ff',lightning:true,chain:{radius:73,max:3,ratio:.65}},
+  {name:'翠竹熊貓',skill:'竹棍環掃',icon:'🍃',hp:190,range:44,power:20,speed:98,cooldown:1.04,color:'#a6e879',file:'panda',cuts:[0,683,1384,2172],splash:{radius:44,max:4,ratio:.67}},
+  {name:'晶盾鼴鼠',skill:'晶盾護衛',icon:'🛡️',hp:285,range:35,power:13,speed:75,cooldown:1.1,color:'#f2aaf5',file:'mole',cuts:[0,710,1436,2172],armor:.35},
+  {name:'彈簧狐工匠',skill:'彈簧快拳',icon:'💥',hp:116,range:63,power:18,speed:155,cooldown:.66,color:'#ffa454',file:'fox',cuts:[0,687,1407,2172]},
+  {name:'珊瑚六角龍',skill:'潮浪牽制',icon:'🌊',hp:116,range:128,power:11,speed:107,cooldown:1.28,color:'#6ee5d0',file:'axolotl',cuts:[0,722,1355,2172],splash:{radius:58,max:5,ratio:.65},slow:{duration:1.6,multiplier:.7}},
+  {name:'月瓶貓頭鷹',skill:'遠程月瓶',icon:'🧪',hp:78,range:245,power:42,speed:84,cooldown:1.75,color:'#baadff',file:'owl',cuts:[0,633,1328,2172]}
 ];
-for (const hero of roster) if(hero.file) hero.art = art('brawl/'+hero.file+'.png');
+for (const hero of roster) if(hero.file) hero.art = art('brawl/'+hero.file+'.webp');
 function frame(hero,pose) {
   if(hero.art) return [hero.art,hero.cuts[pose],0,hero.cuts[pose+1]-hero.cuts[pose],724,(hero.cuts[pose+1]-hero.cuts[pose])*.48];
   if(hero.lightning) return [lightning,pose*724,0,724,724,[350,346,342][pose]];
@@ -165,7 +166,7 @@ function spawnEnemy() {
   const boss=spawned===total-1;
   const hp=boss?1050:heavy?125:runner?44:62;
   enemies.push({x:worldWidth-64+(spawned%5)*9,y:lanes[lane]+((spawned*17)%48-24),lane,hp,max:hp,
-    type:spawned%monsterArt.length,speed:boss?43:heavy?55:runner?108:83,attack:.1,slow:0,heavy,boss,pose:0,face:-1});
+    type:spawned%monsterArt.length,speed:boss?43:heavy?55:runner?108:83,attack:.1,slowUntil:0,slowFactor:1,heavy,boss,pose:0,face:-1});
   spawned++;
 }
 function moveUnit(unit,x,y,distance) {
@@ -185,6 +186,36 @@ function nearest(unit,group,limit) {
   }
   return best;
 }
+function landed(hero,target,data) {
+  const hit=(enemy,power,from)=>{
+    enemy.hp-=power;
+    if(data.slow) {
+      const factor=elapsed<enemy.slowUntil?enemy.slowFactor:1;
+      const next=data.slow.multiplier;
+      if(next<=factor) {
+        enemy.slowFactor=next;
+        enemy.slowUntil=Math.max(enemy.slowUntil,elapsed+data.slow.duration);
+      }
+    }
+    if(sparks.length<220) sparks.push({x:from.x,y:from.y-28,tx:enemy.x,ty:enemy.y-24,color:data.color,icon:data.icon,life:.23});
+  };
+  hit(target,data.power,hero);
+  const skill=data.splash||data.chain;
+  if(!skill) return;
+  let source=target;
+  const touched=new Set([target]);
+  for(let count=1;count<skill.max;count++) {
+    let next=null,best=skill.radius**2;
+    for(const enemy of enemies) {
+      const distance=(enemy.x-source.x)**2+(enemy.y-source.y)**2;
+      if(enemy.hp>0&&!touched.has(enemy)&&distance<best){next=enemy;best=distance;}
+    }
+    if(!next) break;
+    touched.add(next);
+    hit(next,Math.max(1,Math.round(data.power*skill.ratio**(data.chain?count:1))),source);
+    if(data.chain) source=next;
+  }
+}
 function tick(dt) {
   produce(dt);
   elapsed+=dt;
@@ -200,21 +231,19 @@ function tick(dt) {
     if(hero.strike && hero.pose<=.21) {
       const target=hero.strike;
       hero.strike=null;
-      if(target.hp>0 && Math.hypot(target.x-hero.x,target.y-hero.y)<=data.range+45) {
-        target.hp-=data.power;
-        if(data.slow) target.slow=elapsed+1.3;
-        if(sparks.length<180) sparks.push({x:hero.x,y:hero.y-28,tx:target.x,ty:target.y-24,color:data.color,life:.23});
-      }
+      const reachable=target.hp>0&&Math.hypot(target.x-hero.x,target.y-hero.y)<=data.range+26
+        ? target : nearest(hero,enemies,data.range+12);
+      if(reachable) landed(hero,reachable,data);
     }
     const target=nearest(hero,enemies, data.range+120);
     hero.walking=false;
     if(target) {
       hero.face=target.x>=hero.x?1:-1;
-      if(Math.hypot(target.x-hero.x,target.y-hero.y)>data.range) hero.walking=moveUnit(hero,target.x,target.y,dt*105);
-      else if(hero.attack===0) {hero.attack=.7+hero.type*.028;hero.pose=.35;hero.strike=target;}
+      if(Math.hypot(target.x-hero.x,target.y-hero.y)>data.range) hero.walking=moveUnit(hero,target.x,target.y,dt*data.speed);
+      else if(hero.attack===0) {hero.attack=data.cooldown;hero.pose=.35;hero.strike=target;}
     } else {
       const rx=clamp(rally.x-(hero.id%14)*23,80,worldWidth-85), ry=clamp(rally.y+(Math.floor(hero.id/14)%13-6)*16,118,480);
-      hero.walking=moveUnit(hero,rx,ry,dt*113);
+      hero.walking=moveUnit(hero,rx,ry,dt*data.speed);
     }
   }
   for(const enemy of enemies) {
@@ -225,10 +254,12 @@ function tick(dt) {
     const reach=target===castle?61:enemy.boss?52:26;
     if(distance>reach) {
       const routeY=target===castle && Math.abs(castle.x-enemy.x)>400 ? lanes[enemy.lane] : target.y;
-      moveUnit(enemy,target.x,routeY,dt*enemy.speed*(enemy.slow>elapsed?.54:1));
+      moveUnit(enemy,target.x,routeY,dt*enemy.speed*(enemy.slowUntil>elapsed?enemy.slowFactor:1));
     } else if(enemy.attack===0) {
       const isWall=target===castle;
-      target.hp=Math.max(0,target.hp-(enemy.boss?(isWall?85:32):enemy.heavy?(isWall?22:14):isWall?12:8));
+      const damage=enemy.boss?(isWall?85:32):enemy.heavy?(isWall?22:14):isWall?12:8;
+      const armor=isWall?0:roster[target.type].armor||0;
+      target.hp=Math.max(0,target.hp-Math.max(1,Math.round(damage*(1-armor))));
       enemy.attack=enemy.boss?1.15:.92;enemy.pose=.2;
       if(sparks.length<180) sparks.push({x:enemy.x,y:enemy.y-19,tx:target.x,ty:target.y-23,color:'#ff976e',life:.18});
     }
@@ -327,7 +358,12 @@ function draw() {
   }
   for(const s of sparks) {
     const t=1-clamp(s.life/.23,0,1);
-    ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x+(s.tx-s.x)*t,s.y+(s.ty-s.y)*t,4+t*4,0,Math.PI*2);ctx.fill();
+    const x=s.x+(s.tx-s.x)*t,y=s.y+(s.ty-s.y)*t;
+    if(s.icon) {
+      ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillText(s.icon,x,y+5);
+    } else {
+      ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(x,y,4+t*4,0,Math.PI*2);ctx.fill();
+    }
   }
   if (phase==='battle' && elapsed<7) label('敵軍即將抵達 '+Math.ceil(7-elapsed)+' 秒',camera+viewWidth/2,112);
   if (paused) label('暫停中',camera+viewWidth/2,115);
@@ -404,7 +440,13 @@ roster.forEach((hero,index)=>{
   const redraw=()=>{portrait.clearRect(0,0,56,55);sprite(hero,0,29,52,49,1,portrait);};
   const [artwork]=frame(hero,0);artwork.addEventListener('load',redraw);redraw();
   const name=document.createElement('strong'),role=document.createElement('small');
-  name.textContent=hero.name;role.textContent=hero.role;
+  name.textContent=hero.name;role.textContent=hero.skill;
+  const extra=hero.chain?'、最多連鎖 3 隻':hero.splash?'、最多打 '+hero.splash.max+' 隻':'';
+  const slow=hero.slow?'、緩速 '+Math.round((1-hero.slow.multiplier)*100)+'%（'+hero.slow.duration+' 秒）':'';
+  const armor=hero.armor?'、減傷 '+Math.round(hero.armor*100)+'%':'';
+  const guide=document.createElement('li');
+  guide.textContent=hero.name+'｜'+hero.skill+' ・生命 '+hero.hp+' ・傷害 '+hero.power+' ・攻擊間隔 '+hero.cooldown+' 秒 ・射程 '+hero.range+' ・移速 '+hero.speed+extra+slow+armor;
+  $('heroGuide').append(guide);
   button.append(image,name,role);button.onclick=()=>train(index);$('roster').append(button);
 });
 let resumeAfterRest=false;
