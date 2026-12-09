@@ -46,7 +46,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
 <div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="116" height="84" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
-<section class="commands"><button class="primary" id="attack">⚔️ 攻擊</button><button id="auto" aria-pressed="false">AUTO：關</button><button id="interact" disabled>互動</button><button id="bag">背包</button></section></div>
+<section class="commands"><button class="primary" id="attack">⚔️ 攻擊</button><button id="interact" disabled>互動</button><button id="bag">背包</button></section></div>
 <p id="message" role="status">選擇英雄，開始探索。</p>
 <p style="margin-top:4px;color:#bccfbe;font-size:.83rem">點地圖或用方向鍵移動。點怪物或按「攻擊」接戰。</p>
 </main>
@@ -175,7 +175,7 @@ const keyDirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'
 const controls=new Set(), effects=[];
 let heading={x:1,y:0};
 let player=null,monsters=[],drops=[],target=null,destination=null,itemMode='',aliveTime=0,view={w:600,h:480,zoom:1,dx:0,dy:0};
-let autoAttack=false, autoTarget=false;
+
 const stick={id:null,x:0,y:0};
 let area=0;
 const cards=[
@@ -656,7 +656,7 @@ function askCombat(enemy){
       if(!correct)return;
       const victim=combatQuestion.enemy;
       combatQuestion=null;closeDialog($('mathDialog'));
-      if(victim.hp>0){victim.answerApproved=true;strike(victim,stats());note('答對了！持續攻擊這隻怪物。');}
+      if(victim.hp>0){victim.answerApproved=true;if(distance(player,victim)<=stats().reach)strike(victim,stats());note('答對了！持續攻擊這隻怪物。');}
     };
     $('mathAnswers').append(button);
   });
@@ -670,7 +670,7 @@ function speakText(text){
  speechSynthesis.speak(utterance);
 }
 function speakQuestion(){if(combatQuestion)speakText(combatQuestion.speech);}
-function leaveCombat(){combatQuestion=null;target=null;destination=null;setAuto(false);closeDialog($('mathDialog'));}
+function leaveCombat(){combatQuestion=null;target=null;destination=null;closeDialog($('mathDialog'));}
 $('leaveMath').onclick=leaveCombat;$('replayExam').onclick=speakQuestion;
 $('mathDialog').oncancel=event=>{event.preventDefault();leaveCombat();};
 let saved=readSave(), lastFrame=0,lastHUD=0,lastSave=0,pausedByRest=false;
@@ -730,7 +730,7 @@ function enter(hero,record=null){
   companions=[...new Set((record?.companions||[]).filter(i=>Number.isInteger(i)&&roster[i]))].map(hero=>({hero,x:player.x-35,y:player.y+15,face:1,pose:0}));
   areaStates.clear();zoneImage(area);
   monsters=createMonsters();drops=[];effects.length=0;aliveTime=0;target=null;destination=null;
-  setAuto(false);
+
   closeDialog($('rosterDialog'));closeDialog($('itemDialog'));closeDialog($('zoneDialog'));
   note(record?'繼續探索星野。':'往草原外找怪物，或走到附近的武器店。');
   save();hud();
@@ -739,16 +739,10 @@ function compatibleGear(hero,key){
   const item=gear[key];
   return Boolean(item&&(key==='focus'||roster[hero].range<125||item.reach>=260));
 }
-function setAuto(active){
-  autoAttack=active;
-  if(!active&&autoTarget){target=null;autoTarget=false;}
-  $('auto').setAttribute('aria-pressed',String(active));
-  $('auto').textContent=active?'AUTO：開':'AUTO：關';
-}
 function stats(){
   const hero=roster[player.hero], weapon=gear[player.weapon], bow=weapon.icon==='🏹';
   return {hero,weapon,bow,reach:weapon.reach??Math.max(88,hero.range),power:hero.power+weapon.bonus+(player.lv-1)*5,
-    cooldown:hero.cooldown*(bow?1.12:1),speed:168+(hero.speed-100)*.7};
+    cooldown:Math.max(.95,hero.cooldown*(bow?1.12:1)),speed:168+(hero.speed-100)*.7};
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function nearbyShop(){return player&&shops.find(s=>distance(player,s)<115);}
@@ -860,7 +854,7 @@ function wantAttack(){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
   const enemy=target?.hp>0?target:nearestEnemy(player,Math.max(330,stats().reach+100));
   if(!enemy){note('附近沒有怪物，可以往地圖外圍探索。');return;}
-  target=enemy;autoTarget=false;destination=null;
+  target=enemy;destination=null;
 }
 function scoop(loot){
   if(!loot)return;
@@ -879,11 +873,7 @@ function tick(dt){
   const data=stats();
   let dx=stick.x,dy=stick.y;
   for(const direction of controls){dx+=dirs[direction][0];dy+=dirs[direction][1];}
-  if(!dx&&!dy&&!destination&&!(target?.hp>0)&&autoAttack){
-    target=nearestEnemy(player,Math.max(230,data.reach+40));
-    autoTarget=Boolean(target);
-  }
-  if(dx||dy){target=null;autoTarget=false;destination=null;player.walk=move(player,player.x+dx*1000,player.y+dy*1000,dt*data.speed*Math.min(1,Math.hypot(dx,dy)));}
+  if(dx||dy){target=null;destination=null;player.walk=move(player,player.x+dx*1000,player.y+dy*1000,dt*data.speed*Math.min(1,Math.hypot(dx,dy)));}
   else if(target?.hp>0){
     if(distance(player,target)>data.reach*.92)player.walk=move(player,target.x,target.y,dt*data.speed);
     else if(!player.attack){if(target.answerApproved)strike(target,data);else askCombat(target);}
@@ -947,7 +937,7 @@ function tick(dt){
 }
 function returnToCamp(){
   player.x=home.x;player.y=home.y;player.hp=maxHealth();target=null;destination=null;controls.clear();
-  releaseStick();setAuto(false);
+  releaseStick();
   note('你回到晨星營地休息了。裝備和經驗都已保留。');save();hud();
 }
 function openItems(mode){
@@ -1074,7 +1064,7 @@ function travel(index){
   const prior=areaStates.get(area);
   monsters=prior?.monsters||createMonsters();drops=prior?.drops||[];
   player.x=home.x;player.y=home.y;player.attack=0;player.pose=0;
-  target=null;destination=null;effects.length=0;setAuto(false);
+  target=null;destination=null;effects.length=0;
   closeDialog($('zoneDialog'));
   note('抵達'+zones[area].name+'。區內怪物難度 '+zones[area].rank+'／5。');save();hud();drawMap();
 }
@@ -1213,7 +1203,7 @@ function onMapTap(event){
   const gate=gates.find(candidate=>distance({x:candidate.x,y:candidate.y-10},point)<49);
   if(gate){
     if(distance(player,gate)<105)openZones();
-    else{destination={x:gate.x,y:gate.y+20};target=null;autoTarget=false;}
+    else{destination={x:gate.x,y:gate.y+20};target=null;}
     return;
   }
   const shop=shops.find(candidate=>distance(candidate,point)<75);
@@ -1224,8 +1214,8 @@ function onMapTap(event){
     const height=unit.rank===1?58:77+unit.rank*6;
     return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
   }).sort((a,b)=>b.y-a.y)[0];
-  if(enemy){target=enemy;autoTarget=false;destination=null;return;}
-  target=null;autoTarget=false;
+  if(enemy){target=enemy;destination=null;if(!enemy.answerApproved)askCombat(enemy);return;}
+  target=null;
   destination={x:clamp(x,50,world.w-50),y:clamp(y,50,world.h-50)};
 }
 let pressed=null;
@@ -1272,11 +1262,6 @@ window.addEventListener('keyup',event=>controls.delete(keyDirs[event.key.length=
 window.addEventListener('blur',()=>{controls.clear();releaseStick();});
 $('attack').onclick=wantAttack;$('interact').onclick=interact;$('bag').onclick=()=>openItems('bag');
 $('zoneMap').onclick=openZones;$('previewZones').onclick=openZones;$('closeZones').onclick=()=>closeDialog($('zoneDialog'));
-$('auto').onclick=()=>{
-  if(!player||modalOpen()||window.gameRest?.blocked())return;
-  setAuto(!autoAttack);
-  note(autoAttack?'AUTO 開啟：會自動攻擊附近的怪物。':'AUTO 關閉：點怪物仍可接戰。');
-};
 $('closeItems').onclick=()=>closeDialog($('itemDialog'));
 $('choose').onclick=()=>{$('resume').hidden=!player&&!saved;openDialog($('rosterDialog'));};
 $('resume').onclick=()=>{if(player)closeDialog($('rosterDialog'));else if(saved)enter(saved.hero,saved);};
