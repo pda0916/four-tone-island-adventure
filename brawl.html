@@ -629,24 +629,23 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic()
 
 function askCombat(enemy){
   if(combatQuestion||enemy.hp<=0)return;
-  const tone=Math.random()<.5?pickToneCard():null;
   const cap=10+Math.floor(Math.random()*21);
   const add=Math.random()<.5;
   const a=add?1+Math.floor(Math.random()*(cap-1)):cap;
   const b=1+Math.floor(Math.random()*(add?cap-a:a-1));
-  const answer=tone?tone[2]:add?a+b:a-b;
-  combatQuestion={enemy,answer,explanation:tone?(tone[3]+'的'+tone[0]+'是'+['','一聲','二聲','三聲','四聲','輕聲'][answer]+'。'):a+(add?'加':'減')+b+'等於'+answer+'。'};
-  $('mathQuestion').textContent=tone?questionText(tone):a+(add?' ＋ ':' − ')+b+' ＝ ?';
-  combatQuestion.speech=tone?questionText(tone):a+(add?'加':'減')+b+'等於多少？';
+  const answer=add?a+b:a-b;
+  combatQuestion={enemy,answer,explanation:a+(add?'加':'減')+b+'等於'+answer+'。'};
+  $('mathQuestion').textContent=a+(add?' ＋ ':' − ')+b+' ＝ ?';
+  combatQuestion.speech=a+(add?'加':'減')+b+'等於多少？';
   speakQuestion();
   $('mathFeedback').textContent='';
-  const options=new Set(tone?[1,2,3,4,5]:[answer]);
-  while(options.size<4)options.add(1+Math.floor(Math.random()*(tone?4:30)));
+  const options=new Set([answer]);
+  while(options.size<4)options.add(1+Math.floor(Math.random()*30));
   const choices=[...options];
   for(let i=choices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   $('mathAnswers').replaceChildren();
   choices.forEach(value=>{
-    const button=document.createElement('button');button.textContent=tone?['','一聲 ˉ','二聲 ˊ','三聲 ˇ','四聲 ˋ','輕聲 ˙'][value]:value;button.style.fontSize='24px';
+    const button=document.createElement('button');button.textContent=value;button.style.fontSize='24px';
     button.onclick=()=>{
       if(!combatQuestion||window.gameRest?.blocked())return;
       const correct=value===combatQuestion.answer;
