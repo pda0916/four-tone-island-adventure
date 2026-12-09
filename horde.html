@@ -36,7 +36,7 @@
 </style>
 <script>
 (() => {
-  if (!matchMedia('(pointer:coarse)').matches) return;
+  if (!window.matchMedia?.('(pointer:coarse)').matches) return;
   const stopViewportGesture = event => event.preventDefault();
   document.addEventListener('gesturestart', stopViewportGesture, {passive:false});
   document.addEventListener('gesturechange', stopViewportGesture, {passive:false});
