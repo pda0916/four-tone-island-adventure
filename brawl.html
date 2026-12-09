@@ -53,7 +53,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 @media(max-width:520px){#items{grid-template-columns:1fr;padding:0 12px 14px}#itemDialog>header{padding:12px}#shopSummary{padding:12px}#shopTabs{padding-inline:12px}#itemTitle{font-size:1.1rem}}
 
 #paperdoll{padding:14px;text-align:center;background:radial-gradient(ellipse,#365363,#192f3c 75%);border-bottom:1px solid #718b8d60}#paperdoll[hidden]{display:none}.doll-heading{font-weight:800;color:#ffdf9b}.doll-body{position:relative;height:320px;max-width:520px;margin:auto}.doll-body svg{position:absolute;height:285px;left:50%;top:16px;transform:translateX(-50%);opacity:.9}.doll-slot{position:absolute;width:31%;font-size:.95rem;background:#142b38e8;border-color:#8da8a1;z-index:1;padding:7px 3px}.doll-slot small{display:block;font-size:.73rem;color:#d0ded4}.doll-slot[aria-pressed=true]{border-color:#ffdc85;background:#4f5a47}.doll-slot.helmet{left:1%;top:8px}.doll-slot.necklace{right:1%;top:8px}.doll-slot.chest{left:1%;top:88px}.doll-slot.gloves{right:1%;top:88px}.doll-slot.weapon{left:1%;top:169px}.doll-slot.pants{right:1%;top:169px}.doll-slot.boots{left:35%;bottom:0}#paperdoll>small{display:block;color:#bcd3ce;font-size:.8rem;margin-top:8px}#items .row[hidden]{display:none}
-</style>
+.outfit-figure{position:absolute;width:240px;height:310px;left:50%;top:0;transform:translateX(-50%);pointer-events:none}</style>
 </head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
@@ -148,6 +148,7 @@ function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
       target.drawImage(protagonistArt,sx+leg*sw/2,sy+sh*split,sw/2,sh*(1-split),-w/2+leg*w/2-hipX,-1,w/2,height*(1-split)+1);target.restore();
     }
     target.drawImage(protagonistArt,sx,sy,sw,sh*(split+.015),-w/2,-height,w,height*(split+.015));
+    drawOutfit(target,height);
     target.restore();return;
   }
   const [img,sx,sy,sw,sh,anchor]=frame(hero,pose);
@@ -157,6 +158,19 @@ function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
   if(img.naturalWidth) target.drawImage(img,sx/2,sy/2,sw/2,sh/2,-anchor*scale,-height,sw*scale,height);
   else {target.fillStyle=hero.color;target.beginPath();target.arc(0,-height*.42,height*.33,0,Math.PI*2);target.fill();}
   target.restore();
+}
+function drawOutfit(c,h){
+ if(!player)return;
+ const e=player.equipment||{},w=h*.45;
+ const color=key=>armorItems[key]?.price>=140?'#e6c575':'#91b8c7';
+ const polygon=(points,fill)=>{c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x*w,y*h):c.moveTo(x*w,y*h));c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle='#3a5265';c.lineWidth=Math.max(.8,h*.008);c.stroke();};
+ if(e.pants){for(const side of [-1,1]){c.fillStyle=color(e.pants);c.fillRect(side*w*.17-w*.09,-h*.3,w*.18,h*.19);}}
+ if(e.chest){polygon([[-.3,-.58],[.24,-.58],[.35,-.39],[.18,-.31],[-.27,-.34],[-.38,-.47]],color(e.chest));c.strokeStyle='#f5e5ac';c.lineWidth=h*.015;c.beginPath();c.moveTo(-w*.02,-h*.56);c.lineTo(w*.02,-h*.34);c.stroke();}
+ if(e.boots){for(const side of [-1,1]){c.fillStyle=color(e.boots);c.fillRect(side*w*.19-w*.12,-h*.12,w*.25,h*.105);}}
+ if(e.gloves){for(const side of [-1,1]){c.fillStyle=color(e.gloves);c.beginPath();c.ellipse(side*w*.39,-h*.4,w*.105,h*.035,side*.3,0,Math.PI*2);c.fill();}}
+ if(e.helmet){polygon([[-.37,-.83],[-.42,-.94],[-.19,-1.015],[.18,-1.01],[.4,-.94],[.4,-.84],[.28,-.9],[-.27,-.9]],color(e.helmet));}
+ if(e.necklace){c.strokeStyle='#ffe09a';c.lineWidth=Math.max(1,h*.014);c.beginPath();c.moveTo(-w*.19,-h*.62);c.quadraticCurveTo(w*.02,-h*.48,w*.19,-h*.62);c.stroke();c.fillStyle='#6be2e2';c.beginPath();c.arc(0,-h*.54,h*.024,0,Math.PI*2);c.fill();}
+ const weapon=gear[player.weapon];if(player.weapon!=='focus'&&weapon){c.save();c.translate(-w*.4,-h*.31);c.rotate(-.45);if(weapon.icon==='🏹'){c.strokeStyle='#efd083';c.lineWidth=h*.025;c.beginPath();c.ellipse(0,0,h*.085,h*.18,0,-Math.PI/2,Math.PI/2);c.stroke();c.lineWidth=1;c.beginPath();c.moveTo(0,-h*.18);c.lineTo(0,h*.18);c.stroke();}else{c.fillStyle='#edf4ff';c.fillRect(-h*.018,-h*.21,h*.036,h*.25);c.fillStyle='#f0ca76';c.fillRect(-h*.065,h*.02,h*.13,h*.025);c.fillStyle='#8a6146';c.fillRect(-h*.017,h*.04,h*.034,h*.08);}c.restore();}
 }
 const world={w:6400,h:4800};
 const home={x:2950,y:2310};
@@ -1038,6 +1052,7 @@ function renderPaperdoll(){
   const key=slot==='weapon'?player.weapon:player.equipment[slot],item=slot==='weapon'?gear[key]:armorItems[key];
   const button=document.createElement('button');button.className='doll-slot '+slot;button.setAttribute('aria-pressed',String(selectedSlot===slot));button.textContent=(item?.icon||'＋')+' '+name;const title=document.createElement('small');title.textContent=item?.name||'尚未裝備';button.append(title);button.onclick=()=>{selectedSlot=selectedSlot===slot?null:slot;renderItems();};body.append(button);
  }
+ const figure=document.createElement('canvas');figure.width=240;figure.height=310;figure.className='outfit-figure';figure.setAttribute('aria-label','主角目前穿戴的裝備');const figureCtx=figure.getContext('2d');sprite(roster[protagonistIndex],0,120,292,270,1,figureCtx);body.querySelector('svg')?.remove();body.prepend(figure);
  root.append(body);const hint=document.createElement('small');hint.textContent=selectedSlot?'正在查看'+equipmentSlots[selectedSlot]+' · 再點部位可查看全部':'點選人體旁的部位，查看可購買或更換的裝備';root.append(hint);
  for(const row of $('items').children)if(row.dataset.slot)row.hidden=!!selectedSlot&&row.dataset.slot!==selectedSlot;
 }
