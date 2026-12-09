@@ -116,10 +116,11 @@ function frame(hero,pose) {
   const x=heroColumns[pose],y=heroRows[hero.row];
   return [atlas,x,y,heroColumns[pose+1]-x,heroRows[hero.row+1]-y,anchors[hero.row][pose]-x];
 }
-function sprite(hero,pose,x,y,height,direction=1,target=ctx) {
+function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
   const [img,sx,sy,sw,sh,anchor]=frame(hero,pose);
   const scale=height/sh;
   target.save();target.translate(x,y);target.scale(direction,1);
+  if(walking){const step=Math.sin(aliveTime*17);target.rotate(step*.045);target.scale(1+step*.025,1-Math.abs(step)*.025);}
   if(img.naturalWidth) target.drawImage(img,sx/2,sy/2,sw/2,sh/2,-anchor*scale,-height,sw*scale,height);
   else {target.fillStyle=hero.color;target.beginPath();target.arc(0,-height*.42,height*.33,0,Math.PI*2);target.fill();}
   target.restore();
@@ -172,6 +173,7 @@ function zoneImage(index){
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const keyDirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
 const controls=new Set(), effects=[];
+let heading={x:1,y:0};
 let player=null,monsters=[],drops=[],target=null,destination=null,itemMode='',aliveTime=0,view={w:600,h:480,zoom:1,dx:0,dy:0};
 let autoAttack=false, autoTarget=false;
 const stick={id:null,x:0,y:0};
@@ -633,7 +635,7 @@ function askCombat(enemy){
   const a=add?1+Math.floor(Math.random()*(cap-1)):cap;
   const b=1+Math.floor(Math.random()*(add?cap-a:a-1));
   const answer=tone?tone[2]:add?a+b:a-b;
-  combatQuestion={enemy,answer};
+  combatQuestion={enemy,answer,explanation:tone?(tone[3]+'的'+tone[0]+'是'+['','一聲','二聲','三聲','四聲','輕聲'][answer]+'。'):a+(add?'加':'減')+b+'等於'+answer+'。'};
   $('mathQuestion').textContent=tone?questionText(tone):a+(add?' ＋ ':' − ')+b+' ＝ ?';
   combatQuestion.speech=tone?questionText(tone):a+(add?'加':'減')+b+'等於多少？';
   speakQuestion();
@@ -647,7 +649,11 @@ function askCombat(enemy){
     const button=document.createElement('button');button.textContent=tone?['','一聲 ˉ','二聲 ˊ','三聲 ˇ','四聲 ˋ','輕聲 ˙'][value]:value;button.style.fontSize='24px';
     button.onclick=()=>{
       if(!combatQuestion||window.gameRest?.blocked())return;
-      if(value!==combatQuestion.answer){$('mathFeedback').textContent='再想一次，加油！';return;}
+      const correct=value===combatQuestion.answer;
+      const feedback=combatQuestion.explanation+(correct?'答對了！':'答錯了，再試一次。');
+      $('mathFeedback').textContent=feedback;
+      speakText(feedback);
+      if(!correct)return;
       const victim=combatQuestion.enemy;
       combatQuestion=null;closeDialog($('mathDialog'));
       if(victim.hp>0){victim.answerApproved=true;strike(victim,stats());note('答對了！持續攻擊這隻怪物。');}
@@ -656,13 +662,14 @@ function askCombat(enemy){
   });
   openDialog($('mathDialog'));
 }
-function speakQuestion(){
- if(!combatQuestion||!window.speechSynthesis)return;
+function speakText(text){
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
  speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(combatQuestion.speech);utterance.lang='zh-TW';utterance.rate=.8;
+ const utterance=new SpeechSynthesisUtterance(text);utterance.lang='zh-TW';utterance.rate=.8;
  const voice=speechSynthesis.getVoices().find(v=>v.lang==='zh-TW');if(voice)utterance.voice=voice;
  speechSynthesis.speak(utterance);
 }
+function speakQuestion(){if(combatQuestion)speakText(combatQuestion.speech);}
 function leaveCombat(){combatQuestion=null;target=null;destination=null;setAuto(false);closeDialog($('mathDialog'));}
 $('leaveMath').onclick=leaveCombat;$('replayExam').onclick=speakQuestion;
 $('mathDialog').oncancel=event=>{event.preventDefault();leaveCombat();};
@@ -765,6 +772,7 @@ function move(unit,x,y,amount){
   const dx=x-unit.x,dy=y-unit.y,d=Math.hypot(dx,dy);
   if(d<2)return false;
   const speed=Math.min(amount,d)/d;
+  if(unit===player)heading={x:dx/d,y:dy/d};
   const nextX=clamp(unit.x+dx*speed,50,world.w-50),nextY=clamp(unit.y+dy*speed,50,world.h-50);
   const blocked=(px,py)=>obstacles.some(item=>Math.hypot(px-item.x,py-item.y)<item.radius+18);
   if(!blocked(nextX,unit.y))unit.x=nextX;
@@ -885,8 +893,8 @@ function tick(dt){
   }
   companions.forEach((ally,index)=>{
     ally.pose=Math.max(0,ally.pose-dt);
-    const angle=index*2.4;
-    move(ally,player.x+Math.cos(angle)*65,player.y+Math.sin(angle)*50,dt*195);
+    const gap=48+(index%5)*32,side=(Math.floor(index/5)%2?1:-1)*Math.floor(index/5)*23;
+    ally.walk=move(ally,player.x-heading.x*gap-heading.y*side,player.y-heading.y*gap+heading.x*side,dt*195);
   });
   for(const enemy of monsters){
     if(enemy.hp<=0){
@@ -1145,7 +1153,7 @@ function draw(){
   for(const actor of actors){
     if(actor.kind==='ally'){
       const ally=actor.companion;shadow(ally.x,ally.y,16);
-      sprite(roster[ally.hero],ally.pose>.22?1:ally.pose>0?2:0,ally.x,ally.y,49,ally.face);
+      sprite(roster[ally.hero],ally.pose>.22?1:ally.pose>0?2:0,ally.x,ally.y+(ally.walk?Math.abs(Math.sin(aliveTime*17))*-3:0),49,ally.face,ctx,ally.walk);
     }
     else if(actor.kind==='rock')drawRock(actor);
     else if(actor.kind==='shop')drawShop(actor);
@@ -1155,7 +1163,7 @@ function draw(){
       const data=roster[player.hero],pose=player.pose>.22?1:player.pose>0?2:0;
       shadow(player.x,player.y,27,'#234a42a9');
       ctx.strokeStyle='#c0fff2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y+2,25,8,0,0,Math.PI*2);ctx.stroke();
-      sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face);
+      sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face,ctx,player.walk);
       if(player.weapon!=='focus') label(gear[player.weapon].icon,player.x+player.face*25,player.y-24,'#ffe9a7','20px system-ui');
       label(roster[player.hero].name+' Lv.'+player.lv,player.x,player.y+25);
     }
