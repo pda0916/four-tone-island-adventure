@@ -702,7 +702,7 @@ function createMonsters(){
   return points.map(([x,y],id)=>{
     const {rank,enemies}=zones[area], [type,name]=enemies[id%enemies.length];
     const boss=id===points.length-1;
-    const max=boss?420+rank*155:rank===1?64+id%4*8:85+rank*19+id%4*9;
+    const max=Math.round((boss?420+rank*155:rank===1?64+id%4*8:85+rank*19+id%4*9)*1.4);
     return {id,x,y,originX:x,originY:y,rank,type,name:boss?zones[area].name+'魔王':name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
   });
 }
