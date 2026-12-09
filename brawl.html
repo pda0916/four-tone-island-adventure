@@ -38,12 +38,12 @@ summary{cursor:pointer;color:#ffdf9b}
 <section class="field"><canvas id="field" aria-label="可左右移動的守城戰場"></canvas></section>
 <div class="mapbar"><button id="left" aria-label="鏡頭向左">◀</button><input id="camera" type="range" min="0" max="1" value="0" aria-label="左右移動地圖"><button id="right" aria-label="鏡頭向右">▶</button><button id="home">回主堡</button><button id="front">看敵軍入口</button></div>
 <div class="tools">
-<label>怪物數量 <select id="difficulty"><option>500</option><option>750</option><option>1000</option></select></label>
+<label>怪物數量 <select id="difficulty"><option>500</option><option>750</option><option>1000</option><option value="Infinity">無限</option></select></label>
 <button id="start" class="primary">開始守城</button><button id="pause" disabled>暫停</button>
 <button data-order="castle">蓋主堡</button><button data-order="barracks">蓋兵營</button><button data-order="wall">蓋城牆</button><button data-order="tower">蓋防禦塔</button><button data-order="rally">集結全軍</button>
 </div>
 <p id="message" role="status">左方已有主堡和第一座兵營。先點英雄出兵，再開始守城。</p>
-<div class="tools"><h2>兵營生產</h2><label>兵營 <select id="barracks" aria-label="選擇生產兵營"></select></label><label>每批 <select id="batch"><option>1</option><option selected>5</option><option>10</option></select></label><span id="queued"></span></div>
+<div class="tools"><h2>兵營生產</h2><label>兵營 <select id="barracks" aria-label="選擇生產兵營"></select></label><label>每批 <select id="batch"><option>1</option><option selected>5</option><option>10</option><option value="repeat">持續生產</option></select></label><button id="stopTraining" disabled>停止持續生產</button><span id="queued"></span></div>
 <div id="roster" aria-label="英雄名單"></div>
 <details class="tools"><summary>英雄能力與技能</summary><ul id="heroGuide"></ul></details>
 </main>
@@ -59,7 +59,7 @@ const structures = {
   wall:{name:'城牆',hp:740,radius:31},
   tower:{name:'防禦塔',hp:325,radius:34}
 };
-const maxArmy = 180;
+const activeMonsterLimit = 150;
 const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
 function art(file) {
   const image = new Image();
@@ -176,27 +176,33 @@ function train(type) {
   if (phase==='finished'||paused||window.gameRest?.blocked()) return;
   const barracks=buildings[Number($('barracks').value)];
   if(!barracks||barracks.type!=='barracks'||barracks.hp<=0) {note('請先蓋一座兵營。');return;}
-  const count=Math.min(Number($('batch').value),maxArmy-army.length-queuedCount());
-  if(count<=0) {note('目前有 180 位英雄在場上或生產隊伍中。');return;}
+  const batch=$('batch').value;
+  if(batch==='repeat') {
+    barracks.repeatType=type;
+    note('這座兵營會持續生產'+roster[type].name+'。');
+    updateHUD();
+    return;
+  }
+  const count=Number(batch);
   for(let i=0;i<count;i++) barracks.queue.push(type);
   note(roster[type].name+' ×'+count+' 已加入生產。');
   updateHUD();
 }
 function produce(dt) {
   for(const b of buildings) {
-    if(b.type!=='barracks'||b.hp<=0||!b.queue.length) continue;
+    if(b.type!=='barracks'||b.hp<=0||(!b.queue.length&&b.repeatType===undefined)) continue;
     b.clock+=dt;
     if(b.clock<.22) continue;
     b.clock-=.22;
-    const type=b.queue.shift(), data=roster[type], id=serial++;
-    if(!b.queue.length) b.clock=0;
+    const type=b.queue.shift()??b.repeatType, data=roster[type], id=serial++;
+    if(!b.queue.length&&b.repeatType===undefined) b.clock=0;
     army.push({id,type,x:b.x+38,y:b.y+24+(id%7-3)*6,hp:data.hp,attack:0,pose:0,face:1,walking:false});
   }
 }
 function spawnEnemy() {
   const heavy=spawned%13===12, runner=spawned%7===6;
-  const boss=spawned===total-1;
-  const hp=boss?1050:heavy?125:runner?44:62;
+  const boss=total===Infinity ? (spawned+1)%100===0 : spawned+1===total;
+  const hp=boss?1350:heavy?165:runner?60:80;
   enemies.push({x:worldWidth-64+(spawned%5)*9,y:112+(spawned*73)%347,hp,max:hp,
     type:spawned%monsterArt.length,speed:boss?43:heavy?55:runner?108:83,attack:.1,slowUntil:0,slowFactor:1,heavy,boss,pose:0,face:-1});
   spawned++;
@@ -287,9 +293,9 @@ function landed(hero,target,data) {
 function tick(dt) {
   produce(dt);
   elapsed+=dt;
-  if(phase==='battle' && elapsed>=nextSpawn && spawned<total && enemies.length<150) {
+  if(phase==='battle' && elapsed>=nextSpawn && spawned<total && enemies.length<activeMonsterLimit) {
     const batch=elapsed<30?4:elapsed<65?8:12;
-    for(let i=0;i<batch && spawned<total && enemies.length<150;i++) spawnEnemy();
+    for(let i=0;i<batch && spawned<total && enemies.length<activeMonsterLimit;i++) spawnEnemy();
     nextSpawn=elapsed+(total===500?.61:total===750?.53:.45);
   }
   for(const building of buildings) {
@@ -348,6 +354,7 @@ function tick(dt) {
       target.hp=Math.max(0,target.hp-Math.max(1,Math.round(damage*(1-armor))));
       if(building&&target.hp===0&&target.type==='barracks') {
         target.queue.length=0;
+        target.repeatType=undefined;
         updateBarracks();
         note('一座兵營被摧毀了，還可在其他空地重建。');
       }
@@ -364,19 +371,22 @@ function tick(dt) {
   separateUnits();
   if(phase!=='battle') return;
   if(castle.hp<=0) finish(false);
-  else if(spawned===total&&!enemies.length) finish(true);
+  else if(Number.isFinite(total)&&spawned===total&&!enemies.length) finish(true);
 }
 function finish(won) {
   phase='finished';updateOrder(null);
-  note(won?'🏆 守城成功！已擊退全部 '+total+' 隻怪物。':'主堡被攻破了。重新部署，多建幾座兵營再挑戰。');
+  note(won?'🏆 守城成功！已擊退全部 '+total+' 隻怪物。':'主堡被攻破了。本局擊退 '+defeated.toLocaleString('zh-TW')+' 隻怪物。');
   updateHUD();
 }
 function updateHUD() {
   $('castleStatus').textContent='🏰 主堡 '+Math.ceil(castle.hp)+'／1600';
   const queue=queuedCount();
-  $('armyStatus').textContent='🛡️ 英雄 '+army.length+'／'+maxArmy;
-  $('enemyStatus').textContent='👾 擊退 '+defeated+'／'+total;
-  $('queued').textContent='排隊生產 '+queue+' 位';
+  $('armyStatus').textContent='🛡️ 英雄 '+army.length.toLocaleString('zh-TW')+' 位';
+  $('enemyStatus').textContent='👾 擊退 '+defeated.toLocaleString('zh-TW')+'／'+(Number.isFinite(total)?total:'∞');
+  const selected=buildings[Number($('barracks').value)];
+  const repeating=selected?.repeatType;
+  $('stopTraining').disabled=repeating===undefined||phase==='finished'||paused;
+  $('queued').textContent='排隊 '+queue+' 位'+(repeating===undefined?'':' · 持續生產 '+roster[repeating].name);
   $('start').disabled=phase!=='setup';$('difficulty').disabled=phase!=='setup';
   $('pause').disabled=phase==='finished';
   $('pause').textContent=paused?'繼續':'暫停';
@@ -520,11 +530,21 @@ $('right').onclick=()=>pan(camera+viewWidth*.67);
 $('home').onclick=()=>pan(castle.x-viewWidth*.5);
 $('front').onclick=()=>pan(worldWidth);
 $('difficulty').onchange=()=>{total=Number($('difficulty').value);updateHUD();};
+$('barracks').onchange=updateHUD;
+$('stopTraining').onclick=()=>{
+  if(window.gameRest?.blocked()) return;
+  const selected=buildings[Number($('barracks').value)];
+  if(!selected||selected.repeatType===undefined) return;
+  selected.repeatType=undefined;
+  if(!selected.queue.length) selected.clock=0;
+  note('這座兵營已停止持續生產。');
+  updateHUD();
+};
 $('restart').onclick=()=>{if(phase==='battle'&&!confirm('結束這一局，從頭部署？'))return;reset();};
 $('start').onclick=()=>{
   if(phase!=='setup'||window.gameRest?.blocked())return;
   phase='battle';paused=false;elapsed=0;updateOrder(null);
-  note('怪物從右側不同位置進攻。可繼續蓋城牆和防禦塔，或調整集結位置。');updateHUD();
+  note(total===Infinity?'無限守城開始！每 100 隻有一隻魔王，可持續出兵。':'怪物從右側不同位置進攻。可繼續蓋城牆和防禦塔，或調整集結位置。');updateHUD();
 };
 $('pause').onclick=()=>{if(window.gameRest?.blocked())return;paused=!paused;updateHUD();};
 document.querySelectorAll('[data-order]').forEach(btn=>btn.onclick=()=>{
