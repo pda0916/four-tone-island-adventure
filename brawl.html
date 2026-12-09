@@ -762,15 +762,15 @@ function hud(){
   $('interact').disabled=!shop&&!loot&&!gate&&!chest;
   $('interact').textContent=gate?'傳送':shop?'商店':chest?'開寶箱':loot?'撿取':'互動';
 }
-function move(unit,x,y,amount){
+function move(unit,x,y,amount,ignoreTerrain=false){
   const dx=x-unit.x,dy=y-unit.y,d=Math.hypot(dx,dy);
   if(d<2)return false;
   const speed=Math.min(amount,d)/d;
   if(unit===player)heading={x:dx/d,y:dy/d};
   const nextX=clamp(unit.x+dx*speed,50,world.w-50),nextY=clamp(unit.y+dy*speed,50,world.h-50);
   const blocked=(px,py)=>obstacles.some(item=>Math.hypot(px-item.x,py-item.y)<item.radius+18)||ponds().some(p=>((px-p.x)/(p.rx+15))**2+((py-p.y)/(p.ry+15))**2<1);
-  if(!blocked(nextX,unit.y))unit.x=nextX;
-  if(!blocked(unit.x,nextY))unit.y=nextY;
+  if(ignoreTerrain||!blocked(nextX,unit.y))unit.x=nextX;
+  if(ignoreTerrain||!blocked(unit.x,nextY))unit.y=nextY;
   if(Math.abs(dx)>2)unit.face=Math.sign(dx);
   return true;
 }
@@ -884,7 +884,7 @@ function tick(dt){
   companions.forEach((ally,index)=>{
     ally.pose=Math.max(0,ally.pose-dt);
     const gap=48+(index%5)*32,side=(Math.floor(index/5)%2?1:-1)*Math.floor(index/5)*23;
-    ally.walk=move(ally,player.x-heading.x*gap-heading.y*side,player.y-heading.y*gap+heading.x*side,dt*195);
+    ally.walk=move(ally,player.x-heading.x*gap-heading.y*side,player.y-heading.y*gap+heading.x*side,dt*195,true);
   });
   for(const enemy of monsters){
     if(enemy.hp<=0){
