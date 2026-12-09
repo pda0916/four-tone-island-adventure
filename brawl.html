@@ -156,14 +156,14 @@ const storeKey='hero-brawl:rpg:v1';
 const zones=[
   {id:'meadow',name:'晨星草原',rank:1,color:'#7da15a',enemies:[[1,'草原花獸'],[9,'櫻花小狐']]},
   {id:'oakwood',name:'古橡森林',rank:2,color:'#4e784d',enemies:[[13,'竹林守衛'],[1,'古葉羚獸']]},
-  {id:'river',name:'翠瀾河岸',rank:2,color:'#589998',enemies:[[6,'珊瑚靈龜'],[12,'荷花蛙']]},
-  {id:'dunes',name:'琥珀沙海',rank:3,color:'#c9925e',enemies:[[10,'砂金甲蟲'],[7,'雷砂獅']]},
-  {id:'snow',name:'霜林高地',rank:3,color:'#96b2cb',enemies:[[4,'冰羽靈獸'],[11,'霜晶兔']]},
-  {id:'mushroom',name:'幻菇秘境',rank:3,color:'#9871a0',enemies:[[5,'幻菇巨人'],[12,'孢霧蛙']]},
-  {id:'crystal',name:'紫晶洞窟',rank:4,color:'#77649b',enemies:[[2,'晶洞小龍'],[8,'紫晶翼龍']]},
-  {id:'volcano',name:'熔岩荒原',rank:4,color:'#996244',enemies:[[3,'熔岩巨蟹'],[7,'焰角鬃獅']]},
-  {id:'moon',name:'月光遺跡',rank:5,color:'#46647b',enemies:[[11,'月影巡兔'],[15,'夜光守靈']]},
-  {id:'cloud',name:'金曜雲臺',rank:5,color:'#abb5ae',enemies:[[14,'雲羽獅鷲'],[16,'天穹守衛']]}
+  {id:'river',name:'翠瀾河岸',rank:3,color:'#589998',enemies:[[6,'珊瑚靈龜'],[12,'荷花蛙']]},
+  {id:'dunes',name:'琥珀沙海',rank:4,color:'#c9925e',enemies:[[10,'砂金甲蟲'],[7,'雷砂獅']]},
+  {id:'snow',name:'霜林高地',rank:5,color:'#96b2cb',enemies:[[4,'冰羽靈獸'],[11,'霜晶兔']]},
+  {id:'mushroom',name:'幻菇秘境',rank:6,color:'#9871a0',enemies:[[5,'幻菇巨人'],[12,'孢霧蛙']]},
+  {id:'crystal',name:'紫晶洞窟',rank:7,color:'#77649b',enemies:[[2,'晶洞小龍'],[8,'紫晶翼龍']]},
+  {id:'volcano',name:'熔岩荒原',rank:8,color:'#996244',enemies:[[3,'熔岩巨蟹'],[7,'焰角鬃獅']]},
+  {id:'moon',name:'月光遺跡',rank:9,color:'#46647b',enemies:[[11,'月影巡兔'],[15,'夜光守靈']]},
+  {id:'cloud',name:'金曜雲臺',rank:10,color:'#abb5ae',enemies:[[14,'雲羽獅鷲'],[16,'天穹守衛']]}
 ];
 const zoneImages=new Map(),areaStates=new Map();
 function zoneImage(index){
@@ -1048,7 +1048,7 @@ function openZones(){
     preview.href=image.src;image.addEventListener('load',()=>{preview.href=image.src;},{once:true});preview.append(image);
     const contents=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('small');
     title.textContent=(index+1)+' · '+zone.name;
-    detail.textContent='敵人難度 '+zone.rank+'／5 · '+zone.enemies.map(enemy=>enemy[1]).join('、');
+    detail.textContent='敵人難度 '+zone.rank+'／10 · '+zone.enemies.map(enemy=>enemy[1]).join('、');
     const button=document.createElement('button');
     button.textContent=index===area?'目前區域':'傳送';
     button.disabled=!canTravel||index===area;
@@ -1066,7 +1066,7 @@ function travel(index){
   player.x=home.x;player.y=home.y;player.attack=0;player.pose=0;
   target=null;destination=null;effects.length=0;
   closeDialog($('zoneDialog'));
-  note('抵達'+zones[area].name+'。區內怪物難度 '+zones[area].rank+'／5。');save();hud();drawMap();
+  note('抵達'+zones[area].name+'。區內怪物難度 '+zones[area].rank+'／10。');save();hud();drawMap();
 }
 function size(){
   const box=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1095,7 +1095,7 @@ function drawShop(shop){
   if(player&&distance(player,shop)<115)label('E 或點商店',x,y+46,'#fff1cf','700 13px system-ui');
 }
 function drawEnemy(enemy){
-  const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.boss?118:enemy.rank===1?58:77+enemy.rank*6;
+  const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.boss?118:enemy.rank===1?58:77+Math.min(enemy.rank,5)*6;
   shadow(x,y,size*.38);
   ctx.save();ctx.translate(x,y+(enemy.attack>.9?3:Math.sin(aliveTime*5+enemy.id)*2));ctx.scale(enemy.face,1);
   if(enemy.hit>0)ctx.filter='brightness(1.45)';
@@ -1211,7 +1211,7 @@ function onMapTap(event){
   const loot=drops.find(candidate=>distance(candidate,point)<36);
   if(loot&&distance(player,loot)<68){scoop(loot);return;}
   const enemy=monsters.filter(unit=>{
-    const height=unit.rank===1?58:77+unit.rank*6;
+    const height=unit.rank===1?58:77+Math.min(unit.rank,5)*6;
     return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
   }).sort((a,b)=>b.y-a.y)[0];
   if(enemy){target=enemy;destination=null;if(!enemy.answerApproved)askCombat(enemy);return;}
