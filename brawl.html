@@ -245,9 +245,27 @@ function move(unit,x,y,amount){
   const dx=x-unit.x,dy=y-unit.y,d=Math.hypot(dx,dy);
   if(d<2)return false;
   const speed=Math.min(amount,d)/d;
-  unit.x=clamp(unit.x+dx*speed,50,world.w-50);unit.y=clamp(unit.y+dy*speed,50,world.h-50);
+  const nextX=clamp(unit.x+dx*speed,50,world.w-50),nextY=clamp(unit.y+dy*speed,50,world.h-50);
+  const blocked=(px,py)=>obstacles.some(item=>Math.hypot(px-item.x,py-item.y)<item.radius+18);
+  if(!blocked(nextX,unit.y))unit.x=nextX;
+  if(!blocked(unit.x,nextY))unit.y=nextY;
   if(Math.abs(dx)>2)unit.face=Math.sign(dx);
   return true;
+}
+const obstacles=[
+  {x:home.x-95,y:home.y+10,radius:57,building:true},
+  ...shops.map(shop=>({x:shop.x,y:shop.y-28,radius:55,building:true})),
+  ...Array.from({length:70},(_,index)=>({
+    x:240+worldRand(index+430)*5900,y:250+worldRand(index+1200)*4250,
+    radius:22+worldRand(index+800)*17,building:false
+  })).filter(item=>!hotZone(item.x,item.y)&&Math.hypot(item.x-4920,item.y-3420)>160)
+];
+function drawRock(rock){
+  const {x,y,radius:r}=rock;
+  shadow(x,y,r*.95);
+  ctx.fillStyle='#515d61';ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x-r*.7,y-r*.85);ctx.lineTo(x+r*.12,y-r*1.35);ctx.lineTo(x+r*.85,y-r*.75);ctx.lineTo(x+r,y);ctx.lineTo(x+r*.25,y+r*.15);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#a1ada5';ctx.beginPath();ctx.moveTo(x-r*.7,y-r*.85);ctx.lineTo(x+r*.12,y-r*1.35);ctx.lineTo(x+r*.55,y-r*.8);ctx.lineTo(x-r*.1,y-r*.55);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#79936a';ctx.beginPath();ctx.ellipse(x-r*.42,y-r*.4,r*.33,r*.13,-.5,0,Math.PI*2);ctx.fill();
 }
 function nearestEnemy(origin,range){
   let nearest=null,min=range;
@@ -543,12 +561,13 @@ function draw(){
     if(castleArt.naturalWidth)ctx.drawImage(castleArt,x-63,y-120,126,123);
     label('晨星營地',x,y+22);
   }
-  const actors=[...shops.map(shop=>({kind:'shop',...shop})),
+  const actors=[...obstacles.filter(item=>!item.building).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
     ...drops.map(drop=>({kind:'drop',...drop})),
     ...monsters.filter(e=>e.hp>0).map(enemy=>({kind:'enemy',y:enemy.y,x:enemy.x,enemy})),
     ...(player?[{kind:'hero',x:player.x,y:player.y}]:[])].filter(onScreen).sort((a,b)=>a.y-b.y);
   for(const actor of actors){
-    if(actor.kind==='shop')drawShop(actor);
+    if(actor.kind==='rock')drawRock(actor);
+    else if(actor.kind==='shop')drawShop(actor);
     else if(actor.kind==='drop')drawDrop(actor);
     else if(actor.kind==='enemy')drawEnemy(actor.enemy);
     else {
