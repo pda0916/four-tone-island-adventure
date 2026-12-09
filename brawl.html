@@ -909,7 +909,7 @@ function tick(dt){
     if(canChase&&d<=42){
       if(!enemy.attack){
         enemy.attack=1.05;
-        const damage=Math.max(1,Math.round((7+enemy.rank*4)*(enemy.boss?1.7:1)*(1-(professions[player.hero].armor||0)))-(armorItems[player.armor]?.defense||0));
+        const damage=Math.max(1,Math.round((10+enemy.rank*5)*(enemy.boss?1.9:1)*(1-(professions[player.hero].armor||0)))-(armorItems[player.armor]?.defense||0));
         player.hp=Math.max(0,player.hp-damage);player.hit=.2;
         effect(enemy.x,enemy.y-24,'#ff9b80','−'+damage,player.x,player.y-40);
         if(player.hp<=0){returnToCamp();break;}
