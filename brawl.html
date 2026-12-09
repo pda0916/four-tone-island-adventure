@@ -56,8 +56,8 @@ function art(file) {
   image.src = primary + file;
   return image;
 }
-const atlas = art('horde-hero-motion.webp');
-const lightning = art('horde-lightning-motion.webp');
+const atlas = art('brawl/heroes.webp');
+const lightning = art('brawl/lightning.webp');
 const castleArt = art('horde-castle-1.webp');
 const monsterArt = [1,4,8,14,16].map(n => art('horde-painted-monster-'+String(n).padStart(2,'0')+'.webp'));
 const heroRows = [0,358,719,1088,1448], heroColumns = [0,340,680,1086];
@@ -85,7 +85,7 @@ function sprite(hero,pose,x,y,height,direction=1,target=ctx) {
   const [img,sx,sy,sw,sh,anchor]=frame(hero,pose);
   const scale=height/sh;
   target.save();target.translate(x,y);target.scale(direction,1);
-  if(img.naturalWidth) target.drawImage(img,sx,sy,sw,sh,-anchor*scale,-height,sw*scale,height);
+  if(img.naturalWidth) target.drawImage(img,sx/2,sy/2,sw/2,sh/2,-anchor*scale,-height,sw*scale,height);
   else {target.fillStyle=hero.color;target.beginPath();target.arc(0,-height*.42,height*.33,0,Math.PI*2);target.fill();}
   target.restore();
 }
