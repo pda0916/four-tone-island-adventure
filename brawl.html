@@ -30,12 +30,19 @@ dialog{max-width:min(720px,calc(100% - 22px));width:100%;max-height:88svh;overfl
 dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{border-bottom:1px solid #a48a5560;padding-bottom:8px}
 #roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:9px 0}.hero{min-width:0;padding:5px 2px;display:grid;justify-items:center;gap:1px;font-size:.8rem}.hero canvas{height:56px;width:64px}.hero small,.row small{color:#bed8c3}
 #items{display:grid;gap:7px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;background:#152a35aa;border-radius:9px}.row small{display:block}.row button{flex-shrink:0}
+.header-actions{display:flex;gap:6px}.zone-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#zoneDialog{max-width:min(930px,calc(100% - 22px))}
+@media(min-width:850px){.zone-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.zone-card{overflow:hidden;border-radius:11px;border:1px solid #b69a5f66;background:#182e39}.zone-card img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:#38555c}
+.zone-card .scene-image{display:block;border:0;border-radius:0;padding:0;min-height:0}
+.zone-card div{display:grid;gap:3px;padding:6px}.zone-card small{color:#bed8c3}.zone-card button{width:100%}
+@media(max-width:620px){.zone-list{grid-template-columns:repeat(2,minmax(0,1fr))}.header-actions button{padding-inline:7px}}
 @media(max-width:620px){.hud{font-size:.83rem;padding:5px 7px;gap:5px}.xp{width:48px}.commands{max-width:230px;justify-content:flex-end;gap:5px}.commands button{padding:6px 9px}.hero canvas{height:46px;width:49px}#map{width:86px;height:63px}.controls{gap:4px}#field{height:clamp(290px,53svh,510px)}}
 @media(max-width:375px){.commands{max-width:190px}.joystick{width:94px;height:94px}}
 </style>
 </head>
 <body><main>
-<header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><button id="choose" aria-label="角色與存檔">角色</button></header>
+<header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="zoneMap">地圖</button><button id="choose" aria-label="角色與存檔">角色</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
 <div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="116" height="84" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
@@ -43,8 +50,9 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <p id="message" role="status">選擇英雄，開始探索。</p>
 <p style="margin-top:4px;color:#bccfbe;font-size:.83rem">點地圖或用方向鍵移動。點怪物或按「攻擊」接戰。</p>
 </main>
-<dialog id="rosterDialog"><header><h2>選擇冒險英雄</h2><button id="resume" hidden>繼續冒險</button></header><p>點選一位英雄開始。每位英雄都有不同天生技能，之後可更換武器。</p><div id="roster"></div></dialog>
+<dialog id="rosterDialog"><header><h2>選擇冒險英雄</h2><div class="header-actions"><button id="previewZones">預覽地圖</button><button id="resume" hidden>繼續冒險</button></div></header><p>點選一位英雄開始。每位英雄都有不同天生技能，之後可更換武器。</p><div id="roster"></div></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="items"></div></dialog>
+<dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -69,7 +77,11 @@ const castleArt = art('horde-castle-1.webp');
 const terrainArt = art('tone-terrain.webp');
 const fortsArt = art('brawl/fortifications.webp');
 
-const monsterArt = [1,4,8,14,16].map(n => art('horde-painted-monster-'+String(n).padStart(2,'0')+'.webp'));
+const monsterImages=new Map();
+function enemyArt(id){
+  if(!monsterImages.has(id))monsterImages.set(id,art('horde-painted-monster-'+String(id).padStart(2,'0')+'.webp'));
+  return monsterImages.get(id);
+}
 const heroRows = [0,358,719,1088,1448], heroColumns = [0,340,680,1086];
 const anchors = [[183,532,877],[183,514,858],[176,520,867],[189,526,871]];
 const roster = [
@@ -106,6 +118,7 @@ const shops=[
   {x:4600,y:3300,name:'琥珀商隊'},
   {x:1420,y:1320,name:'霜林商店'}
 ];
+const gates=[{x:2790,y:2250},{x:5120,y:3670}];
 const gear={
   focus:{name:'英雄本領',icon:'✨',bonus:0,reach:null,price:0},
   blade:{name:'鐵刃短劍',icon:'⚔️',bonus:8,reach:92,price:40},
@@ -115,14 +128,30 @@ const gear={
   dawn:{name:'曙光之刃',icon:'🗡️',bonus:32,reach:110,price:225}
 };
 const storeKey='hero-brawl:rpg:v1';
-const zoneNames=['晨星草原','霜林高地','琥珀荒境','暮紫岩原'];
-const monsterNames=['森林靈獸','琥珀甲獸','霜林巨獸','赤岩守衛','暮光巨獸'];
+const zones=[
+  {id:'meadow',name:'晨星草原',rank:1,color:'#7da15a',enemies:[[1,'草原花獸'],[9,'櫻花小狐']]},
+  {id:'oakwood',name:'古橡森林',rank:2,color:'#4e784d',enemies:[[13,'竹林守衛'],[1,'古葉羚獸']]},
+  {id:'river',name:'翠瀾河岸',rank:2,color:'#589998',enemies:[[6,'珊瑚靈龜'],[12,'荷花蛙']]},
+  {id:'dunes',name:'琥珀沙海',rank:3,color:'#c9925e',enemies:[[10,'砂金甲蟲'],[7,'雷砂獅']]},
+  {id:'snow',name:'霜林高地',rank:3,color:'#96b2cb',enemies:[[4,'冰羽靈獸'],[11,'霜晶兔']]},
+  {id:'mushroom',name:'幻菇秘境',rank:3,color:'#9871a0',enemies:[[5,'幻菇巨人'],[12,'孢霧蛙']]},
+  {id:'crystal',name:'紫晶洞窟',rank:4,color:'#77649b',enemies:[[2,'晶洞小龍'],[8,'紫晶翼龍']]},
+  {id:'volcano',name:'熔岩荒原',rank:4,color:'#996244',enemies:[[3,'熔岩巨蟹'],[7,'焰角鬃獅']]},
+  {id:'moon',name:'月光遺跡',rank:5,color:'#46647b',enemies:[[11,'月影巡兔'],[15,'夜光守靈']]},
+  {id:'cloud',name:'金曜雲臺',rank:5,color:'#abb5ae',enemies:[[14,'雲羽獅鷲'],[16,'天穹守衛']]}
+];
+const zoneImages=new Map(),areaStates=new Map();
+function zoneImage(index){
+  if(!zoneImages.has(index))zoneImages.set(index,art('brawl/regions/'+zones[index].id+'.webp'));
+  return zoneImages.get(index);
+}
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const keyDirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
 const controls=new Set(), effects=[];
 let player=null,monsters=[],drops=[],target=null,destination=null,itemMode='',aliveTime=0,view={w:600,h:480,zoom:1,dx:0,dy:0};
 let autoAttack=false, autoTarget=false;
 const stick={id:null,x:0,y:0};
+let area=0;
 let saved=readSave(), lastFrame=0,lastHUD=0,lastSave=0,pausedByRest=false;
 function readSave(){
   try{
@@ -134,19 +163,13 @@ function readSave(){
 function save(){
   if(!player)return;
   try{localStorage.setItem(storeKey,JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,lv:player.lv,xp:player.xp,
-    coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills}));}catch{}
+    coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area}));}catch{}
 }
 function note(text){$('message').textContent=text;}
 function maxHealth(){return 86+Math.round(roster[player.hero].hp*.28)+(player.lv-1)*13;}
 function levelXP(){return 55+(player.lv-1)*34;}
 function worldRand(seed){const n=Math.sin(seed*91.7+8.2)*43758.5453;return n-Math.floor(n);}
-function regionAt(x,y){
-  if(y<1800)return 1;
-  if(x>4200&&y>3050)return 2;
-  if(x<2180&&y>3000)return 3;
-  return 0;
-}
-function hotZone(x,y){return Math.hypot(x-home.x,y-home.y)<250 || shops.some(s=>Math.hypot(s.x-x,s.y-y)<124);}
+function hotZone(x,y){return Math.hypot(x-home.x,y-home.y)<250 || shops.some(s=>Math.hypot(s.x-x,s.y-y)<124) || gates.some(g=>Math.hypot(g.x-x,g.y-y)<100);}
 function createMonsters(){
   const points=[];
   for(let y=320;y<world.h-200;y+=420)for(let x=335;x<world.w-150;x+=410){
@@ -155,9 +178,9 @@ function createMonsters(){
   }
   points.push([3305,2450],[3350,2200],[3040,2690],[2670,2490],[2700,2100]);
   return points.map(([x,y],id)=>{
-    const region=regionAt(x,y),rank=region===0?1:region===1?2:3, type=region===0?id%2:region+1;
+    const {rank,enemies}=zones[area], [type,name]=enemies[id%enemies.length];
     const max=rank===1?64+id%4*8:85+rank*19+id%4*9;
-    return {id,x,y,originX:x,originY:y,rank,type,max,hp:max,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
+    return {id,x,y,originX:x,originY:y,rank,type,name,max,hp:max,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
   });
 }
 function openDialog(dialog){
@@ -176,9 +199,11 @@ function enter(hero,record=null){
     coins:Math.max(0,finite(record?.coins,60)),owned,weapon:owned.has(record?.weapon)&&compatibleGear(hero,record.weapon)?record.weapon:'focus',
     kills:Math.max(0,finite(record?.kills,0)),hp:0,pose:0,attack:0,hit:0,walk:false};
   player.hp=clamp(finite(record?.hp,maxHealth()),1,maxHealth());
+  area=Number.isInteger(record?.area)&&zones[record.area]?record.area:0;
+  areaStates.clear();zoneImage(area);
   monsters=createMonsters();drops=[];effects.length=0;aliveTime=0;target=null;destination=null;
   setAuto(false);
-  closeDialog($('rosterDialog'));closeDialog($('itemDialog'));
+  closeDialog($('rosterDialog'));closeDialog($('itemDialog'));closeDialog($('zoneDialog'));
   note(record?'繼續探索星野。':'往草原外找怪物，或走到附近的武器店。');
   save();hud();
 }
@@ -199,6 +224,7 @@ function stats(){
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function nearbyShop(){return player&&shops.find(s=>distance(player,s)<115);}
+function nearbyGate(){return player&&gates.find(g=>distance(player,g)<105);}
 function nearbyDrop(){return player&&drops.find(d=>distance(player,d)<68);}
 function hud(){
   if(!player)return;
@@ -208,10 +234,10 @@ function hud(){
   $('equipped').textContent=gear[player.weapon].icon+' '+gear[player.weapon].name;
   $('xp').max=levelXP();$('xp').value=player.xp;
   $('xp').setAttribute('aria-label','經驗 '+player.xp+'／'+levelXP());
-  $('region').textContent=zoneNames[regionAt(player.x,player.y)];
-  const shop=nearbyShop(),loot=nearbyDrop();
-  $('interact').disabled=!shop&&!loot;
-  $('interact').textContent=shop?'商店':loot?'撿取':'互動';
+  $('region').textContent=zones[area].name;
+  const shop=nearbyShop(),loot=nearbyDrop(),gate=nearbyGate();
+  $('interact').disabled=!shop&&!loot&&!gate;
+  $('interact').textContent=gate?'傳送':shop?'商店':loot?'撿取':'互動';
 }
 function move(unit,x,y,amount){
   const dx=x-unit.x,dy=y-unit.y,d=Math.hypot(dx,dy);
@@ -244,7 +270,7 @@ function defeat(enemy){
     const item=choices[Math.abs(enemy.id+player.kills)%choices.length];
     drops.push({x:enemy.x,y:enemy.y,item});
     note('怪物掉落「'+gear[item].name+'」，走過去可撿取。');
-  }else note('擊敗'+monsterNames[enemy.type]+'！獲得 '+coins+' 金幣和 '+gained+' 經驗。');
+  }else note('擊敗'+(enemy.name||'怪物')+'！獲得 '+coins+' 金幣和 '+gained+' 經驗。');
   while(player.xp>=levelXP()){
     player.xp-=levelXP();player.lv++;player.hp=maxHealth();
     effect(player.x,player.y-70,'#fff1a3','升到 Lv.'+player.lv);
@@ -286,7 +312,7 @@ function scoop(loot){
   }else{player.owned.add(loot.item);note('撿到「'+gear[loot.item].name+'」！開啟背包即可裝備。');}
   save();hud();
 }
-function modalOpen(){return $('rosterDialog').open||$('itemDialog').open;}
+function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open;}
 function tick(dt){
   if(!player||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
   aliveTime+=dt;
@@ -386,9 +412,42 @@ function renderItems(){
 function interact(){
   if(!player)return;
   const loot=nearbyDrop();
-  if(nearbyShop())openItems('shop');
+  if(nearbyGate())openZones();
+  else if(nearbyShop())openItems('shop');
   else if(loot)scoop(loot);
   else note('現在沒有可互動的物件。');
+}
+function openZones(){
+  const canTravel=Boolean(nearbyGate());
+  $('zoneHint').textContent=canTravel?'選擇你要傳送的區域。':'走到小地圖上紫色標記的傳送門，即可前往其他區域。點圖片可看完整場景。';
+  const list=$('zoneList');
+  list.replaceChildren();
+  zones.forEach((zone,index)=>{
+    const card=document.createElement('article');card.className='zone-card';
+    const image=zoneImage(index);image.alt=zone.name+'場景';image.decoding='async';
+    const preview=document.createElement('a');preview.className='scene-image';preview.target='_blank';preview.rel='noopener';
+    preview.href=image.src;image.addEventListener('load',()=>{preview.href=image.src;},{once:true});preview.append(image);
+    const contents=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('small');
+    title.textContent=(index+1)+' · '+zone.name;
+    detail.textContent='敵人難度 '+zone.rank+'／5 · '+zone.enemies.map(enemy=>enemy[1]).join('、');
+    const button=document.createElement('button');
+    button.textContent=index===area?'目前區域':'傳送';
+    button.disabled=!canTravel||index===area;
+    button.onclick=()=>travel(index);
+    contents.append(title,detail,button);card.append(preview,contents);list.append(card);
+  });
+  openDialog($('zoneDialog'));
+}
+function travel(index){
+  if(!player||!zones[index]||index===area||!nearbyGate()||window.gameRest?.blocked())return;
+  areaStates.set(area,{monsters,drops});
+  area=index;zoneImage(area);
+  const prior=areaStates.get(area);
+  monsters=prior?.monsters||createMonsters();drops=prior?.drops||[];
+  player.x=home.x;player.y=home.y;player.attack=0;player.pose=0;
+  target=null;destination=null;effects.length=0;setAuto(false);
+  closeDialog($('zoneDialog'));
+  note('抵達'+zones[area].name+'。區內怪物難度 '+zones[area].rank+'／5。');save();hud();drawMap();
 }
 function size(){
   const box=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
@@ -401,20 +460,18 @@ function label(text,x,y,color='#fff1c5',font='800 15px system-ui'){
   ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
 }
 function ground(left,top,right,bottom){
-  const size=440, colors=['#668d54','#91accb','#c5975d','#796185'];
+  const size=600, zone=zones[area], painting=zoneImage(area);
   ctx.fillStyle='#243743';ctx.fillRect(left,top,right-left,bottom-top);
   for(let ty=Math.max(0,Math.floor(top/size));ty<=Math.min(Math.floor(world.h/size),Math.floor(bottom/size));ty++){
     for(let tx=Math.max(0,Math.floor(left/size));tx<=Math.min(Math.floor(world.w/size),Math.floor(right/size));tx++){
-      const x=tx*size,y=ty*size,region=regionAt(x+size/2,y+size/2);
+      const x=tx*size,y=ty*size;
       const width=Math.min(size,world.w-x),height=Math.min(size,world.h-y);
-      ctx.fillStyle=colors[region];ctx.fillRect(x,y,width+1,height+1);
-      if(terrainArt.naturalWidth){
-        const tileW=terrainArt.naturalWidth/2,tileH=terrainArt.naturalHeight/2;
-        const biome=[0,2,1,3][region];
-        ctx.globalAlpha=.75;
+      ctx.fillStyle=zone.color;ctx.fillRect(x,y,width+1,height+1);
+      if(painting.naturalWidth||terrainArt.naturalWidth){
         ctx.save();ctx.translate(x+(tx%2?width:0),y+(ty%2?height:0));
         ctx.scale(tx%2?-1:1,ty%2?-1:1);
-        ctx.drawImage(terrainArt,biome%2*tileW+1,Math.floor(biome/2)*tileH+1,tileW-2,tileH-2,0,0,width+1,height+1);
+        if(painting.naturalWidth)ctx.drawImage(painting,0,0,width+1,height+1);
+        else ctx.drawImage(terrainArt,0,0,terrainArt.naturalWidth/2,terrainArt.naturalHeight/2,0,0,width+1,height+1);
         ctx.restore();ctx.globalAlpha=1;
       }
       for(let i=0;i<11;i++){
@@ -437,7 +494,7 @@ function drawShop(shop){
   if(player&&distance(player,shop)<115)label('E 或點商店',x,y+46,'#fff1cf','700 13px system-ui');
 }
 function drawEnemy(enemy){
-  const {x,y}=enemy,img=monsterArt[enemy.type],size=enemy.rank===1?58:77+enemy.rank*6;
+  const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.rank===1?58:77+enemy.rank*6;
   shadow(x,y,size*.38);
   ctx.save();ctx.translate(x,y+(enemy.attack>.9?3:Math.sin(aliveTime*5+enemy.id)*2));ctx.scale(enemy.face,1);
   if(enemy.hit>0)ctx.filter='brightness(1.45)';
@@ -488,6 +545,15 @@ function draw(){
       label(roster[player.hero].name+' Lv.'+player.lv,player.x,player.y+25);
     }
   }
+  for(const gate of gates){
+    if(!onScreen(gate))continue;
+    shadow(gate.x,gate.y,36,'#22174074');
+    const glow=ctx.createRadialGradient(gate.x,gate.y-13,2,gate.x,gate.y-13,34);
+    glow.addColorStop(0,'#f7deff');glow.addColorStop(.35,'#aa72ed');glow.addColorStop(1,'#361d6b00');
+    ctx.fillStyle=glow;ctx.fillRect(gate.x-40,gate.y-53,80,82);
+    ctx.strokeStyle='#e9c8ff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(gate.x,gate.y-11,19,24,0,0,Math.PI*2);ctx.stroke();
+    label('傳送門',gate.x,gate.y+25,'#ffe2fc','800 15px system-ui');
+  }
   for(const item of effects){
     if(!onScreen(item))continue;
     const t=1-item.t/.52, x=item.x+(item.tx-item.x)*t,y=item.y+(item.ty-item.y)*t;
@@ -504,12 +570,10 @@ function draw(){
 }
 function drawMap(){
   const map=$('map'),context=map.getContext('2d'),w=map.width,h=map.height;
-  context.clearRect(0,0,w,h);context.fillStyle='#38664d';context.fillRect(0,0,w,h);
-  context.fillStyle='#819bb0';context.fillRect(0,0,w,h*1800/world.h);
-  context.fillStyle='#bd9658';context.fillRect(w*4200/world.w,h*3050/world.h,w,h);
-  context.fillStyle='#805c81';context.fillRect(0,h*3000/world.h,w*2180/world.w,h);
+  context.clearRect(0,0,w,h);context.fillStyle=zones[area].color;context.fillRect(0,0,w,h);
   const scale=(x,y)=>[x*w/world.w,y*h/world.h];
   for(const shop of shops){const [x,y]=scale(shop.x,shop.y);context.fillStyle='#ffd679';context.fillRect(x-2,y-2,5,5);}
+  for(const gate of gates){const [x,y]=scale(gate.x,gate.y);context.fillStyle='#e4a5ff';context.fillRect(x-2,y-2,5,5);}
   const [x,y]=scale(player?.x??home.x,player?.y??home.y);
   context.strokeStyle='#f8ffea91';context.strokeRect(x-view.w/view.zoom*w/world.w/2,y-view.h/view.zoom*h/world.h/2,view.w/view.zoom*w/world.w,view.h/view.zoom*h/world.h);
   context.fillStyle='#e6fff4';context.beginPath();context.arc(x,y,3.5,0,Math.PI*2);context.fill();
@@ -518,6 +582,12 @@ function onMapTap(event){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
   const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left-view.dx)/view.zoom,y=(event.clientY-rect.top-view.dy)/view.zoom;
   const point={x,y};
+  const gate=gates.find(candidate=>distance({x:candidate.x,y:candidate.y-10},point)<49);
+  if(gate){
+    if(distance(player,gate)<105)openZones();
+    else{destination={x:gate.x,y:gate.y+20};target=null;autoTarget=false;}
+    return;
+  }
   const shop=shops.find(candidate=>distance(candidate,point)<75);
   if(shop&&distance(player,shop)<115){openItems('shop');return;}
   const loot=drops.find(candidate=>distance(candidate,point)<36);
@@ -573,6 +643,7 @@ window.addEventListener('keydown',event=>{
 window.addEventListener('keyup',event=>controls.delete(keyDirs[event.key.length===1?event.key.toLowerCase():event.key]));
 window.addEventListener('blur',()=>{controls.clear();releaseStick();});
 $('attack').onclick=wantAttack;$('interact').onclick=interact;$('bag').onclick=()=>openItems('bag');
+$('zoneMap').onclick=openZones;$('previewZones').onclick=openZones;$('closeZones').onclick=()=>closeDialog($('zoneDialog'));
 $('auto').onclick=()=>{
   if(!player||modalOpen()||window.gameRest?.blocked())return;
   setAuto(!autoAttack);
