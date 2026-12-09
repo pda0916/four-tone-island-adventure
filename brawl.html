@@ -1326,7 +1326,12 @@ function drawMap(){
  shops.forEach((shop,i)=>{const [x,y]=scale(shop.x,shop.y),[dx,dy]=offsets[i];context.strokeStyle='#fff1b0';context.lineWidth=2;context.beginPath();context.moveTo(x,y);context.lineTo(x+dx,y+dy);context.stroke();mark(x+dx,y+dy,icons[i],'#ffe48b',23);});
  const [cx,cy]=scale(home.x-95,home.y);mark(cx-18,cy,'🏰','#fff0bb',22);
  for(const gate of gates){const [x,y]=scale(gate.x,gate.y);mark(x,y,'◆','#e6a4ff',23);}
- const boss=monsters.find(enemy=>enemy.boss&&enemy.hp>0);if(boss){const [x,y]=scale(boss.x,boss.y);mark(x,y,'👑','#ffbd73',27);}
+ const boss=monsters.find(enemy=>enemy.boss&&enemy.hp>0);if(boss){
+  const [x,y]=scale(boss.x,boss.y),pulse=20+Math.sin(performance.now()/240)*3;
+  context.fillStyle='#481f35';context.strokeStyle='#ff6b69';context.lineWidth=4;context.beginPath();context.arc(x,y,pulse,0,Math.PI*2);context.fill();context.stroke();
+  context.strokeStyle='#ffe0a3';context.lineWidth=2;context.beginPath();context.arc(x,y,pulse+5,0,Math.PI*2);context.stroke();
+  mark(x,y,'👑','#ffe298',32);
+ }
  const [x,y]=scale(player?.x??home.x,player?.y??home.y);
  context.strokeStyle='#ffffffcc';context.lineWidth=2;context.strokeRect(x-view.w/view.zoom*w/world.w/2,y-view.h/view.zoom*h/world.h/2,view.w/view.zoom*w/world.w,view.h/view.zoom*h/world.h);
  mark(x,y,'▲','#fff',25);
