@@ -19,22 +19,27 @@ button:hover:not(:disabled),a:hover{border-color:#f1cf80}button:disabled{opacity
 .mapBadge{position:absolute;left:9px;top:8px;border-radius:8px;background:#15252ddd;border:1px solid #d8bd7f70;padding:5px 9px;pointer-events:none}
 #map{position:absolute;right:9px;top:8px;border-radius:8px;border:1px solid #ddc18b9c;background:#172d31df;pointer-events:none;width:116px;height:84px}
 .controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
-.dpad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,39px);gap:3px}.dpad button{min-height:0;padding:0;touch-action:none}.dpad button:first-child{grid-column:2}.dpad button:nth-child(2){grid-column:1;grid-row:2}.dpad button:nth-child(3){grid-column:2;grid-row:2}.dpad button:nth-child(4){grid-column:3;grid-row:2}
+.joystick{position:relative;width:106px;height:106px;flex:0 0 auto;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle,#304f59,#1b2e39 68%,#69867e 72%,#283f4b 76%);border:1px solid #efcf818c;box-shadow:inset 0 0 12px #0e1d25;cursor:grab;color:#ebd396}
+.joystick span{position:absolute;pointer-events:none;line-height:1}
+.joystick .up{top:7px;left:50%;translate:-50% 0}.joystick .down{bottom:7px;left:50%;translate:-50% 0}
+.joystick .left{left:7px;top:50%;translate:0 -50%}.joystick .right{right:7px;top:50%;translate:0 -50%}
+.joystick .knob{left:50%;top:50%;width:42px;height:42px;border-radius:50%;translate:calc(-50% + var(--stick-x,0px)) calc(-50% + var(--stick-y,0px));background:linear-gradient(#ffe4a2,#bd8d42);box-shadow:0 3px 7px #11232b; border:2px solid #ffedbc}
+#auto[aria-pressed=true]{background:#7cdcac;color:#152b26;border-color:#aff5b7}
 .commands button{font-weight:750}#message{min-height:1.4em;color:#eedcb0;margin:7px 0 0}
 dialog{max-width:min(720px,calc(100% - 22px));width:100%;max-height:88svh;overflow:auto;padding:15px;border:1px solid #d6b973;border-radius:17px;color:#fff0cf;background:linear-gradient(145deg,#314952,#172936);box-shadow:0 14px 65px #091620}
 dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{border-bottom:1px solid #a48a5560;padding-bottom:8px}
 #roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:9px 0}.hero{min-width:0;padding:5px 2px;display:grid;justify-items:center;gap:1px;font-size:.8rem}.hero canvas{height:56px;width:64px}.hero small,.row small{color:#bed8c3}
 #items{display:grid;gap:7px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;background:#152a35aa;border-radius:9px}.row small{display:block}.row button{flex-shrink:0}
 @media(max-width:620px){.hud{font-size:.83rem;padding:5px 7px;gap:5px}.xp{width:48px}.commands{max-width:230px;justify-content:flex-end;gap:5px}.commands button{padding:6px 9px}.hero canvas{height:46px;width:49px}#map{width:86px;height:63px}.controls{gap:4px}#field{height:clamp(290px,53svh,510px)}}
-@media(max-width:375px){.commands{max-width:175px}.dpad{grid-template-columns:repeat(3,34px)}}
+@media(max-width:375px){.commands{max-width:190px}.joystick{width:94px;height:94px}}
 </style>
 </head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><button id="choose" aria-label="角色與存檔">角色</button></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
 <div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="116" height="84" aria-label="區域小地圖"></canvas></div>
-<div class="controls"><div class="dpad" aria-label="角色移動"><button data-dir="up" aria-label="往上">▲</button><button data-dir="left" aria-label="往左">◀</button><button data-dir="down" aria-label="往下">▼</button><button data-dir="right" aria-label="往右">▶</button></div>
-<section class="commands"><button class="primary" id="attack">⚔️ 攻擊</button><button id="interact" disabled>互動</button><button id="bag">背包</button></section></div>
+<div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
+<section class="commands"><button class="primary" id="attack">⚔️ 攻擊</button><button id="auto" aria-pressed="false">AUTO：關</button><button id="interact" disabled>互動</button><button id="bag">背包</button></section></div>
 <p id="message" role="status">選擇英雄，開始探索。</p>
 <p style="margin-top:4px;color:#bccfbe;font-size:.83rem">點地圖或用方向鍵移動。點怪物或按「攻擊」接戰。</p>
 </main>
@@ -116,6 +121,8 @@ const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const keyDirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
 const controls=new Set(), effects=[];
 let player=null,monsters=[],drops=[],target=null,destination=null,itemMode='',aliveTime=0,view={w:600,h:480,zoom:1,dx:0,dy:0};
+let autoAttack=false, autoTarget=false;
+const stick={id:null,x:0,y:0};
 let saved=readSave(), lastFrame=0,lastHUD=0,lastSave=0,pausedByRest=false;
 function readSave(){
   try{
@@ -155,6 +162,7 @@ function createMonsters(){
 }
 function openDialog(dialog){
   controls.clear();
+  releaseStick();
   if(!dialog.open)dialog.showModal();
 }
 function closeDialog(dialog){if(dialog.open)dialog.close();}
@@ -165,13 +173,24 @@ function enter(hero,record=null){
   const x=finite(record?.x,home.x),y=finite(record?.y,home.y);
   player={hero,x:clamp(x,55,world.w-55),y:clamp(y,55,world.h-55),face:1,
     lv:clamp(Math.floor(finite(record?.lv,1)),1,999),xp:Math.max(0,finite(record?.xp,0)),
-    coins:Math.max(0,finite(record?.coins,60)),owned,weapon:owned.has(record?.weapon)?record.weapon:'focus',
+    coins:Math.max(0,finite(record?.coins,60)),owned,weapon:owned.has(record?.weapon)&&compatibleGear(hero,record.weapon)?record.weapon:'focus',
     kills:Math.max(0,finite(record?.kills,0)),hp:0,pose:0,attack:0,hit:0,walk:false};
   player.hp=clamp(finite(record?.hp,maxHealth()),1,maxHealth());
   monsters=createMonsters();drops=[];effects.length=0;aliveTime=0;target=null;destination=null;
+  setAuto(false);
   closeDialog($('rosterDialog'));closeDialog($('itemDialog'));
   note(record?'繼續探索星野。':'往草原外找怪物，或走到附近的武器店。');
   save();hud();
+}
+function compatibleGear(hero,key){
+  const item=gear[key];
+  return Boolean(item&&(key==='focus'||roster[hero].range<125||item.reach>=260));
+}
+function setAuto(active){
+  autoAttack=active;
+  if(!active&&autoTarget){target=null;autoTarget=false;}
+  $('auto').setAttribute('aria-pressed',String(active));
+  $('auto').textContent=active?'AUTO：開':'AUTO：關';
 }
 function stats(){
   const hero=roster[player.hero], weapon=gear[player.weapon], bow=weapon.icon==='🏹';
@@ -256,7 +275,7 @@ function wantAttack(){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
   const enemy=target?.hp>0?target:nearestEnemy(player,Math.max(330,stats().reach+100));
   if(!enemy){note('附近沒有怪物，可以往地圖外圍探索。');return;}
-  target=enemy;destination=null;
+  target=enemy;autoTarget=false;destination=null;
 }
 function scoop(loot){
   if(!loot)return;
@@ -273,9 +292,13 @@ function tick(dt){
   aliveTime+=dt;
   player.pose=Math.max(0,player.pose-dt);player.attack=Math.max(0,player.attack-dt);player.hit=Math.max(0,player.hit-dt);player.walk=false;
   const data=stats();
-  let dx=0,dy=0;
+  let dx=stick.x,dy=stick.y;
   for(const direction of controls){dx+=dirs[direction][0];dy+=dirs[direction][1];}
-  if(dx||dy){target=null;destination=null;player.walk=move(player,player.x+dx*1000,player.y+dy*1000,dt*data.speed);}
+  if(!dx&&!dy&&!destination&&!(target?.hp>0)&&autoAttack){
+    target=nearestEnemy(player,Math.max(230,data.reach+40));
+    autoTarget=Boolean(target);
+  }
+  if(dx||dy){target=null;autoTarget=false;destination=null;player.walk=move(player,player.x+dx*1000,player.y+dy*1000,dt*data.speed*Math.min(1,Math.hypot(dx,dy)));}
   else if(target?.hp>0){
     if(distance(player,target)>data.reach*.92)player.walk=move(player,target.x,target.y,dt*data.speed);
     else if(!player.attack){strike(target,data);}
@@ -325,6 +348,7 @@ function tick(dt){
 }
 function returnToCamp(){
   player.x=home.x;player.y=home.y;player.hp=maxHealth();target=null;destination=null;controls.clear();
+  releaseStick();setAuto(false);
   note('你回到晨星營地休息了。裝備和經驗都已保留。');save();hud();
 }
 function openItems(mode){
@@ -338,6 +362,7 @@ function renderItems(){
   const list=$('items');list.replaceChildren();
   for(const [key,item] of Object.entries(gear)){
     const owned=player.owned.has(key);
+    const compatible=compatibleGear(player.hero,key);
     if(!shop&&!owned||shop&&key==='focus')continue;
     const row=document.createElement('div');row.className='row';
     const desc=document.createElement('div'),title=document.createElement('strong'),info=document.createElement('small');
@@ -345,9 +370,10 @@ function renderItems(){
     info.textContent=key==='focus'?'使用角色原有攻擊與技能':'加 '+item.bonus+' 傷害 · '+(item.reach>=260?'遠距離':'近距離');
     desc.append(title,info);
     const action=document.createElement('button');action.type='button';
-    action.textContent=owned?(player.weapon===key?'已裝備':'裝備'):'購買 '+item.price+' 金幣';
-    action.disabled=player.weapon===key||(shop&&!owned&&player.coins<item.price);
+    action.textContent=!compatible?'遠攻英雄無法使用':owned?(player.weapon===key?'已裝備':'裝備'):'購買 '+item.price+' 金幣';
+    action.disabled=!compatible||player.weapon===key||(shop&&!owned&&player.coins<item.price);
     action.onclick=()=>{
+      if(!compatibleGear(player.hero,key))return;
       if(!player.owned.has(key)){
         if(!nearbyShop()||player.coins<item.price)return;
         player.coins-=item.price;player.owned.add(key);
@@ -496,9 +522,12 @@ function onMapTap(event){
   if(shop&&distance(player,shop)<115){openItems('shop');return;}
   const loot=drops.find(candidate=>distance(candidate,point)<36);
   if(loot&&distance(player,loot)<68){scoop(loot);return;}
-  const enemy=nearestEnemy({x,y:y+19},54);
-  if(!shop&&enemy){target=enemy;destination=null;return;}
-  target=null;
+  const enemy=monsters.filter(unit=>{
+    const height=unit.rank===1?58:77+unit.rank*6;
+    return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
+  }).sort((a,b)=>b.y-a.y)[0];
+  if(enemy){target=enemy;autoTarget=false;destination=null;return;}
+  target=null;autoTarget=false;
   destination={x:clamp(x,50,world.w-50),y:clamp(y,50,world.h-50)};
 }
 let pressed=null;
@@ -513,12 +542,26 @@ canvas.addEventListener('pointerup',event=>{
   pressed=null;
 });
 canvas.addEventListener('pointercancel',()=>{pressed=null;});
-document.querySelectorAll('[data-dir]').forEach(button=>{
-  const direction=button.dataset.dir;
-  button.onpointerdown=event=>{event.preventDefault();button.setPointerCapture(event.pointerId);controls.add(direction);};
-  const release=()=>controls.delete(direction);
-  button.onpointerup=button.onpointercancel=button.onlostpointercapture=release;
-});
+const joystick=$('joystick');
+function releaseStick(){
+  stick.id=null;stick.x=0;stick.y=0;
+  joystick.style.removeProperty('--stick-x');joystick.style.removeProperty('--stick-y');
+}
+function steer(event){
+  const bounds=joystick.getBoundingClientRect();
+  const dx=event.clientX-(bounds.left+bounds.width/2),dy=event.clientY-(bounds.top+bounds.height/2);
+  const radius=bounds.width*.29, distance=Math.hypot(dx,dy);
+  const factor=distance>6?1/Math.max(radius,distance):0;
+  stick.x=dx*factor;stick.y=dy*factor;
+  joystick.style.setProperty('--stick-x',stick.x*radius+'px');
+  joystick.style.setProperty('--stick-y',stick.y*radius+'px');
+}
+joystick.onpointerdown=event=>{
+  if(event.button!==0||stick.id!==null||!player||modalOpen()||window.gameRest?.blocked())return;
+  event.preventDefault();stick.id=event.pointerId;joystick.setPointerCapture(event.pointerId);steer(event);
+};
+joystick.onpointermove=event=>{if(stick.id===event.pointerId)steer(event);};
+joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=event=>{if(stick.id===event.pointerId)releaseStick();};
 window.addEventListener('keydown',event=>{
   if(modalOpen()||event.target instanceof Element&&event.target.matches('input,select,textarea,[contenteditable]'))return;
   const key=event.key.length===1?event.key.toLowerCase():event.key,direction=keyDirs[key];
@@ -528,8 +571,13 @@ window.addEventListener('keydown',event=>{
   if(key==='i')openItems('bag');
 });
 window.addEventListener('keyup',event=>controls.delete(keyDirs[event.key.length===1?event.key.toLowerCase():event.key]));
-window.addEventListener('blur',()=>controls.clear());
+window.addEventListener('blur',()=>{controls.clear();releaseStick();});
 $('attack').onclick=wantAttack;$('interact').onclick=interact;$('bag').onclick=()=>openItems('bag');
+$('auto').onclick=()=>{
+  if(!player||modalOpen()||window.gameRest?.blocked())return;
+  setAuto(!autoAttack);
+  note(autoAttack?'AUTO 開啟：會自動攻擊附近的怪物。':'AUTO 關閉：點怪物仍可接戰。');
+};
 $('closeItems').onclick=()=>closeDialog($('itemDialog'));
 $('choose').onclick=()=>{$('resume').hidden=!player&&!saved;openDialog($('rosterDialog'));};
 $('resume').onclick=()=>{if(player)closeDialog($('rosterDialog'));else if(saved)enter(saved.hero,saved);};
@@ -558,7 +606,7 @@ function loop(time){
 window.addEventListener('pagehide',save);
 window.gameRestSession={
   isPlaying:()=>Boolean(player&&!modalOpen()&&!pausedByRest),
-  onLock(){pausedByRest=true;controls.clear();save();},
+  onLock(){pausedByRest=true;controls.clear();releaseStick();save();},
   onContinue(){pausedByRest=false;}
 };
 const rest=document.createElement('script');
