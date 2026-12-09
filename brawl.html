@@ -896,7 +896,7 @@ function scoop(loot){
 }
 function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open||$('mathDialog').open;}
 function tick(dt){
-  if(!player||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
+  if(!player||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
   aliveTime+=dt;
   player.pose=Math.max(0,player.pose-dt);player.attack=Math.max(0,player.attack-dt);player.hit=Math.max(0,player.hit-dt);player.walk=false;
   const data=stats();
@@ -905,7 +905,7 @@ function tick(dt){
   if(dx||dy){target=null;destination=null;player.walk=move(player,player.x+dx*1000,player.y+dy*1000,dt*data.speed*Math.min(1,Math.hypot(dx,dy)));}
   else if(target?.hp>0){
     if(distance(player,target)>data.reach*.92)player.walk=move(player,target.x,target.y,dt*data.speed);
-    else if(!player.attack){if(target.answerApproved)strike(target,data);else askCombat(target);}
+    else if(!player.attack){if(target.answerApproved)strike(target,data);else {askCombat(target);return;}}
   }else if(destination){
     if(distance(player,destination)<7)destination=null;
     else player.walk=move(player,destination.x,destination.y,dt*data.speed);
