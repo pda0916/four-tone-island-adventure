@@ -50,7 +50,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <p id="message" role="status">選擇英雄，開始探索。</p>
 <p style="margin-top:4px;color:#bccfbe;font-size:.83rem">點地圖或用方向鍵移動。點怪物或按「攻擊」接戰。</p>
 </main>
-<dialog id="rosterDialog"><header><h2>選擇冒險英雄</h2><div class="header-actions"><button id="previewZones">預覽地圖</button><button id="resume" hidden>繼續冒險</button></div></header><p>點選一位英雄開始。每位英雄都有不同天生技能，之後可更換武器。</p><div id="roster"></div></dialog>
+<dialog id="rosterDialog"><header><h2>選擇冒險英雄</h2><div class="header-actions"><button id="previewZones">預覽地圖</button><button id="resume" hidden>繼續冒險</button></div></header><p>選擇喜歡的英雄，隨時切換角色。等級、金幣與背包會保留。</p><div id="roster"></div></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="items"></div></dialog>
 <dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
 <dialog id="mathDialog"><header><h2>算對，發動攻擊！</h2><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
@@ -799,8 +799,15 @@ roster.forEach((hero,index)=>{
   const name=document.createElement('strong'),skill=document.createElement('small');
   name.textContent=hero.name;skill.textContent=hero.skill;
   button.append(portrait,name,skill);button.onclick=()=>{
-    if((player||saved)&&!confirm('使用新角色開始會覆蓋舊冒險，確定開始？'))return;
-    enter(index);saved=readSave();
+    if(player){
+      save();
+      const progress=readSave();
+      if(progress)enter(index,{...progress,hero:index});
+      else enter(index,{...player,owned:[...player.owned],armors:[...player.armors],openedChests:[...openedChests],area});
+      note('已換成'+roster[index].name+'，繼續冒險。');
+    }else if(saved)enter(index,{...saved,hero:index});
+    else enter(index);
+    saved=readSave();
   };
   $('roster').append(button);
 });
