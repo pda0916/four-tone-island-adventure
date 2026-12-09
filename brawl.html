@@ -837,7 +837,7 @@ function strike(enemy,data){
   if(splash&&player.weapon==='focus'){
     for(const candidate of monsters){
       if(hits.length>=splash.max)break;
-      if(candidate!==enemy&&candidate.hp>0&&distance(candidate,enemy)<splash.radius)hits.push(candidate);
+      if(candidate!==enemy&&candidate.hp>0&&candidate.answerApproved&&distance(candidate,enemy)<splash.radius)hits.push(candidate);
     }
   }
   hits.forEach((victim,i)=>{
