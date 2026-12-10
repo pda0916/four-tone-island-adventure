@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>英雄大亂鬥｜星野冒險</title>
+<title>時鐘大亂鬥｜星野冒險</title>
 <style>
 :root{color-scheme:dark;background:#101c25;color:#fff0cf;font:16px/1.4 system-ui,"Microsoft JhengHei",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#304b59,#101c25 67%)}main{max-width:1440px;margin:auto;padding:10px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));touch-action:manipulation}
@@ -65,7 +65,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 .auto-equip{width:100%;margin:4px 0 0}.auto-equip-message{color:#b6edb5;padding:8px;font-weight:800}#items:has(.inventory-grid){display:block}.inventory-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:10px 0}.inventory-cell{position:relative;min-width:0;min-height:67px;padding:4px 2px;border:1px solid #7d8d8c;background:linear-gradient(145deg,#28424c,#122832);border-radius:5px;box-shadow:inset 0 0 0 2px #091b2499}.inventory-cell>span{display:block;font-size:27px}.inventory-cell small{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dce3da}.inventory-cell b{position:absolute;right:3px;top:1px;font-size:11px;color:#f7dc8d}.inventory-cell[aria-pressed=true]{border:2px solid #ffe48f;background:#4d5441}.inventory-cell.empty{opacity:.35;min-height:60px}.inventory-inspector .row{display:grid!important}.inventory-inspector .row[hidden]{display:none!important}.inventory-hint{text-align:center;color:#b8d1ce;padding:12px;font-size:.85rem}.all-inventory{float:right;min-height:30px;padding:2px 10px;font-size:.8rem}.doll-slot{background:linear-gradient(#273e49,#142734);border-radius:5px}.doll-slot[aria-pressed=true]{background:#655b39}.inventory-inspector .item-state{display:none}</style>
 </head>
 <body><main>
-<header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
+<header><a href="./index.html">← 遊戲大廳</a><h1>時鐘大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
 <div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="400" height="300" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
@@ -76,7 +76,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <dialog id="rosterDialog"><header><h2>選擇冒險英雄</h2><div class="header-actions"><button id="previewZones">預覽地圖</button><button id="resume" hidden>繼續冒險</button></div></header><p>選擇喜歡的英雄，隨時切換角色。等級、金幣與背包會保留。</p><div id="roster"></div></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
 <dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
-<dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><svg id="questionClock" viewBox="0 0 300 300" role="img" aria-label="請觀察鐘面上的時針與分針"></svg><p class="clock-key"><span>橘色短針：時針</span>　<span>藍色長針：分針</span></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
+<dialog id="stageVictory"><h2 id="stageVictoryTitle"></h2><p id="stageVictoryText" style="margin:18px 0"></p><button class="primary" id="nextStage">前往下一關</button><button id="stayStage">留在此關探索</button></dialog><dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><svg id="questionClock" viewBox="0 0 300 300" role="img" aria-label="請觀察鐘面上的時針與分針"></svg><p class="clock-key"><span>橘色短針：時針</span>　<span>藍色長針：分針</span></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
 <script>
 'use strict';
 // Mobile game gestures: prevent browser zoom while allowing single-finger menu scrolling.
@@ -256,7 +256,8 @@ let heading={x:1,y:0};
 let player=null,monsters=[],drops=[],target=null,destination=null,itemMode='',aliveTime=0,view={w:600,h:480,zoom:1,dx:0,dy:0};
 
 const stick={id:null,x:0,y:0};
-let area=0;
+let area=0,clearedAreas=new Set();
+function unlockedArea(){let n=0;while(n<zones.length-1&&clearedAreas.has(n))n++;return n;}
 const cards=[
  ["媽","ㄇㄚ",1,"媽咪"],
  ["麻","ㄇㄚˊ",2,"芝麻"],
@@ -772,7 +773,7 @@ function readSave(){
 function save(){
   if(!player)return;
   try{localStorage.setItem(storeKey,JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:3,lv:player.lv,xp:player.xp,
-    coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
+    coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,clearedAreas:[...clearedAreas],job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
 }
 function note(text){$('message').textContent=text;}
 function maxHealth(){return 3*(armorBonus('health')+professions[player.hero].life+(player.lv-1)*13);}
@@ -818,7 +819,8 @@ function enter(hero,record=null){
   if(player.armor&&!player.equipment.chest)player.equipment.chest=player.armor;
   openedChests=new Set((record?.openedChests||[]).filter(value=>typeof value==='string'));
   player.hp=clamp(record&&typeof record.hp==='number'?record.hp*(record.healthScale===3?1:3):maxHealth(),1,maxHealth());
-  area=Number.isInteger(record?.area)&&zones[record.area]?record.area:0;
+  clearedAreas=new Set((record?.clearedAreas||[]).filter(n=>Number.isInteger(n)&&n>=0&&n<zones.length));
+  area=Number.isInteger(record?.area)&&zones[record.area]&&record.area<=unlockedArea()?record.area:0;
   recruitedHeroes=new Set([...(record?.recruitedHeroes||[]),...(record?.companions||[])].filter(i=>Number.isInteger(i)&&i>=0&&i<protagonistIndex));
   companions=[...new Set(record?.companions||[])].filter(i=>recruitedHeroes.has(i)).slice(0,10).map(hero=>({hero,x:player.x-35,y:player.y+15,face:1,pose:0,cooldown:0}));
   areaStates.clear();zoneImage(area);
@@ -851,7 +853,7 @@ function hud(){
   $('equipped').textContent=gear[player.weapon].icon+' '+gear[player.weapon].name;
   $('xp').max=levelXP();$('xp').value=player.xp;
   $('xp').setAttribute('aria-label','經驗 '+player.xp+'／'+levelXP());
-  $('region').textContent=zones[area].name;
+  $('region').textContent='第 '+(area+1)+' 關 · '+zones[area].name+(clearedAreas.has(area)?' ✓':'');
   const shop=nearbyShop(),loot=nearbyDrop(),gate=nearbyGate(),chest=nearbyChest();
   $('interact').disabled=!shop&&!loot&&!gate&&!chest;
   $('interact').textContent=gate?'傳送':shop?'商店':chest?'開寶箱':loot?'撿取':'互動';
@@ -914,6 +916,7 @@ function defeat(enemy){
     note('升到 Lv.'+player.lv+'！生命已補滿，攻擊力也提高了。');
   }
   if(target===enemy)target=null;
+  if(enemy.boss){clearedAreas.add(area);save();queueMicrotask(()=>showStageVictory());}
   save();hud();
 }
 function strike(enemy,data){
@@ -969,7 +972,7 @@ function scoop(loot){
   }else{player.owned.add(loot.item);note('撿到「'+gear[loot.item].name+'」！開啟背包即可裝備。');}
   save();hud();
 }
-function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open||$('mathDialog').open;}
+function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open||$('mathDialog').open||$('stageVictory').open;}
 function tick(dt){
   if(!player||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
   aliveTime+=dt;
@@ -1236,15 +1239,15 @@ function openZones(){
     title.textContent=(index+1)+' · '+zone.name;
     detail.textContent='敵人難度 '+zone.rank+'／10 · '+zone.enemies.map(enemy=>enemy[1]).join('、');
     const button=document.createElement('button');
-    button.textContent=index===area?'目前區域':'傳送';
-    button.disabled=!canTravel||index===area;
+    button.textContent=index>unlockedArea()?'🔒 擊敗前關魔王解鎖':index===area?'目前關卡':clearedAreas.has(index)?'已通關 · 前往':'前往挑戰';
+    button.disabled=!canTravel||index===area||index>unlockedArea();
     button.onclick=()=>travel(index);
     contents.append(title,detail,button);card.append(preview,contents);list.append(card);
   });
   openDialog($('zoneDialog'));
 }
-function travel(index){
-  if(!player||!zones[index]||index===area||!nearbyGate()||window.gameRest?.blocked())return;
+function travel(index,fromVictory=false){
+  if(!player||!zones[index]||index===area||index>unlockedArea()||(!nearbyGate()&&!(fromVictory&&index===area+1&&clearedAreas.has(area)))||window.gameRest?.blocked())return;
   areaStates.set(area,{monsters,drops});
   area=index;zoneImage(area);
   const prior=areaStates.get(area);
@@ -1254,6 +1257,15 @@ function travel(index){
   closeDialog($('zoneDialog'));
   note('抵達'+zones[area].name+'。區內怪物難度 '+zones[area].rank+'／10。');save();hud();drawMap();
 }
+function showStageVictory(){
+ const last=area===zones.length-1;
+ $('stageVictoryTitle').textContent=last?'全部十關挑戰成功！':'第 '+(area+1)+' 關挑戰成功！';
+ $('stageVictoryText').textContent=last?'你打敗了最後的魔王，成為時鐘冒險達人！':'已擊敗魔王，第 '+(area+2)+' 關已解鎖。';
+ $('nextStage').hidden=last;
+ openDialog($('stageVictory'));speakText(last?'恭喜，全部關卡挑戰成功！':'挑戰成功，可以前往下一關了！');
+}
+$('nextStage').onclick=()=>{closeDialog($('stageVictory'));travel(area+1,true);};
+$('stayStage').onclick=()=>closeDialog($('stageVictory'));
 function size(){
   const box=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.max(1,Math.round(box.width*dpr));canvas.height=Math.max(1,Math.round(box.height*dpr));
