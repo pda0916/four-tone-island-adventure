@@ -65,7 +65,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 .auto-equip{width:100%;margin:4px 0 0}.auto-equip-message{color:#b6edb5;padding:8px;font-weight:800}#items:has(.inventory-grid){display:block}.inventory-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:10px 0}.inventory-cell{position:relative;min-width:0;min-height:67px;padding:4px 2px;border:1px solid #7d8d8c;background:linear-gradient(145deg,#28424c,#122832);border-radius:5px;box-shadow:inset 0 0 0 2px #091b2499}.inventory-cell>span{display:block;font-size:27px}.inventory-cell small{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dce3da}.inventory-cell b{position:absolute;right:3px;top:1px;font-size:11px;color:#f7dc8d}.inventory-cell[aria-pressed=true]{border:2px solid #ffe48f;background:#4d5441}.inventory-cell.empty{opacity:.35;min-height:60px}.inventory-inspector .row{display:grid!important}.inventory-inspector .row[hidden]{display:none!important}.inventory-hint{text-align:center;color:#b8d1ce;padding:12px;font-size:.85rem}.all-inventory{float:right;min-height:30px;padding:2px 10px;font-size:.8rem}.doll-slot{background:linear-gradient(#273e49,#142734);border-radius:5px}.doll-slot[aria-pressed=true]{background:#655b39}.inventory-inspector .item-state{display:none}</style>
 </head>
 <body><main>
-<header><a href="./index.html">← 遊戲大廳</a><h1>時鐘大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
+<header><a href="./index.html">← 遊戲大廳</a><h1>時鐘大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
 <div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="400" height="300" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
@@ -683,29 +683,53 @@ function pickToneCard(){
  return pool[Math.floor(Math.random()*pool.length)];
 }
 
-let musicContext=null,musicTimer=null,musicOn=true,musicStep=0;
-function stopMusic(){clearTimeout(musicTimer);musicTimer=null;if(musicContext)musicContext.suspend().catch(()=>{});}
-function startMusic(){
- if(!musicOn||document.hidden||pausedByRest)return;
- try{
-  musicContext ||= new (window.AudioContext||window.webkitAudioContext)();
-  musicContext.resume().catch(()=>{});
-  if(musicTimer)return;
-  const play=()=>{
-   if(!musicOn||document.hidden||pausedByRest){stopMusic();return;}
-   const melody=[0,4,7,11,7,4,2,7,9,7,4,2,0,7,4,2];
-   const now=musicContext.currentTime,note=melody[musicStep++%melody.length];
-   const tone=musicContext.createOscillator(),gain=musicContext.createGain();
-   tone.type='sine';tone.frequency.value=220*Math.pow(2,(note+(area%3)*2)/12);
-   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.035,now+.035);gain.gain.exponentialRampToValueAtTime(.001,now+.65);
-   tone.connect(gain);gain.connect(musicContext.destination);tone.start(now);tone.stop(now+.7);tone.onended=()=>{tone.disconnect();gain.disconnect();};
-   musicTimer=setTimeout(play,380);
-  };
-  play();
- }catch{}
+let musicContext=null,musicTimer=null,musicOn=true,musicStep=0,sfxOn=true,audioNodes=0,activeMusicMode='explore';
+const soundLast=new Map();let noiseBuffer=null;
+try{musicOn=localStorage.getItem('clock-brawl:music')!=='off';sfxOn=localStorage.getItem('clock-brawl:sfx')!=='off';}catch{}
+function audioReady(){try{musicContext ||= new (window.AudioContext||window.webkitAudioContext)();if(musicContext.state==='suspended')musicContext.resume().catch(()=>{});return musicContext;}catch{return null;}}
+function audioNote(freq,duration,volume=.04,type='sine',endFreq=freq,delay=0){
+ const c=musicContext;if(!c||c.state!=='running'||audioNodes>32)return;const now=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();audioNodes++;o.type=type;o.frequency.setValueAtTime(Math.max(20,freq),now);o.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),now+duration);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(g);g.connect(c.destination);o.start(now);o.stop(now+duration+.02);o.onended=()=>{o.disconnect();g.disconnect();audioNodes--;};
 }
-$('music').onclick=()=>{musicOn=!musicOn;$('music').setAttribute('aria-pressed',String(musicOn));$('music').textContent=musicOn?'♫ 音樂':'♫ 靜音';if(musicOn)startMusic();else stopMusic();};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(player)startMusic();});
+function soundNoise(duration,frequency,volume){
+ const c=musicContext;if(!c||c.state!=='running'||audioNodes>28)return;
+ if(!noiseBuffer){noiseBuffer=c.createBuffer(1,c.sampleRate,c.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;}
+ const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain(),now=c.currentTime;audioNodes++;source.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.setValueAtTime(frequency,now);filter.frequency.exponentialRampToValueAtTime(120,now+duration);gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);source.connect(filter);filter.connect(gain);gain.connect(c.destination);source.start(now);source.stop(now+duration);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();audioNodes--;};
+}
+function gameSound(kind){
+ if(!sfxOn||document.hidden||pausedByRest)return;const now=performance.now();if(now-(soundLast.get(kind)||-999)<85)return;soundLast.set(kind,now);if(!audioReady())return;
+ if(kind==='fire'){soundNoise(.42,1500,.1);audioNote(100,.2,.07,'sawtooth',45);}
+ else if(kind==='wind'){soundNoise(.5,900,.1);audioNote(320,.4,.025,'sine',640);}
+ else if(kind==='ice'){for(let i=0;i<3;i++)audioNote(1100+i*370,.22,.04,'sine',1500+i*300,i*.045);}
+ else if(kind==='lightning'){soundNoise(.17,6000,.1);audioNote(130,.2,.05,'square',40);}
+ else if(kind==='heal'||kind==='star'){[523,659,784].forEach((n,i)=>audioNote(n,.3,.045,'sine',n,i*.06));}
+ else if(kind==='drain'){audioNote(160,.32,.06,'triangle',480);}
+ else if(kind==='arrow'){soundNoise(.15,3200,.055);audioNote(800,.12,.025,'sine',250);}
+ else if(kind==='hurt'){audioNote(170,.2,.06,'triangle',60);}
+ else if(kind==='victory'){[523,659,784,1046].forEach((n,i)=>audioNote(n,.38,.06,'triangle',n,i*.12));}
+ else if(kind==='defeat'){audioNote(400,.15,.045,'sine',700);audioNote(700,.22,.035,'sine',900,.1);}
+ else{soundNoise(.12,2400,.055);audioNote(210,.1,.035,'triangle',90);}
+}
+function stopMusic(){clearTimeout(musicTimer);musicTimer=null;}
+function startMusic(){
+ if(!musicOn||document.hidden||pausedByRest||!audioReady()||musicTimer)return;
+ const play=()=>{
+  if(!musicOn||document.hidden||pausedByRest){stopMusic();return;}
+  const battle=Boolean(target?.hp>0&&target.answerApproved),step=musicStep++,pattern=battle?[0,0,7,3,0,10,7,3,5,5,12,8,7,3,10,7]:[0,4,7,11,7,4,2,7,9,7,4,2,0,7,4,2];
+  activeMusicMode=battle?'battle':'explore';
+  const duck=Boolean(combatQuestion||window.speechSynthesis?.speaking)?.2:1;
+  const root=battle?146.83:196*Math.pow(2,(area%3)/12),n=pattern[step%16],freq=root*Math.pow(2,n/12);
+  audioNote(freq,battle?.22:.55,.026*duck,battle?'triangle':'sine');
+  if(step%4===0)audioNote(root/2,.6,.032*duck,'triangle');
+  if(battle&&step%2===0)audioNote(95,.1,.026*duck,'sine',40);
+  musicTimer=setTimeout(play,battle?235:390);
+ };play();
+}
+function updateAudioButtons(){$('music').setAttribute('aria-pressed',String(musicOn));$('music').textContent=musicOn?'♫ 音樂':'♫ 靜音';$('soundFx').setAttribute('aria-pressed',String(sfxOn));$('soundFx').textContent=sfxOn?'🔊 音效':'🔇 音效';}
+$('music').onclick=()=>{musicOn=!musicOn;try{localStorage.setItem('clock-brawl:music',musicOn?'on':'off');}catch{}updateAudioButtons();if(musicOn)startMusic();else stopMusic();};
+$('soundFx').onclick=()=>{sfxOn=!sfxOn;audioReady();try{localStorage.setItem('clock-brawl:sfx',sfxOn?'on':'off');}catch{}updateAudioButtons();if(sfxOn)gameSound('star');};
+updateAudioButtons();
+document.addEventListener('pointerdown',()=>{audioReady();startMusic();},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();musicContext?.suspend().catch(()=>{});}else if(player)startMusic();});
 
 function drawQuestionClock(hour,minute){
  const clock=$('questionClock'),ns='http://www.w3.org/2000/svg';clock.replaceChildren();
@@ -899,6 +923,7 @@ function effect(x,y,color,text='',tx=x,ty=y,arc=false){
   effects.push({x,y,tx,ty,color,text,t:.52,arc});
 }
 function defeat(enemy){
+  gameSound(enemy.boss?'victory':'defeat');
   enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:28);player.kills++;
   const multiplier=enemy.boss?5:1;
   const gained=(21+enemy.rank*8)*multiplier, coins=(10+enemy.rank*4)*multiplier;
@@ -920,11 +945,13 @@ function defeat(enemy){
   save();hud();
 }
 function strike(enemy,data){
+  gameSound(player.job==='mage'?'star':data.reach>125?'arrow':'hit');
   for(const companion of companions){
     const ally=roster[companion.hero],kind=companion.hero;
     if(enemy.hp<=0||companion.cooldown>0||distance(companion,enemy)>Math.max(105,ally.range)+25)continue;
     companion.cooldown=Math.max(1.3,ally.cooldown||1.5)/1.3;
     const useSkill=!(companion.skillCooldown>0);
+    if(useSkill)gameSound(['fire','wind','star','ice','lightning','drain','star','hit','heal','arrow'][kind]);
     if(useSkill)companion.skillCooldown=kind===3?5:kind===8?4:kind===5?3:Math.max(1.3,ally.cooldown||1.5);
     companion.pose=.4;companion.face=enemy.x>=companion.x?1:-1;
     let damage=Math.round((ally.power+(player.lv-1)*3)*.55);
@@ -1027,7 +1054,7 @@ function tick(dt){
       if(!enemy.attack){
         enemy.attack=1.05;
         const damage=Math.max(1,Math.round(Math.max(1,Math.round((10+enemy.rank*5)*2*(enemy.boss?1.9:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'))/2*(companions.some(c=>c.hero===6)?.8:1)));
-        player.hp=Math.max(0,player.hp-damage);player.hit=.2;
+        player.hp=Math.max(0,player.hp-damage);player.hit=.2;gameSound('hurt');
         effect(enemy.x,enemy.y-24,'#ff9b80','−'+damage,player.x,player.y-40);
         if(player.hp<=0){returnToCamp();note('生命耗盡，已返回營地休息。裝備與經驗保留。');speakText('生命耗盡，返回營地休息。');break;}
       }
