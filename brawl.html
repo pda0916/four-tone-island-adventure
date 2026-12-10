@@ -226,7 +226,7 @@ const heroJobs={melee:{name:'近戰劍士',icon:'⚔️',life:230,power:25,range
 function applyHeroJob(key){const job=heroJobs[key]||heroJobs.melee;Object.assign(roster[protagonistIndex],{power:job.power,range:job.range,speed:job.speed,cooldown:job.cooldown,icon:job.icon});Object.assign(professions[protagonistIndex],{life:job.life,armor:job.armor,role:job.name});}
 const chests=Array.from({length:28},(_,id)=>({id,x:id===0?3180:550+worldRand(id+230)*5250,y:id===0?2560:480+worldRand(id+490)*3750}));
 let openedChests=new Set();
-let companions=[];
+let companions=[],recruitedHeroes=new Set();
 const storeKey='hero-brawl:rpg:v1';
 const zones=[
   {id:'meadow',name:'晨星草原',rank:1,color:'#7da15a',enemies:[[1,'草原花獸'],[9,'櫻花小狐']]},
@@ -768,7 +768,7 @@ function readSave(){
 function save(){
   if(!player)return;
   try{localStorage.setItem(storeKey,JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,lv:player.lv,xp:player.xp,
-    coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],companions:companions.map(c=>c.hero)}));}catch{}
+    coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
 }
 function note(text){$('message').textContent=text;}
 function maxHealth(){return armorBonus('health')+professions[player.hero].life+(player.lv-1)*13;}
@@ -815,7 +815,8 @@ function enter(hero,record=null){
   openedChests=new Set((record?.openedChests||[]).filter(value=>typeof value==='string'));
   player.hp=clamp(finite(record?.hp,maxHealth()),1,maxHealth());
   area=Number.isInteger(record?.area)&&zones[record.area]?record.area:0;
-  companions=[...new Set((record?.companions||[]).filter(i=>Number.isInteger(i)&&roster[i]))].map(hero=>({hero,x:player.x-35,y:player.y+15,face:1,pose:0}));
+  recruitedHeroes=new Set([...(record?.recruitedHeroes||[]),...(record?.companions||[])].filter(i=>Number.isInteger(i)&&i>=0&&i<protagonistIndex));
+  companions=[...new Set(record?.companions||[])].filter(i=>recruitedHeroes.has(i)).slice(0,2).map(hero=>({hero,x:player.x-35,y:player.y+15,face:1,pose:0,cooldown:0}));
   areaStates.clear();zoneImage(area);
   monsters=createMonsters();drops=[];effects.length=0;aliveTime=0;target=null;destination=null;
 
@@ -913,13 +914,23 @@ function defeat(enemy){
 }
 function strike(enemy,data){
   for(const companion of companions){
-    const ally=roster[companion.hero];
-    if(enemy.hp<=0||distance(companion,enemy)>Math.max(105,ally.range)+25)continue;
+    const ally=roster[companion.hero],kind=companion.hero;
+    if(enemy.hp<=0||companion.cooldown>0||distance(companion,enemy)>Math.max(105,ally.range)+25)continue;
+    companion.cooldown=kind===3?5:kind===8?4:kind===5?3:Math.max(1.3,ally.cooldown||1.5);
     companion.pose=.4;companion.face=enemy.x>=companion.x?1:-1;
-    const damage=Math.round((ally.power+(player.lv-1)*3)*.55);
-    enemy.hp-=damage;effect(companion.x,companion.y-24,ally.color,String(damage),enemy.x,enemy.y-24,ally.range>125);
+    let damage=Math.round((ally.power+(player.lv-1)*3)*.55);
+    if(kind===7)damage=Math.round(damage*1.8);
+    if(kind===9&&enemy.hp/enemy.max<.3)damage*=2;
+    enemy.hp-=damage;enemy.hit=.2;effect(companion.x,companion.y-24,ally.color,String(damage),enemy.x,enemy.y-24,ally.range>125);
+    if(kind===0){enemy.burn=3;enemy.burnTick=0;}
+    if(kind===1){enemy.slow=3;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<150){other.x+=(enemy.x-other.x)*.35;other.y+=(enemy.y-other.y)*.35;other.slow=3;effect(other.x,other.y-25,'#8aefd6','吸附');}}
+    if(kind===2){enemy.mark=4;effect(enemy.x,enemy.y-65,'#ffe68e','星光印記');}
+    if(kind===3){enemy.frozen=1.5;effect(enemy.x,enemy.y-60,'#a5eaff','冰凍');}
+    if(kind===4){let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.hp-=Math.round(damage*.7);effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
+    if(kind===5||kind===8){const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
+    if(enemy.hp<=0)defeat(enemy);
   }
-
+  if(enemy.hp<=0){player.attack=data.cooldown;return;}
   player.attack=data.cooldown;player.pose=.38;
   const healing=professions[player.hero].heal||0;
   if(healing){player.hp=Math.min(maxHealth(),player.hp+healing);effect(player.x,player.y-65,'#a4f4d5','+'+healing+' 生命');}
@@ -932,7 +943,7 @@ function strike(enemy,data){
     }
   }
   hits.forEach((victim,i)=>{
-    const damage=Math.round(data.power*(i?(splash?.ratio||.6):1));
+    const damage=Math.round(data.power*(victim.mark>0?1.2:1)*(i?(splash?.ratio||.6):1));
     victim.hp-=damage;victim.hit=.19;
     if(data.hero.slow&&player.weapon==='focus')victim.slow=data.hero.slow.duration;
     effect(player.x,player.y-31,data.hero.color,String(damage),victim.x,victim.y-23,data.bow||data.reach>125);
@@ -971,7 +982,7 @@ function tick(dt){
     else player.walk=move(player,destination.x,destination.y,dt*data.speed);
   }
   companions.forEach((ally,index)=>{
-    ally.pose=Math.max(0,ally.pose-dt);
+    ally.pose=Math.max(0,ally.pose-dt);ally.cooldown=Math.max(0,(ally.cooldown||0)-dt);
     const gap=48+(index%5)*32,side=(Math.floor(index/5)%2?1:-1)*Math.floor(index/5)*23;
     if(target?.hp>0&&target.answerApproved){
       const reach=Math.max(70,roster[ally.hero].range),angle=Math.atan2(player.y-target.y,player.x-target.x)+(index%5-2)*.22;
@@ -982,10 +993,13 @@ function tick(dt){
   for(const enemy of monsters){
     if(enemy.hp<=0){
       if(aliveTime>enemy.respawn&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>230){
-        enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.returning=false;
+        enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.burn=0;enemy.frozen=0;enemy.mark=0;enemy.returning=false;
       }
       continue;
     }
+    enemy.mark=Math.max(0,(enemy.mark||0)-dt);enemy.frozen=Math.max(0,(enemy.frozen||0)-dt);
+    if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;enemy.hp-=6;effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
+    if(enemy.frozen>0)continue;
     if(enemy.returning){
       if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<7){enemy.returning=false;enemy.hp=enemy.max;}
       else move(enemy,enemy.originX,enemy.originY,dt*125);
@@ -1002,7 +1016,7 @@ function tick(dt){
     if(canChase&&d<=42){
       if(!enemy.attack){
         enemy.attack=1.05;
-        const damage=Math.max(1,Math.round(Math.max(1,Math.round((10+enemy.rank*5)*2*(enemy.boss?1.9:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'))/2));
+        const damage=Math.max(1,Math.round(Math.max(1,Math.round((10+enemy.rank*5)*2*(enemy.boss?1.9:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'))/2*(companions.some(c=>c.hero===6)?.8:1)));
         player.hp=Math.max(0,player.hp-damage);player.hit=.2;
         effect(enemy.x,enemy.y-24,'#ff9b80','−'+damage,player.x,player.y-40);
         if(player.hp<=0){returnToCamp();note('生命耗盡，已返回營地休息。裝備與經驗保留。');speakText('生命耗盡，返回營地休息。');break;}
@@ -1041,6 +1055,7 @@ function openItems(mode){
 }
 function renderItems(){
   const shop=itemMode==='shop';
+  if(itemMode==='escorts'){if($('equipmentListTitle'))$('equipmentListTitle').hidden=true;$('itemTitle').textContent='隨扈隊伍';$('paperdoll').hidden=true;$('shopSummary').hidden=true;$('shopTabs').hidden=true;$('shopNotice').hidden=false;$('shopNotice').textContent='最多兩位出戰，其餘英雄保留，可隨時替換。';$('items').replaceChildren();addHeroRows();return;}
   if($('equipmentListTitle'))$('equipmentListTitle').hidden=true;
   $('itemTitle').textContent=shop?nearbyShop()?.name+' · '+player.coins+' 金幣':'背包 · 裝備武器';
   const list=$('items');list.replaceChildren();
@@ -1090,7 +1105,7 @@ function renderPaperdoll(){
  const root=$('paperdoll');root.replaceChildren();root.hidden=itemMode==='shop';if(root.hidden)return;
  const heading=document.createElement('div');heading.className='doll-heading';heading.textContent='人物裝備 · 防禦 '+armorBonus('defense')+' · 生命 '+maxHealth();root.append(heading);
  const jobs=document.createElement('div');jobs.className='job-selector';
- for(const [key,job] of Object.entries(heroJobs)){const button=document.createElement('button');button.textContent=job.icon+' '+job.name;button.setAttribute('aria-pressed',String(player.job===key));button.onclick=()=>{player.job=key;applyHeroJob(key);if(!compatibleGear(player.hero,player.weapon))player.weapon='focus';player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();};jobs.append(button);}root.append(jobs);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
+ for(const [key,job] of Object.entries(heroJobs)){const button=document.createElement('button');button.textContent=job.icon+' '+job.name;button.setAttribute('aria-pressed',String(player.job===key));button.onclick=()=>{player.job=key;applyHeroJob(key);if(!compatibleGear(player.hero,player.weapon))player.weapon='focus';player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();};jobs.append(button);}root.append(jobs);const escorts=document.createElement('button');escorts.textContent='隨扈隊伍 '+companions.length+' / 2';escorts.className='auto-equip';escorts.onclick=()=>openItems('escorts');root.append(escorts);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
  const jobInfo=document.createElement('details');jobInfo.className='job-info';const job=heroJobs[player.job]||heroJobs.melee;const summary=document.createElement('summary');summary.textContent='推薦裝備與職業能力';const info=document.createElement('p');info.textContent='生命 '+job.life+' · 傷害 '+job.power+' · 射程 '+job.range+' · 攻擊間隔 '+job.cooldown+' 秒 · 減傷 '+Math.round(job.armor*100)+'%。推薦：'+job.recommend;jobInfo.append(summary,info);root.append(jobInfo);
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
@@ -1140,17 +1155,24 @@ function renderInventoryGrid(){
  if(selectedInventoryKey&&rows.some(row=>row.dataset.itemKey===selectedInventoryKey))choose(selectedInventoryKey);
  if(!rows.length)hint.textContent='這個部位還沒有裝備，可以到裝備店購買。';
 }
+const escortAbilities=[
+ ['烈焰灼燒','攻擊使怪物灼燒，每秒 6 傷害，持續 3 秒。'],['旋風吸附','將附近已答對的怪物吸向目標，並緩速 3 秒。'],['星光印記','標記目標 4 秒，主角對其傷害增加 20%。'],['寒冰封鎖','冰凍目標 1.5 秒，期間無法移動與攻擊。'],['雷電連鎖','電擊附近最多 2 隻已答對的怪物。'],['生命汲取','攻擊吸取生命，主角回復 8 點生命。'],['晶盾守護','出戰時使主角受到的傷害減少 20%。'],['疾風連擊','快速追加一擊，單次傷害為平常的 1.8 倍。'],['潮汐治療','戰鬥時回復主角 18 點生命。'],['月影狙擊','遠距重擊；目標低於三成生命時傷害加倍。']
+];
 function addHeroRows(){
  const list=$('items');
+ const count=document.createElement('p');count.textContent='出戰 '+companions.length+' / 2 · 已招募 '+recruitedHeroes.size+' / 10';count.style.gridColumn='1/-1';list.append(count);
  roster.slice(0,protagonistIndex).forEach((hero,index)=>{
-  const owned=companions.some(c=>c.hero===index),price=100+index*25;
-  const row=document.createElement('div');row.className='row';
-  const name=document.createElement('span');name.textContent=hero.name+' · '+professions[index].role;
-  const buy=document.createElement('button');buy.textContent=owned?'已加入':'招募 '+price;
-  buy.disabled=owned||player.coins<price;
+  const owned=recruitedHeroes.has(index),active=companions.some(c=>c.hero===index),price=100+index*25;
+  const row=document.createElement('div');row.className='row';const name=document.createElement('div');name.textContent=hero.name+' · '+escortAbilities[index][0];const detail=document.createElement('small');detail.textContent=escortAbilities[index][1];name.append(detail);
+  const buy=document.createElement('button');buy.textContent=active?'休息':owned?'出戰':'招募 '+price;
+  buy.disabled=!owned&&(!nearbyShop()?.heroes||player.coins<price);
   buy.onclick=()=>{
-   if(!nearbyShop()?.heroes||companions.some(c=>c.hero===index)||player.coins<price)return;
-   player.coins-=price;companions.push({hero:index,x:player.x-35,y:player.y+15,face:1,pose:0});save();hud();renderItems();
+   if(!recruitedHeroes.has(index)){if(!nearbyShop()?.heroes||player.coins<price)return;player.coins-=price;recruitedHeroes.add(index);}
+   const present=companions.findIndex(c=>c.hero===index);
+   if(present>=0)companions.splice(present,1);
+   else if(companions.length<2)companions.push({hero:index,x:player.x-35,y:player.y+15,face:1,pose:0,cooldown:0});
+   else{shopMessage='最多帶兩位隨扈，請先讓其中一位休息。';}
+   save();hud();renderItems();if(shopMessage)$('shopNotice').textContent=shopMessage;
   };
   row.append(name,buy);list.append(row);
  });
@@ -1293,7 +1315,7 @@ function drawShop(shop){
   if(player&&distance(player,shop)<115)label('E 或點商店',x,y+46,'#fff1cf','700 13px system-ui');
 }
 function drawEnemy(enemy){
-  const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.boss?236:enemy.rank===1?58:77+Math.min(enemy.rank,5)*6;
+  const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.boss?283:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
   shadow(x,y,size*.38);
   ctx.save();ctx.translate(x,y+(enemy.attack>.9?3:Math.sin(aliveTime*5+enemy.id)*2));ctx.scale(enemy.face,1);
   if(enemy.hit>0)ctx.filter='brightness(1.45)';
@@ -1418,7 +1440,7 @@ function onMapTap(event){
   const loot=drops.find(candidate=>distance(candidate,point)<36);
   if(loot&&distance(player,loot)<68){scoop(loot);return;}
   const enemy=monsters.filter(unit=>{
-    const height=unit.boss?236:unit.rank===1?58:77+Math.min(unit.rank,5)*6;
+    const height=unit.boss?283:(unit.rank===1?58:77+Math.min(unit.rank,5)*6)*.8;
     return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
   }).sort((a,b)=>b.y-a.y)[0];
   if(enemy){target=enemy;destination=null;if(!enemy.answerApproved)askCombat(enemy);return;}
