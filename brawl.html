@@ -928,15 +928,15 @@ function strike(enemy,data){
     if(useSkill)companion.skillCooldown=kind===3?5:kind===8?4:kind===5?3:Math.max(1.3,ally.cooldown||1.5);
     companion.pose=.4;companion.face=enemy.x>=companion.x?1:-1;
     let damage=Math.round((ally.power+(player.lv-1)*3)*.55);
-    if(kind===7&&useSkill)damage=Math.round(damage*1.8);
-    if(kind===9&&enemy.hp/enemy.max<.3)damage*=2;
+    if(kind===7&&useSkill){damage=Math.round(damage*1.8);enemy.combo=.9;}
+    if(kind===9){enemy.snipe=.9;if(enemy.hp/enemy.max<.3)damage*=2;}
     enemy.hp-=damage;enemy.hit=.2;effect(companion.x,companion.y-24,ally.color,String(damage),enemy.x,enemy.y-24,ally.range>125);
     if((kind===0)&&useSkill){enemy.burn=3;enemy.burnTick=0;}
     if((kind===1)&&useSkill){enemy.slow=3;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<150){other.x+=(enemy.x-other.x)*.35;other.y+=(enemy.y-other.y)*.35;other.slow=3;effect(other.x,other.y-25,'#8aefd6','吸附');}}
     if((kind===2)&&useSkill){enemy.mark=4;effect(enemy.x,enemy.y-65,'#ffe68e','星光印記');}
     if((kind===3)&&useSkill){enemy.frozen=1.5;effect(enemy.x,enemy.y-60,'#a5eaff','冰凍');}
-    if((kind===4)&&useSkill){let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.hp-=Math.round(damage*.7);effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
-    if((kind===5||kind===8)&&useSkill){const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
+    if((kind===4)&&useSkill){enemy.shock=1.2;let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.shock=1.2;other.hp-=Math.round(damage*.7);effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
+    if((kind===5||kind===8)&&useSkill){if(kind===5)enemy.drain=1.2;const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
     if(enemy.hp<=0)defeat(enemy);
   }
   if(enemy.hp<=0){player.attack=data.cooldown;return;}
@@ -1002,10 +1002,11 @@ function tick(dt){
   for(const enemy of monsters){
     if(enemy.hp<=0){
       if(aliveTime>enemy.respawn&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>230){
-        enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.burn=0;enemy.frozen=0;enemy.mark=0;enemy.returning=false;
+        enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.burn=0;enemy.frozen=0;enemy.mark=0;enemy.shock=0;enemy.drain=0;enemy.combo=0;enemy.snipe=0;enemy.returning=false;
       }
       continue;
     }
+    for(const status of ['shock','drain','combo','snipe'])enemy[status]=Math.max(0,(enemy[status]||0)-dt);
     enemy.mark=Math.max(0,(enemy.mark||0)-dt);enemy.frozen=Math.max(0,(enemy.frozen||0)-dt);
     if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;enemy.hp-=6;effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
     if(enemy.frozen>0)continue;
@@ -1332,6 +1333,22 @@ function drawShop(shop){
   label(shop.name,x,y+25,'#ffe799','800 16px system-ui');
   if(player&&distance(player,shop)<115)label('E 或點商店',x,y+46,'#fff1cf','700 13px system-ui');
 }
+function drawEnemySkills(enemy,size){
+ const x=enemy.x,y=enemy.y,r=Math.max(26,size*.44),cy=y-size*.48,t=aliveTime;
+ ctx.save();ctx.lineWidth=3;
+ if(enemy.frozen>0){
+  ctx.fillStyle='#9de7ff55';ctx.strokeStyle='#c6f6ff';ctx.beginPath();ctx.moveTo(x-r,y+4);ctx.lineTo(x-r*.9,y-size*.68);ctx.lineTo(x-r*.35,y-size*1.05);ctx.lineTo(x+r*.65,y-size*.94);ctx.lineTo(x+r,y-size*.3);ctx.lineTo(x+r*.85,y+4);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#e8ffffaa';ctx.beginPath();ctx.moveTo(x-r*.7,y-size*.6);ctx.lineTo(x+r*.5,y-size*.25);ctx.moveTo(x+r*.5,y-size*.85);ctx.lineTo(x-r*.2,y);ctx.stroke();
+ }
+ if(enemy.burn>0){for(let i=0;i<6;i++){const a=t*2+i*Math.PI/3;const px=x+Math.cos(a)*r*.7,py=cy+Math.sin(a)*r*.55;const glow=ctx.createRadialGradient(px,py,0,px,py,r*.55);glow.addColorStop(0,'#ffda65cc');glow.addColorStop(1,'#ff6d2100');ctx.fillStyle=glow;ctx.fillRect(px-r,py-r,r*2,r*2);label('🔥',px,py+7,'#ffb15a',Math.max(21,size*.23)+'px system-ui');}}
+ if(enemy.slow>0){ctx.strokeStyle='#8bffe3cc';for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(x+Math.sin(t*5+i)*7,y-size*.12-i*size*.22,r*(1-i*.17),r*.26,t*2+i,0,Math.PI*1.6);ctx.stroke();}}
+ if(enemy.shock>0){ctx.strokeStyle='#d9b2ff';ctx.shadowColor='#b19bff';ctx.shadowBlur=14;for(let j=0;j<3;j++){ctx.beginPath();for(let i=0;i<8;i++){const px=x-r+i*r*2/7,py=cy+Math.sin(i*2+t*25+j*3)*r*.55+j*9; if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.stroke();}ctx.shadowBlur=0;}
+ if(enemy.mark>0){ctx.strokeStyle='#ffe885';ctx.beginPath();ctx.arc(x,cy,r*.7,t,t+Math.PI*1.7);ctx.stroke();label('✦',x,cy+10,'#fff4a8',Math.max(32,size*.35)+'px system-ui');}
+ if(enemy.drain>0){ctx.strokeStyle='#f09bd0';for(let i=0;i<4;i++){const a=t*5+i*Math.PI/2;label('♥',x+Math.cos(a)*r,cy+Math.sin(a)*r*.7,'#f7a5d4','22px system-ui');}}
+ if(enemy.combo>0){ctx.strokeStyle='#b1ffd7';ctx.lineWidth=5;for(let i=0;i<2;i++){ctx.beginPath();ctx.moveTo(x-r,y-size*.8+i*16);ctx.lineTo(x+r,y-size*.2+i*16);ctx.stroke();}}
+ if(enemy.snipe>0){ctx.strokeStyle='#f6dca3';ctx.beginPath();ctx.arc(x,cy,r*.65,0,Math.PI*2);ctx.moveTo(x-r,cy);ctx.lineTo(x+r,cy);ctx.moveTo(x,cy-r);ctx.lineTo(x,cy+r);ctx.stroke();}
+ ctx.restore();
+}
 function drawEnemy(enemy){
   const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.boss?283:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
   shadow(x,y,size*.38);
@@ -1340,6 +1357,7 @@ function drawEnemy(enemy){
   if(img.naturalWidth)ctx.drawImage(img,-size/2,-size,size,size);
   else label('👾',0,-12,'#f3d8ca','31px system-ui');
   ctx.restore();
+  drawEnemySkills(enemy,size);
   const width=enemy.boss?92:76;
   label((enemy.boss?'👑 魔王 ':'')+'Lv.'+enemy.rank,x,y-size-32,enemy.boss?'#ffe18c':'#fff4d8','800 14px system-ui');
   label(Math.max(0,Math.ceil(enemy.hp))+'／'+enemy.max,x,y-size-16,'#fff4d8','700 12px system-ui');
