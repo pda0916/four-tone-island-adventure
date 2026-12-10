@@ -838,7 +838,7 @@ function compatibleGear(hero,key){
 function stats(){
   const hero=roster[player.hero], weapon=gear[player.weapon], bow=weapon.icon==='🏹';
   return {hero,weapon,bow,reach:weapon.reach??Math.max(88,hero.range),power:hero.power+weapon.bonus+(player.lv-1)*5,
-    cooldown:Math.max(.95,hero.cooldown*(bow?1.12:1)),speed:168+(hero.speed-100)*.7};
+    cooldown:Math.max(.95,hero.cooldown*(bow?1.12:1))/1.3,speed:168+(hero.speed-100)*.7};
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function nearbyShop(){return player&&shops.find(s=>distance(player,s)<115);}
@@ -923,18 +923,20 @@ function strike(enemy,data){
   for(const companion of companions){
     const ally=roster[companion.hero],kind=companion.hero;
     if(enemy.hp<=0||companion.cooldown>0||distance(companion,enemy)>Math.max(105,ally.range)+25)continue;
-    companion.cooldown=kind===3?5:kind===8?4:kind===5?3:Math.max(1.3,ally.cooldown||1.5);
+    companion.cooldown=Math.max(1.3,ally.cooldown||1.5)/1.3;
+    const useSkill=!(companion.skillCooldown>0);
+    if(useSkill)companion.skillCooldown=kind===3?5:kind===8?4:kind===5?3:Math.max(1.3,ally.cooldown||1.5);
     companion.pose=.4;companion.face=enemy.x>=companion.x?1:-1;
     let damage=Math.round((ally.power+(player.lv-1)*3)*.55);
-    if(kind===7)damage=Math.round(damage*1.8);
+    if(kind===7&&useSkill)damage=Math.round(damage*1.8);
     if(kind===9&&enemy.hp/enemy.max<.3)damage*=2;
     enemy.hp-=damage;enemy.hit=.2;effect(companion.x,companion.y-24,ally.color,String(damage),enemy.x,enemy.y-24,ally.range>125);
-    if(kind===0){enemy.burn=3;enemy.burnTick=0;}
-    if(kind===1){enemy.slow=3;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<150){other.x+=(enemy.x-other.x)*.35;other.y+=(enemy.y-other.y)*.35;other.slow=3;effect(other.x,other.y-25,'#8aefd6','吸附');}}
-    if(kind===2){enemy.mark=4;effect(enemy.x,enemy.y-65,'#ffe68e','星光印記');}
-    if(kind===3){enemy.frozen=1.5;effect(enemy.x,enemy.y-60,'#a5eaff','冰凍');}
-    if(kind===4){let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.hp-=Math.round(damage*.7);effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
-    if(kind===5||kind===8){const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
+    if((kind===0)&&useSkill){enemy.burn=3;enemy.burnTick=0;}
+    if((kind===1)&&useSkill){enemy.slow=3;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<150){other.x+=(enemy.x-other.x)*.35;other.y+=(enemy.y-other.y)*.35;other.slow=3;effect(other.x,other.y-25,'#8aefd6','吸附');}}
+    if((kind===2)&&useSkill){enemy.mark=4;effect(enemy.x,enemy.y-65,'#ffe68e','星光印記');}
+    if((kind===3)&&useSkill){enemy.frozen=1.5;effect(enemy.x,enemy.y-60,'#a5eaff','冰凍');}
+    if((kind===4)&&useSkill){let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.hp-=Math.round(damage*.7);effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
+    if((kind===5||kind===8)&&useSkill){const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
     if(enemy.hp<=0)defeat(enemy);
   }
   if(enemy.hp<=0){player.attack=data.cooldown;return;}
@@ -989,7 +991,7 @@ function tick(dt){
     else player.walk=move(player,destination.x,destination.y,dt*data.speed);
   }
   companions.forEach((ally,index)=>{
-    ally.pose=Math.max(0,ally.pose-dt);ally.cooldown=Math.max(0,(ally.cooldown||0)-dt);
+    ally.pose=Math.max(0,ally.pose-dt);ally.cooldown=Math.max(0,(ally.cooldown||0)-dt);ally.skillCooldown=Math.max(0,(ally.skillCooldown||0)-dt);
     const gap=48+(index%5)*32,side=(Math.floor(index/5)%2?1:-1)*Math.floor(index/5)*23;
     if(target?.hp>0&&target.answerApproved){
       const reach=Math.max(70,roster[ally.hero].range),angle=Math.atan2(player.y-target.y,player.x-target.x)+(index%5-2)*.22;
@@ -1113,7 +1115,7 @@ function renderPaperdoll(){
  const heading=document.createElement('div');heading.className='doll-heading';heading.textContent='人物裝備 · 防禦 '+armorBonus('defense')+' · 生命 '+maxHealth();root.append(heading);
  const jobs=document.createElement('div');jobs.className='job-selector';
  for(const [key,job] of Object.entries(heroJobs)){const button=document.createElement('button');button.textContent=job.icon+' '+job.name;button.setAttribute('aria-pressed',String(player.job===key));button.onclick=()=>{player.job=key;applyHeroJob(key);if(!compatibleGear(player.hero,player.weapon))player.weapon='focus';player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();};jobs.append(button);}root.append(jobs);const escorts=document.createElement('button');escorts.textContent='隨扈隊伍 '+companions.length+' / 10';escorts.className='auto-equip';escorts.onclick=()=>openItems('escorts');root.append(escorts);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
- const jobInfo=document.createElement('details');jobInfo.className='job-info';const job=heroJobs[player.job]||heroJobs.melee;const summary=document.createElement('summary');summary.textContent='推薦裝備與職業能力';const info=document.createElement('p');info.textContent='基礎生命 '+(job.life*3)+' · 傷害 '+job.power+' · 射程 '+job.range+' · 攻擊間隔 '+job.cooldown+' 秒 · 減傷 '+Math.round(job.armor*100)+'%。推薦：'+job.recommend;jobInfo.append(summary,info);root.append(jobInfo);
+ const jobInfo=document.createElement('details');jobInfo.className='job-info';const job=heroJobs[player.job]||heroJobs.melee;const summary=document.createElement('summary');summary.textContent='推薦裝備與職業能力';const info=document.createElement('p');info.textContent='基礎生命 '+(job.life*3)+' · 傷害 '+job.power+' · 射程 '+job.range+' · 攻擊間隔 '+job.cooldown+' 秒（攻速加成前） · 減傷 '+Math.round(job.armor*100)+'%。推薦：'+job.recommend;jobInfo.append(summary,info);root.append(jobInfo);
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
   const key=slot==='weapon'?player.weapon:player.equipment[slot],item=slot==='weapon'?gear[key]:armorItems[key];
