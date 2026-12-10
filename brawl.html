@@ -904,7 +904,7 @@ function move(unit,x,y,amount,ignoreTerrain=false){
   const speed=Math.min(amount,d)/d;
   if(unit===player)heading={x:dx/d,y:dy/d};
   const nextX=clamp(unit.x+dx*speed,50,world.w-50),nextY=clamp(unit.y+dy*speed,50,world.h-50);
-  const blocked=(px,py)=>riverBlocked(px,py)||houseData().some(h=>Math.abs(px-h.x)<65&&Math.abs(py-h.y+25)<48)||obstacles.some(item=>Math.hypot(px-item.x,py-item.y)<item.radius+18)||ponds().some(p=>((px-p.x)/(p.rx+15))**2+((py-p.y)/(p.ry+15))**2<1);
+  const blocked=(px,py)=>riverBlocked(px,py)||houseData().some(h=>Math.abs(px-h.x)<65&&Math.abs(py-h.y+25)<48)||obstacles.some(item=>(item.building||Math.abs(item.x-riverX(item.y))>200)&&Math.hypot(px-item.x,py-item.y)<item.radius+18)||ponds().some(p=>((px-p.x)/(p.rx+15))**2+((py-p.y)/(p.ry+15))**2<1);
   if(ignoreTerrain||!blocked(nextX,unit.y))unit.x=nextX;
   if(ignoreTerrain||!blocked(unit.x,nextY))unit.y=nextY;
   if(Math.abs(dx)>2)unit.face=Math.sign(dx);
@@ -1477,7 +1477,7 @@ function draw(){
     if(openedChests.has(area+':'+chest.id)||!onScreen(chest))continue;
     shadow(chest.x,chest.y,20);label('🎁',chest.x,chest.y,'#ffe19a','32px system-ui');
   }
-  const actors=[...houseData().map(h=>({kind:'cottage',...h})),...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstacles.filter(item=>!item.building).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
+  const actors=[...houseData().map(h=>({kind:'cottage',...h})),...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstacles.filter(item=>!item.building&&Math.abs(item.x-riverX(item.y))>200).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
     ...drops.map(drop=>({kind:'drop',...drop})),
     ...monsters.filter(e=>e.hp>0).map(enemy=>({kind:'enemy',y:enemy.y,x:enemy.x,enemy})),
     ...[]].filter(onScreen).sort((a,b)=>a.y-b.y);
