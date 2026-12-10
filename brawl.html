@@ -1634,7 +1634,7 @@ window.gameRestSession={
   onContinue(){pausedByRest=false;startMusic();}
 };
 const rest=document.createElement('script');
-rest.src='./game-rest.js?v=5';rest.onerror=()=>{rest.onerror=null;rest.src='./public/game-rest.js?v=5';};
+rest.src='./game-rest.js?v=6';rest.onerror=()=>{rest.onerror=null;rest.src='./public/game-rest.js?v=6';};
 document.head.append(rest);
 size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
 enter(protagonistIndex,saved);

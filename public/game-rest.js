@@ -53,6 +53,9 @@
   `;
   const style = document.createElement('style');
   style.textContent = `
+    #sharedPlayCountdown{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap;font:700 12px/1.3 system-ui;color:#e7f3df;background:#233f49;border:1px solid #9bc0aa88;border-radius:8px;padding:5px 7px;font-variant-numeric:tabular-nums;pointer-events:none;margin-left:auto;max-width:100%}
+    #sharedPlayCountdown.time-low{color:#ffe4a2;border-color:#e7bd68}
+    #sharedPlayCountdown.floating-timer{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));z-index:30}
     #sharedGameRest { color:#253b50; background:#fff6dc; border:4px solid #edb64f; border-radius:22px; padding:22px; text-align:center; width:min(330px,calc(100% - 36px)); max-width:100%; box-shadow:0 10px 40px #0006; }
     #sharedGameRest::backdrop { background:#152635bd; }
     #sharedGameRest h2 { margin:0 0 12px; }
@@ -67,6 +70,18 @@
   `;
   document.head.append(style);
   document.body.append(dialog);
+  const playTimer=document.createElement('span');
+  playTimer.id='sharedPlayCountdown';playTimer.setAttribute('role','timer');playTimer.setAttribute('aria-label','剩餘遊玩時間');
+  function updatePlayTimer(now){
+    const host=document.querySelector('main > .hud, #app .hud, .hud')||document.querySelector('main > header')||document.querySelector('main')||document.body;
+    if(playTimer.parentElement!==host)host.append(playTimer);
+    playTimer.classList.toggle('floating-timer',host===document.body);
+    const resting=state.until>now;
+    const seconds=Math.max(0,Math.ceil((resting?state.until-now:limit-state.played)/1000));
+    const text=(resting?'休息 ':'⏳ 剩餘 ')+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+    if(playTimer.textContent!==text)playTimer.textContent=text;
+    playTimer.classList.toggle('time-low',!resting&&seconds<=300);
+  }
   const timer = dialog.querySelector('.rest-time');
   const continueButton = dialog.querySelector('[data-rest-continue]');
   const listenButton = dialog.querySelector('[data-rest-listen]');
@@ -139,6 +154,7 @@
   }, true);
 
   function render(now) {
+    updatePlayTimer(now);
     if (state.until > now) {
       if (!locked) {
         locked = true;
