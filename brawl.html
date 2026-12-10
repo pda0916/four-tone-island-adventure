@@ -193,7 +193,11 @@ const shops=[
   {x:4600,y:3300,name:'琥珀商隊'},
   {x:1420,y:1320,name:'霜林商店'},
   {x:3000,y:2490,name:'晨星裝備店',armor:true},
-  {x:3200,y:2470,name:'晨星英雄商店',heroes:true}
+  {x:3200,y:2470,name:'晨星英雄商店',heroes:true},
+  {x:4950,y:1100,name:'東北武器工坊'},
+  {x:5170,y:1280,name:'東北防具補給所',armor:true},
+  {x:1230,y:3660,name:'西南旅行商店'},
+  {x:1460,y:3830,name:'西南英雄驛站',heroes:true}
 ];
 const gates=[{x:2790,y:2250},{x:5120,y:3670}];
 const gear={
@@ -1408,8 +1412,8 @@ function drawMap(){
  const scale=(x,y)=>[x*w/world.w,y*h/world.h];
  const mark=(x,y,text,color,size=20)=>{context.font='bold '+size+'px system-ui';context.textAlign='center';context.textBaseline='middle';context.lineWidth=5;context.strokeStyle='#122331';context.strokeText(text,x,y);context.fillStyle=color;context.fillText(text,x,y);};
  for(const enemy of monsters){if(enemy.hp<=0||enemy.boss)continue;const [x,y]=scale(enemy.x,enemy.y);context.fillStyle='#fa6c68';context.strokeStyle='#502830';context.lineWidth=1;context.beginPath();context.arc(x,y,3,0,Math.PI*2);context.fill();context.stroke();}
- const icons=['⚔','⚔','⚔','🛡','🤝'],offsets=[[-8,-20],[0,0],[0,0],[-10,22],[20,20]];
- shops.forEach((shop,i)=>{const [x,y]=scale(shop.x,shop.y),[dx,dy]=offsets[i];context.strokeStyle='#fff1b0';context.lineWidth=2;context.beginPath();context.moveTo(x,y);context.lineTo(x+dx,y+dy);context.stroke();mark(x+dx,y+dy,icons[i],'#ffe48b',23);});
+ const offsets=[[-8,-20],[0,0],[0,0],[-10,22],[20,20]];
+ shops.forEach((shop,i)=>{const [x,y]=scale(shop.x,shop.y),[dx,dy]=offsets[i]||[0,0];context.strokeStyle='#fff1b0';context.lineWidth=2;context.beginPath();context.moveTo(x,y);context.lineTo(x+dx,y+dy);context.stroke();mark(x+dx,y+dy,shop.heroes?'🤝':shop.armor?'🛡':'⚔','#ffe48b',23);});
  const [cx,cy]=scale(home.x-95,home.y);mark(cx-18,cy,'🏰','#fff0bb',22);
  for(const gate of gates){const [x,y]=scale(gate.x,gate.y);mark(x,y,'◆','#e6a4ff',23);}
  const boss=monsters.find(enemy=>enemy.boss&&enemy.hp>0);if(boss){
