@@ -758,6 +758,23 @@ function drawQuestionClock(hour,minute){
  hand(minute*Math.PI/30,91,'#387db0',7);
  make('circle',{cx:150,cy:150,r:8,fill:'#354f60'});
 }
+function chineseClockNumber(value){
+ const digits=['零','一','二','三','四','五','六','七','八','九'];
+ if(value<10)return digits[value];
+ if(value===10)return '十';
+ if(value<20)return '十'+digits[value%10];
+ return digits[Math.floor(value/10)]+'十'+(value%10?digits[value%10]:'');
+}
+function clockTimeHint(hour,minute){
+ const h=chineseClockNumber(hour),next=chineseClockNumber(hour===12?1:hour+1);
+ const shortHand=minute===0?`短短針指到${h}`:`短短針在${h}和${next}中間`;
+ if(minute===0)return `${shortHand}，長長針指到十二的位置，是${h}點整。`;
+ const low=Math.floor(minute/5),high=(low+1)%12;
+ const lowName=chineseClockNumber(low||12),highName=chineseClockNumber(high||12);
+ const longHand=minute%5===0?`長長針指到${lowName}的位置`:`長長針在${lowName}和${highName}中間`;
+ if(minute===30)return `${shortHand}，${longHand}，是三十分，也就是${h}點半。`;
+ return `${shortHand}，${longHand}，是${chineseClockNumber(minute)}分，所以是${h}點${chineseClockNumber(minute)}分。`;
+}
 function askCombat(enemy){
   if(combatQuestion||enemy.hp<=0)return;
   const minuteStep=area===0?30:area===1?10:area===2?5:1;
@@ -780,7 +797,7 @@ function askCombat(enemy){
     button.onclick=()=>{
       if(!combatQuestion||window.gameRest?.blocked())return;
       const correct=value===combatQuestion.answer;
-      const feedback=correct?combatQuestion.explanation+'答對了！':'答錯了，主角受到攻擊。';
+      const feedback=correct?combatQuestion.explanation+'答對了！':'答錯了，主角受到攻擊。'+clockTimeHint(combatQuestion.hour,combatQuestion.minute);
       $('mathFeedback').textContent=feedback;
       speakText(feedback);
       if(!correct){
