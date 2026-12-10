@@ -1087,7 +1087,7 @@ function tick(dt){
       if(!hotZone(x,y))move(enemy,x,y,dt*31);
     }
   }
-  if(hotZone(player.x,player.y))player.hp=Math.min(maxHealth(),player.hp+dt*19);
+  if(hotZone(player.x,player.y)){const atShop=shops.some(shop=>distance(player,shop)<124);player.hp=Math.min(maxHealth(),player.hp+dt*(atShop?95:19));}
   const loot=drops.find(item=>distance(player,item)<32);
   if(loot)scoop(loot);
   for(const enemy of monsters){
