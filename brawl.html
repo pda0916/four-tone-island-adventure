@@ -1378,6 +1378,16 @@ function drawShop(shop){
   label(shop.name,x,y+25,'#ffe799','800 16px system-ui');
   if(player&&distance(player,shop)<115)label('E 或點商店',x,y+46,'#fff1cf','700 13px system-ui');
 }
+function drawPlayerHealth(context,x,y,hp,maximum){
+  const ratio=clamp(hp/Math.max(1,maximum),0,1),width=82,height=10;
+  context.save();context.shadowColor='#071b26';context.shadowBlur=4;
+  context.fillStyle='#10212d';context.beginPath();context.roundRect(x-width/2-3,y-3,width+6,height+6,5);context.fill();
+  context.shadowBlur=0;context.fillStyle='#39424b';context.fillRect(x-width/2,y,width,height);
+  context.fillStyle=ratio>.5?'#72e69d':ratio>.25?'#ffd66d':'#ff777e';context.fillRect(x-width/2,y,width*ratio,height);
+  context.fillStyle='#ffffff44';context.fillRect(x-width/2,y,width*ratio,3);
+  context.strokeStyle='#d4ebdf';context.lineWidth=1;context.strokeRect(x-width/2-.5,y-.5,width+1,height+1);
+  context.restore();
+}
 function drawEnemySkills(enemy,size){
  const x=enemy.x,y=enemy.y,r=Math.max(26,size*.44),cy=y-size*.48,t=aliveTime;
  ctx.save();ctx.lineWidth=3;
@@ -1473,6 +1483,7 @@ function draw(){
       sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face,ctx,player.walk);
       if(player.weapon!=='focus') label(gear[player.weapon].icon,player.x+player.face*25,player.y-24,'#ffe9a7','20px system-ui');
       label(roster[player.hero].name+' Lv.'+player.lv,player.x,player.y+25);
+      drawPlayerHealth(ctx,player.x,player.y-104,player.hp,maxHealth());
   }
   for(const item of effects){
     if(!onScreen(item))continue;
