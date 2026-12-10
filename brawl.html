@@ -53,7 +53,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 @media(max-width:520px){#items{grid-template-columns:1fr;padding:0 12px 14px}#itemDialog>header{padding:12px}#shopSummary{padding:12px}#shopTabs{padding-inline:12px}#itemTitle{font-size:1.1rem}}
 
 #paperdoll{padding:14px;text-align:center;background:radial-gradient(ellipse,#365363,#192f3c 75%);border-bottom:1px solid #718b8d60}#paperdoll[hidden]{display:none}.doll-heading{font-weight:800;color:#ffdf9b}.doll-body{position:relative;height:320px;max-width:520px;margin:auto}.doll-body svg{position:absolute;height:285px;left:50%;top:16px;transform:translateX(-50%);opacity:.9}.doll-slot{position:absolute;width:31%;font-size:.95rem;background:#142b38e8;border-color:#8da8a1;z-index:1;padding:7px 3px}.doll-slot small{display:block;font-size:.73rem;color:#d0ded4}.doll-slot[aria-pressed=true]{border-color:#ffdc85;background:#4f5a47}.doll-slot.helmet{left:1%;top:8px}.doll-slot.necklace{right:1%;top:8px}.doll-slot.chest{left:1%;top:88px}.doll-slot.gloves{right:1%;top:88px}.doll-slot.weapon{left:1%;top:169px}.doll-slot.pants{right:1%;top:169px}.doll-slot.boots{left:35%;bottom:0}#paperdoll>small{display:block;color:#bcd3ce;font-size:.8rem;margin-top:8px}#items .row[hidden]{display:none}
-.outfit-figure{position:absolute;width:240px;height:310px;left:50%;top:0;transform:translateX(-50%);pointer-events:none}body,dialog{touch-action:manipulation}dialog{overscroll-behavior:contain}button,canvas,.row,.doll-slot,#mathQuestion,#mathAnswers{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{font-size:16px;touch-action:auto}#shopSummary[hidden],#shopNotice[hidden],#equipmentListTitle[hidden]{display:none}#equipmentListTitle{padding:10px 18px;margin:0;font-size:1.05rem;background:#294553;color:#ffe2a0}#paperdoll .doll-heading{font-size:1rem}.doll-slot{border-width:2px}.doll-slot[aria-pressed=true]{background:#795f2d;border-color:#ffe3a0;box-shadow:0 0 0 2px #ffe3a033}.doll-slot small{font-size:.78rem}.equipment-empty{padding:20px;text-align:center;border:1px dashed #73958c;border-radius:12px;color:#cee0d9;grid-column:1/-1}#items .row.equipped .item-state{color:#ffe5a9}#items .row{margin-top:8px}</style>
+.outfit-figure{position:absolute;width:240px;height:310px;left:50%;top:0;transform:translateX(-50%);pointer-events:none}body,dialog{touch-action:manipulation}dialog{overscroll-behavior:contain}button,canvas,.row,.doll-slot,#mathQuestion,#mathAnswers{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{font-size:16px;touch-action:auto}#shopSummary[hidden],#shopNotice[hidden],#equipmentListTitle[hidden]{display:none}#equipmentListTitle{padding:10px 18px;margin:0;font-size:1.05rem;background:#294553;color:#ffe2a0}#paperdoll .doll-heading{font-size:1rem}.doll-slot{border-width:2px}.doll-slot[aria-pressed=true]{background:#795f2d;border-color:#ffe3a0;box-shadow:0 0 0 2px #ffe3a033}.doll-slot small{font-size:.78rem}.equipment-empty{padding:20px;text-align:center;border:1px dashed #73958c;border-radius:12px;color:#cee0d9;grid-column:1/-1}#items .row.equipped .item-state{color:#ffe5a9}#items .row{margin-top:8px}#questionClock{display:block;width:min(260px,58svh);max-width:100%;margin:0 auto 8px}.clock-key{text-align:center;font-size:.9rem;color:#dce9e7;margin:5px 0 12px}#mathQuestion{font-size:25px!important;margin:10px!important}#mathDialog{max-width:540px}#mathAnswers button{min-height:52px}@media(max-height:700px){#questionClock{width:190px}.clock-key{margin-bottom:8px}}</style>
 </head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
@@ -67,7 +67,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <dialog id="rosterDialog"><header><h2>選擇冒險英雄</h2><div class="header-actions"><button id="previewZones">預覽地圖</button><button id="resume" hidden>繼續冒險</button></div></header><p>選擇喜歡的英雄，隨時切換角色。等級、金幣與背包會保留。</p><div id="roster"></div></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
 <dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
-<dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
+<dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><svg id="questionClock" viewBox="0 0 300 300" role="img" aria-label="請觀察鐘面上的時針與分針"></svg><p class="clock-key"><span>橘色短針：時針</span>　<span>藍色長針：分針</span></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
 <script>
 'use strict';
 // Mobile game gestures: prevent browser zoom while allowing single-finger menu scrolling.
@@ -686,27 +686,35 @@ function startMusic(){
 $('music').onclick=()=>{musicOn=!musicOn;$('music').setAttribute('aria-pressed',String(musicOn));$('music').textContent=musicOn?'♫ 音樂':'♫ 靜音';if(musicOn)startMusic();else stopMusic();};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(player)startMusic();});
 
+function drawQuestionClock(hour,minute){
+ const clock=$('questionClock'),ns='http://www.w3.org/2000/svg';clock.replaceChildren();
+ const make=(name,attributes)=>{const node=document.createElementNS(ns,name);for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);clock.append(node);return node;};
+ make('circle',{cx:150,cy:150,r:141,fill:'#fffdf3',stroke:'#eac56e','stroke-width':9});
+ for(let i=0;i<60;i++){const angle=i*Math.PI/30,r=i%5===0?121:129;make('line',{x1:150+Math.sin(angle)*r,y1:150-Math.cos(angle)*r,x2:150+Math.sin(angle)*134,y2:150-Math.cos(angle)*134,stroke:'#526879','stroke-width':i%5===0?3:1});}
+ for(let n=1;n<=12;n++){const angle=n*Math.PI/6;const text=make('text',{x:150+Math.sin(angle)*105,y:150-Math.cos(angle)*105+8,'text-anchor':'middle',fill:'#243c50','font-size':25,'font-weight':800});text.textContent=n;}
+ const hand=(angle,length,color,width)=>make('line',{x1:150,y1:150,x2:150+Math.sin(angle)*length,y2:150-Math.cos(angle)*length,stroke:color,'stroke-width':width,'stroke-linecap':'round'});
+ hand((hour%12+minute/60)*Math.PI/6,66,'#d77a3c',12);
+ hand(minute*Math.PI/30,91,'#387db0',7);
+ make('circle',{cx:150,cy:150,r:8,fill:'#354f60'});
+}
 function askCombat(enemy){
   if(combatQuestion||enemy.hp<=0)return;
-  const triple=Math.random()<.2;
-  const cap=10+Math.floor(Math.random()*21);
-  const add=triple||Math.random()<.5;
-  const a=add?1+Math.floor(Math.random()*(cap-(triple?2:1))):cap;
-  const b=1+Math.floor(Math.random()*(add?cap-a-(triple?1:0):a-1));
-  const c=triple?1+Math.floor(Math.random()*(cap-a-b)):0;
-  const answer=add?a+b+c:a-b;
-  const spoken=a+(add?'加':'減')+b+(triple?'加'+c:'');
-  combatQuestion={enemy,answer,explanation:spoken+'等於'+answer+'。',speech:spoken+'等於多少？'};
-  $('mathQuestion').textContent=a+(add?' ＋ ':' − ')+b+(triple?' ＋ '+c:'')+' ＝ ?';
+  const hour=1+Math.floor(Math.random()*12),minute=Math.random()<.5?0:30;
+  const answer=hour*60+minute;
+  const timeLabel=value=>{const h=Math.floor(value/60),m=value%60;return h+' 點'+(m?'半':'整');};
+  combatQuestion={enemy,answer,hour,minute,explanation:'現在是'+timeLabel(answer)+'。',speech:'看一看時鐘，現在幾點鐘？'};
+  $('mathQuestion').textContent='現在幾點鐘？';
+  drawQuestionClock(hour,minute);
   speakQuestion();
   $('mathFeedback').textContent='';
-  const options=new Set([answer]);
-  while(options.size<4)options.add(1+Math.floor(Math.random()*30));
+  const nearbyHour=hour===12?1:hour+1;
+  const options=new Set([answer,hour*60+(minute===0?30:0),nearbyHour*60+minute]);
+  while(options.size<4)options.add((1+Math.floor(Math.random()*12))*60+(Math.random()<.5?0:30));
   const choices=[...options];
   for(let i=choices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   $('mathAnswers').replaceChildren();
   choices.forEach(value=>{
-    const button=document.createElement('button');button.textContent=value;button.style.fontSize='24px';
+    const button=document.createElement('button');button.textContent=timeLabel(value);button.dataset.value=value;button.style.fontSize='24px';
     button.onclick=()=>{
       if(!combatQuestion||window.gameRest?.blocked())return;
       const correct=value===combatQuestion.answer;
