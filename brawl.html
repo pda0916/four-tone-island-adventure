@@ -782,9 +782,24 @@ function askCombat(enemy){
       const feedback=combatQuestion.explanation+(correct?'答對了！':'答錯了，再試一次。');
       $('mathFeedback').textContent=feedback;
       speakText(feedback);
-      if(!correct)return;
+      if(!correct){
+        const now=performance.now();if(combatQuestion.lastPenaltyAt&&now-combatQuestion.lastPenaltyAt<600)return;combatQuestion.lastPenaltyAt=now;
+        const damage=Math.ceil(maxHealth()*.1);player.hp=Math.max(0,player.hp-damage);player.hit=.3;gameSound('hurt');hud();
+        $('mathFeedback').textContent=feedback+' 扣除 10% 生命。';
+        if(player.hp<=0){leaveCombat();returnToCamp();note('答錯扣除生命，已返回營地休息。');speakText('生命耗盡，返回營地休息。');}
+        return;
+      }
       const victim=combatQuestion.enemy;
-      combatQuestion=null;closeDialog($('mathDialog'));
+      combatQuestion=null;
+      if(victim.boss){
+        target=null;victim.answerApproved=false;const damage=Math.ceil(victim.max*.25);victim.hp=Math.max(0,victim.hp-damage);victim.hit=.5;gameSound('lightning');effect(victim.x,victim.y-65,'#ffe394','−25%');
+        $('mathFeedback').textContent='答對了！魔王減少 25% 生命。';
+        $('mathAnswers').replaceChildren();hud();
+        if(victim.hp<=0){closeDialog($('mathDialog'));defeat(victim);}
+        else{const next=document.createElement('button');next.textContent='繼續挑戰下一題';next.className='primary';next.onclick=()=>{if(victim.hp>0&&!combatQuestion)askCombat(victim);};$('mathAnswers').append(next);}
+        return;
+      }
+      closeDialog($('mathDialog'));
       if(victim.hp>0){victim.answerApproved=true;if(distance(player,victim)<=stats().reach)strike(victim,stats());note('答對了！持續攻擊這隻怪物。');}
     };
     $('mathAnswers').append(button);
@@ -961,7 +976,7 @@ function defeat(enemy){
   save();hud();
 }
 function attackEscorts(enemy){
-  if(!enemy?.answerApproved||enemy.hp<=0)return;
+  if(!enemy?.answerApproved||enemy.hp<=0||enemy.boss)return;
   for(const companion of companions){
     const ally=roster[companion.hero],kind=companion.hero;
     if(enemy.hp<=0||companion.cooldown>0||distance(companion,enemy)>Math.max(105,ally.range)+25)continue;
@@ -984,6 +999,7 @@ function attackEscorts(enemy){
   }
 }
 function strike(enemy,data){
+  if(enemy.boss)return;
   gameSound(player.job==='mage'?'star':data.reach>125?'arrow':'hit');
   attackEscorts(enemy);
   if(enemy.hp<=0){player.attack=data.cooldown;return;}
