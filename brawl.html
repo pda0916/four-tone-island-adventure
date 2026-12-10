@@ -960,8 +960,8 @@ function defeat(enemy){
   if(enemy.boss){clearedAreas.add(area);save();queueMicrotask(()=>showStageVictory());}
   save();hud();
 }
-function strike(enemy,data){
-  gameSound(player.job==='mage'?'star':data.reach>125?'arrow':'hit');
+function attackEscorts(enemy){
+  if(!enemy?.answerApproved||enemy.hp<=0)return;
   for(const companion of companions){
     const ally=roster[companion.hero],kind=companion.hero;
     if(enemy.hp<=0||companion.cooldown>0||distance(companion,enemy)>Math.max(105,ally.range)+25)continue;
@@ -982,6 +982,10 @@ function strike(enemy,data){
     if((kind===5||kind===8)&&useSkill){if(kind===5)enemy.drain=1.2;const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
     if(enemy.hp<=0)defeat(enemy);
   }
+}
+function strike(enemy,data){
+  gameSound(player.job==='mage'?'star':data.reach>125?'arrow':'hit');
+  attackEscorts(enemy);
   if(enemy.hp<=0){player.attack=data.cooldown;return;}
   player.attack=data.cooldown;player.pose=.38;
   const healing=professions[player.hero].heal||0;
@@ -1025,13 +1029,13 @@ function tick(dt){
   const data=stats();
   let dx=stick.x,dy=stick.y;
   for(const direction of controls){dx+=dirs[direction][0];dy+=dirs[direction][1];}
-  if(dx||dy){target=null;destination=null;player.walk=move(player,player.x+dx*1000,player.y+dy*1000,dt*data.speed*Math.min(1,Math.hypot(dx,dy)));}
-  else if(target?.hp>0){
-    if(distance(player,target)>data.reach*.92)player.walk=move(player,target.x,target.y,dt*data.speed);
-    else if(!player.attack){if(target.answerApproved)strike(target,data);else {askCombat(target);return;}}
-  }else if(destination){
+  if(dx||dy){destination=null;player.walk=move(player,player.x+dx*1000,player.y+dy*1000,dt*data.speed*Math.min(1,Math.hypot(dx,dy)));}
+  else if(destination){
     if(distance(player,destination)<7)destination=null;
     else player.walk=move(player,destination.x,destination.y,dt*data.speed);
+  }else if(target?.hp>0&&distance(player,target)>data.reach*.92){player.walk=move(player,target.x,target.y,dt*data.speed);}
+  if(target?.hp>0&&distance(player,target)<=data.reach&&!player.attack){
+    if(target.answerApproved)strike(target,data);else {askCombat(target);return;}
   }
   companions.forEach((ally,index)=>{
     ally.pose=Math.max(0,ally.pose-dt);ally.cooldown=Math.max(0,(ally.cooldown||0)-dt);ally.skillCooldown=Math.max(0,(ally.skillCooldown||0)-dt);
@@ -1042,6 +1046,7 @@ function tick(dt){
       ally.walk=move(ally,target.x+Math.cos(angle)*radius,target.y+Math.sin(angle)*radius,dt*220,true);
     }else ally.walk=move(ally,player.x-heading.x*gap-heading.y*side,player.y-heading.y*gap+heading.x*side,dt*195,true);
   });
+  if(target?.hp>0&&target.answerApproved)attackEscorts(target);
   for(const enemy of monsters){
     if(enemy.hp<=0){
       if(aliveTime>enemy.respawn&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>230){
@@ -1058,14 +1063,14 @@ function tick(dt){
       else move(enemy,enemy.originX,enemy.originY,dt*125);
       continue;
     }
-    const leash=enemy.boss?240:210;
+    const leash=enemy.boss?1200:210;
     if(Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>leash||hotZone(player.x,player.y)){
       if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)>105)enemy.returning=true;
     }
-    if(distance(enemy,player)>780)continue;
+    if(distance(enemy,player)>(enemy.boss?1600:780))continue;
     enemy.attack=Math.max(0,enemy.attack-dt);enemy.hit=Math.max(0,enemy.hit-dt);enemy.slow=Math.max(0,enemy.slow-dt);
     const d=distance(enemy,player);
-    const canChase=!enemy.returning&&!hotZone(player.x,player.y)&&d<195&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)<=leash;
+    const canChase=!enemy.returning&&!hotZone(player.x,player.y)&&d<(enemy.boss?600:195)&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)<=leash;
     if(canChase&&d<=42){
       if(!enemy.attack){
         enemy.attack=1.05;
@@ -1078,7 +1083,7 @@ function tick(dt){
     else{
       enemy.change-=dt;
       if(enemy.change<=0){enemy.angle+=.73+(enemy.id%7)*.21;enemy.change=1.4+(enemy.id%4)*.23;}
-      const x=enemy.originX+Math.cos(enemy.angle)*95,y=enemy.originY+Math.sin(enemy.angle)*68;
+      const x=enemy.originX+Math.cos(enemy.angle)*(enemy.boss?220:95),y=enemy.originY+Math.sin(enemy.angle)*(enemy.boss?160:68);
       if(!hotZone(x,y))move(enemy,x,y,dt*31);
     }
   }
@@ -1541,7 +1546,7 @@ function onMapTap(event){
     return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
   }).sort((a,b)=>b.y-a.y)[0];
   if(enemy){target=enemy;destination=null;if(!enemy.answerApproved)askCombat(enemy);return;}
-  target=null;
+  if(!target?.answerApproved)target=null;
   destination={x:clamp(x,50,world.w-50),y:clamp(y,50,world.h-50)};
 }
 let pressed=null;
