@@ -779,7 +779,7 @@ function askCombat(enemy){
     button.onclick=()=>{
       if(!combatQuestion||window.gameRest?.blocked())return;
       const correct=value===combatQuestion.answer;
-      const feedback=combatQuestion.explanation+(correct?'答對了！':'答錯了，再試一次。');
+      const feedback=correct?combatQuestion.explanation+'答對了！':'答錯了，主角受到攻擊。';
       $('mathFeedback').textContent=feedback;
       speakText(feedback);
       if(!correct){
