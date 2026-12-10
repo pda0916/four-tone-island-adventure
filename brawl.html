@@ -786,7 +786,7 @@ function createMonsters(){
   return points.map(([x,y],id)=>{
     const {rank,enemies}=zones[area], [type,name]=enemies[id%5===4?1:0];
     const boss=id===points.length-1;
-    const max=6*Math.round((boss?420+rank*155:rank===1?64+id%4*8:85+rank*19+id%4*9)*1.4);
+    const max=12*Math.round((boss?420+rank*155:rank===1?64+id%4*8:85+rank*19+id%4*9)*1.4);
     return {id,x,y,originX:x,originY:y,rank,type:boss?enemies[0][0]:type,name:boss?zones[area].name+'魔王':name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
   });
 }
@@ -998,7 +998,7 @@ function tick(dt){
     if(canChase&&d<=42){
       if(!enemy.attack){
         enemy.attack=1.05;
-        const damage=Math.max(1,Math.round((10+enemy.rank*5)*2*(enemy.boss?1.9:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'));
+        const damage=Math.max(1,Math.round(Math.max(1,Math.round((10+enemy.rank*5)*2*(enemy.boss?1.9:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'))/2));
         player.hp=Math.max(0,player.hp-damage);player.hit=.2;
         effect(enemy.x,enemy.y-24,'#ff9b80','−'+damage,player.x,player.y-40);
         if(player.hp<=0){returnToCamp();note('生命耗盡，已返回營地休息。裝備與經驗保留。');speakText('生命耗盡，返回營地休息。');break;}
