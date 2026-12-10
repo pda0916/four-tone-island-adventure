@@ -711,19 +711,34 @@ function gameSound(kind){
  else if(kind==='defeat'){audioNote(400,.15,.045,'sine',700);audioNote(700,.22,.035,'sine',900,.1);}
  else{soundNoise(.12,2400,.055);audioNote(210,.1,.035,'triangle',90);}
 }
+const areaMusic=[
+ {name:'晨光步道',root:196,beat:390,type:'sine',bass:4,melody:[0,4,7,12,11,7,4,-1,2,5,9,12,9,5,2,-1,4,7,11,14,12,7,4,2,0,7,4,2,0,-1,2,4],battle:[0,7,12,7,3,10,15,10,5,12,17,12,7,10,3,0]},
+ {name:'古橡絮語',root:174.61,beat:455,type:'triangle',bass:3,melody:[0,3,7,-1,10,7,3,-1,5,8,12,-1,10,8,5,-1,7,10,14,10,7,3,2,-1,0,3,5,7,3,2,0,-1],battle:[0,3,7,10,7,3,0,2,5,8,12,8,5,3,2,0]},
+ {name:'河岸波光',root:220,beat:335,type:'sine',bass:6,melody:[0,2,7,9,7,2,4,9,11,9,4,2,0,2,7,12,14,12,9,7,4,7,9,11,9,7,4,2,0,-1,7,-1],battle:[0,2,7,12,9,7,2,4,9,14,11,9,7,4,2,0]},
+ {name:'沙海行旅',root:164.81,beat:420,type:'triangle',bass:4,melody:[0,1,4,7,8,7,4,1,0,-1,4,7,11,8,7,-1,5,8,12,13,12,8,5,4,1,4,7,8,7,4,1,0],battle:[0,1,4,7,8,7,4,1,5,8,12,13,12,8,4,1]},
+ {name:'霜晶鈴歌',root:261.63,beat:505,type:'sine',bass:8,melody:[12,-1,7,11,14,-1,11,7,9,-1,4,7,12,-1,9,4,7,11,14,16,14,11,7,-1,4,7,11,7,4,2,0,-1],battle:[12,7,11,14,16,14,11,7,9,4,7,12,11,7,4,0]},
+ {name:'幻菇圓舞',root:207.65,beat:300,type:'triangle',bass:3,melody:[0,7,3,10,7,3,2,9,5,12,9,5,3,10,7,14,10,7,5,12,8,15,12,8,7,3,10,7,2,5,3,0],battle:[0,3,10,7,2,5,12,9,3,7,14,10,5,8,15,12]},
+ {name:'晶洞回聲',root:233.08,beat:470,type:'sine',bass:8,melody:[0,7,12,-1,14,7,12,-1,3,10,15,-1,17,10,15,-1,5,12,17,-1,19,12,17,-1,7,14,19,14,12,7,3,0],battle:[0,12,7,14,3,15,10,17,5,17,12,19,7,19,14,12]},
+ {name:'熔岩戰鼓',root:130.81,beat:310,type:'triangle',bass:2,melody:[0,0,7,-1,3,3,10,-1,5,5,12,10,7,3,2,-1,0,7,12,7,3,10,15,10,5,12,17,12,7,3,2,0],battle:[0,0,12,7,3,3,15,10,5,5,17,12,7,10,3,0]},
+ {name:'月影星詠',root:185,beat:530,type:'sine',bass:6,melody:[0,3,7,10,14,-1,10,7,5,8,12,15,17,-1,12,8,7,10,14,17,19,17,14,10,5,8,12,8,7,3,2,0],battle:[0,7,10,14,3,10,14,17,5,12,15,19,7,14,10,3]},
+ {name:'雲上凱歌',root:246.94,beat:360,type:'triangle',bass:4,melody:[0,4,7,12,16,14,12,7,9,12,16,19,16,12,9,7,5,9,12,17,16,12,9,5,7,11,14,19,14,11,7,12],battle:[0,7,12,16,4,11,16,19,5,12,17,21,7,14,19,12]}
+];
+let activeMusicTrack=0;
 function stopMusic(){clearTimeout(musicTimer);musicTimer=null;}
 function startMusic(){
  if(!musicOn||document.hidden||pausedByRest||!audioReady()||musicTimer)return;
  const play=()=>{
   if(!musicOn||document.hidden||pausedByRest){stopMusic();return;}
-  const battle=Boolean(target?.hp>0&&target.answerApproved),step=musicStep++,pattern=battle?[0,0,7,3,0,10,7,3,5,5,12,8,7,3,10,7]:[0,4,7,11,7,4,2,7,9,7,4,2,0,7,4,2];
-  activeMusicMode=battle?'battle':'explore';
+  const battle=Boolean(target?.hp>0&&target.answerApproved),step=musicStep++,track=areaMusic[area]||areaMusic[0],pattern=battle?track.battle:track.melody;
+  activeMusicMode=battle?'battle':'explore';activeMusicTrack=area;
   const duck=Boolean(combatQuestion||window.speechSynthesis?.speaking)?.2:1;
-  const root=battle?146.83:196*Math.pow(2,(area%3)/12),n=pattern[step%16],freq=root*Math.pow(2,n/12);
-  audioNote(freq,battle?.22:.55,.026*duck,battle?'triangle':'sine');
-  if(step%4===0)audioNote(root/2,.6,.032*duck,'triangle');
-  if(battle&&step%2===0)audioNote(95,.1,.026*duck,'sine',40);
-  musicTimer=setTimeout(play,battle?235:390);
+  const root=track.root*(battle?.75:1),n=pattern[step%pattern.length];
+  if(n>=0)audioNote(root*Math.pow(2,n/12),battle?.2:track.beat/1000*1.25,.026*duck,track.type);
+  if(step%track.bass===0){const chord=[0,5,7,0][Math.floor(step/8)%4];audioNote(root/2*Math.pow(2,chord/12),.65,.028*duck,'triangle');}
+  if(battle&&step%2===0)audioNote(90+area*3,.11,.027*duck,'sine',38);
+  if(area===4&&step%4===0)audioNote(root*4,.55,.012*duck,'sine');
+  if(area===7&&step%2===1)audioNote(55,.12,.02*duck,'triangle',30);
+  musicTimer=setTimeout(play,battle?Math.round(track.beat*.64):track.beat);
  };play();
 }
 function updateAudioButtons(){$('music').setAttribute('aria-pressed',String(musicOn));$('music').textContent=musicOn?'♫ 音樂':'♫ 靜音';$('soundFx').setAttribute('aria-pressed',String(sfxOn));$('soundFx').textContent=sfxOn?'🔊 音效':'🔇 音效';}
@@ -1287,6 +1302,7 @@ function travel(index,fromVictory=false){
   player.x=home.x;player.y=home.y;player.attack=0;player.pose=0;
   target=null;destination=null;effects.length=0;
   closeDialog($('zoneDialog'));
+  stopMusic();musicStep=0;startMusic();
   note('抵達'+zones[area].name+'。區內怪物難度 '+zones[area].rank+'／10。');save();hud();drawMap();
 }
 function showStageVictory(){
