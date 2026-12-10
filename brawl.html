@@ -62,7 +62,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
  dialog{touch-action:pan-y;overscroll-behavior:contain;max-height:calc(var(--game-height,100dvh) - 24px);-webkit-overflow-scrolling:touch}
 }
 @media(pointer:coarse) and (orientation:landscape){main>header h1{font-size:19px}.joystick{width:66px;height:66px}.hud{padding:3px 7px;font-size:.78rem}.controls{position:absolute;bottom:max(7px,env(safe-area-inset-bottom));left:18px;right:18px;pointer-events:none}.controls>*{pointer-events:auto}main>#message{display:none}main>.field{margin-bottom:0}}
-</style>
+.auto-equip{width:100%;margin:4px 0 0}.auto-equip-message{color:#b6edb5;padding:8px;font-weight:800}</style>
 </head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>英雄大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
@@ -150,6 +150,9 @@ const professions=[
 const protagonistIndex=roster.length;
 const protagonistArt=art('brawl/protagonist.png');
 const equippedProtagonistArt=art('brawl/protagonist-equipped.png');
+const classArt={ranged:art('brawl/protagonist-ranger.png'),mage:art('brawl/protagonist-mage.png')};
+const classBounds=new Map();
+function protagonistAppearance(){const image=classArt[player?.job];if(image?.naturalWidth){if(!classBounds.has(image)){const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;const g=c.getContext('2d');g.drawImage(image,0,0);const data=g.getImageData(0,0,c.width,c.height).data;let left=c.width,top=c.height,right=0,bottom=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>128){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}classBounds.set(image,[left,top,right-left+1,bottom-top+1]);}return [image,...classBounds.get(image)];}const dressed=Object.keys(player?.equipment||{}).length>0||player?.weapon!=='focus';return dressed&&equippedProtagonistArt.naturalWidth?[equippedProtagonistArt,281,13,604,1291]:[protagonistArt,292,17,579,1285];}
 roster.push({name:'星野冒險家',skill:'勇氣斬擊',icon:'🗡️',hp:180,range:60,power:20,speed:150,cooldown:1.1,color:'#78d6d1',protagonist:true});
 professions.push({role:'冒險家',category:'近戰',life:180,armor:.12});
 function frame(hero,pose) {
@@ -160,10 +163,9 @@ function frame(hero,pose) {
 }
 function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
   if(hero.protagonist){
-    const dressed=Object.keys(player?.equipment||{}).length>0||player?.weapon!=='focus';
-    const characterImage=dressed&&equippedProtagonistArt.naturalWidth?equippedProtagonistArt:protagonistArt;
+    const [characterImage,sx,sy,sw,sh]=protagonistAppearance();
     if(!characterImage.naturalWidth)return;
-    const sx=characterImage===protagonistArt?292:281,sy=characterImage===protagonistArt?17:13,sw=characterImage===protagonistArt?579:604,sh=characterImage===protagonistArt?1285:1291,w=height*sw/sh;
+    const w=height*sw/sh;
     const stride=walking?Math.sin(aliveTime*11):0;
     target.save();target.translate(x,y-(walking?Math.abs(stride)*2:Math.sin(aliveTime*2)*.6));target.scale(direction,1);
     if(pose)target.rotate(pose===1?-.12:.16);
@@ -228,15 +230,15 @@ let companions=[];
 const storeKey='hero-brawl:rpg:v1';
 const zones=[
   {id:'meadow',name:'晨星草原',rank:1,color:'#7da15a',enemies:[[1,'草原花獸'],[9,'櫻花小狐']]},
-  {id:'oakwood',name:'古橡森林',rank:2,color:'#4e784d',enemies:[[13,'竹林守衛'],[1,'古葉羚獸']]},
+  {id:'oakwood',name:'古橡森林',rank:2,color:'#4e784d',enemies:[[13,'竹林守衛'],[5,'森林菇巨人']]},
   {id:'river',name:'翠瀾河岸',rank:3,color:'#589998',enemies:[[6,'珊瑚靈龜'],[12,'荷花蛙']]},
   {id:'dunes',name:'琥珀沙海',rank:4,color:'#c9925e',enemies:[[10,'砂金甲蟲'],[7,'雷砂獅']]},
   {id:'snow',name:'霜林高地',rank:5,color:'#96b2cb',enemies:[[4,'冰羽靈獸'],[11,'霜晶兔']]},
   {id:'mushroom',name:'幻菇秘境',rank:6,color:'#9871a0',enemies:[[5,'幻菇巨人'],[12,'孢霧蛙']]},
-  {id:'crystal',name:'紫晶洞窟',rank:7,color:'#77649b',enemies:[[2,'晶洞小龍'],[8,'紫晶翼龍']]},
+  {id:'crystal',name:'紫晶洞窟',rank:7,color:'#77649b',enemies:[[2,'晶洞小龍'],[16,'晶石守衛']]},
   {id:'volcano',name:'熔岩荒原',rank:8,color:'#996244',enemies:[[3,'熔岩巨蟹'],[7,'焰角鬃獅']]},
-  {id:'moon',name:'月光遺跡',rank:9,color:'#46647b',enemies:[[11,'月影巡兔'],[15,'夜光守靈']]},
-  {id:'cloud',name:'金曜雲臺',rank:10,color:'#abb5ae',enemies:[[14,'雲羽獅鷲'],[16,'天穹守衛']]}
+  {id:'moon',name:'月光遺跡',rank:9,color:'#46647b',enemies:[[15,'夜光守靈'],[9,'月影靈狐']]},
+  {id:'cloud',name:'金曜雲臺',rank:10,color:'#abb5ae',enemies:[[14,'雲羽獅鷲'],[8,'天穹翼龍']]}
 ];
 const zoneImages=new Map(),areaStates=new Map();
 function zoneImage(index){
@@ -782,10 +784,10 @@ function createMonsters(){
   points.push([3305,2450],[3350,2200],[3040,2690],[2670,2490],[2700,2100]);
   points.push([4920,3420]);
   return points.map(([x,y],id)=>{
-    const {rank,enemies}=zones[area], [type,name]=enemies[id%enemies.length];
+    const {rank,enemies}=zones[area], [type,name]=enemies[id%5===4?1:0];
     const boss=id===points.length-1;
     const max=6*Math.round((boss?420+rank*155:rank===1?64+id%4*8:85+rank*19+id%4*9)*1.4);
-    return {id,x,y,originX:x,originY:y,rank,type,name:boss?zones[area].name+'魔王':name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
+    return {id,x,y,originX:x,originY:y,rank,type:boss?enemies[0][0]:type,name:boss?zones[area].name+'魔王':name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
   });
 }
 function openDialog(dialog){
@@ -1070,11 +1072,21 @@ function renderItems(){
   if(shop&&nearbyShop()?.heroes)addHeroRows();else addArmorRows();
   decorateShop();renderPaperdoll();
 }
+function equipBestOwned(){
+ const weapons=[...player.owned].filter(key=>compatibleGear(player.hero,key)).sort((a,b)=>gear[b].bonus-gear[a].bonus||(gear[b].reach||0)-(gear[a].reach||0));
+ player.weapon=weapons[0]||'focus';
+ for(const slot of Object.keys(equipmentSlots).filter(slot=>slot!=='weapon')){
+  const choices=[...player.armors].filter(key=>armorSlot(key)===slot).sort((a,b)=>(armorItems[b].defense*10+armorItems[b].health)-(armorItems[a].defense*10+armorItems[a].health));
+  if(choices[0])player.equipment[slot]=choices[0];
+ }
+ player.armor=player.equipment.chest||null;player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();
+ const message=document.createElement('p');message.className='auto-equip-message';message.textContent='✓ 已穿上背包內適合目前職業的最佳裝備';$('paperdoll').prepend(message);
+}
 function renderPaperdoll(){
  const root=$('paperdoll');root.replaceChildren();root.hidden=itemMode==='shop';if(root.hidden)return;
  const heading=document.createElement('div');heading.className='doll-heading';heading.textContent='人物裝備 · 防禦 '+armorBonus('defense')+' · 生命 '+maxHealth();root.append(heading);
  const jobs=document.createElement('div');jobs.className='job-selector';
- for(const [key,job] of Object.entries(heroJobs)){const button=document.createElement('button');button.textContent=job.icon+' '+job.name;button.setAttribute('aria-pressed',String(player.job===key));button.onclick=()=>{player.job=key;applyHeroJob(key);if(!compatibleGear(player.hero,player.weapon))player.weapon='focus';player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();};jobs.append(button);}root.append(jobs);
+ for(const [key,job] of Object.entries(heroJobs)){const button=document.createElement('button');button.textContent=job.icon+' '+job.name;button.setAttribute('aria-pressed',String(player.job===key));button.onclick=()=>{player.job=key;applyHeroJob(key);if(!compatibleGear(player.hero,player.weapon))player.weapon='focus';player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();};jobs.append(button);}root.append(jobs);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
  const jobInfo=document.createElement('details');jobInfo.className='job-info';const job=heroJobs[player.job]||heroJobs.melee;const summary=document.createElement('summary');summary.textContent='推薦裝備與職業能力';const info=document.createElement('p');info.textContent='生命 '+job.life+' · 傷害 '+job.power+' · 射程 '+job.range+' · 攻擊間隔 '+job.cooldown+' 秒 · 減傷 '+Math.round(job.armor*100)+'%。推薦：'+job.recommend;jobInfo.append(summary,info);root.append(jobInfo);
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
