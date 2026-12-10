@@ -152,7 +152,7 @@ const protagonistArt=art('brawl/protagonist.png');
 const equippedProtagonistArt=art('brawl/protagonist-equipped.png');
 const classArt={ranged:art('brawl/protagonist-ranger.png'),mage:art('brawl/protagonist-mage.png')};
 const classBounds=new Map();
-function protagonistAppearance(){const image=classArt[player?.job];if(image?.naturalWidth){if(!classBounds.has(image)){const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;const g=c.getContext('2d');g.drawImage(image,0,0);const data=g.getImageData(0,0,c.width,c.height).data;let left=c.width,top=c.height,right=0,bottom=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>128){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}classBounds.set(image,[left,top,right-left+1,bottom-top+1]);}return [image,...classBounds.get(image)];}const dressed=Object.keys(player?.equipment||{}).length>0||player?.weapon!=='focus';return dressed&&equippedProtagonistArt.naturalWidth?[equippedProtagonistArt,281,13,604,1291]:[protagonistArt,292,17,579,1285];}
+function protagonistAppearance(){const image=classArt[player?.job];if(image?.naturalWidth){if(!classBounds.has(image)){const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;const g=c.getContext('2d');g.drawImage(image,0,0);const data=g.getImageData(0,0,c.width,c.height).data;let left=c.width,top=c.height,right=0,bottom=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>128){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}const pad=8;left=Math.max(0,left-pad);top=Math.max(0,top-pad);right=Math.min(c.width-1,right+pad);bottom=Math.min(c.height-1,bottom+pad);classBounds.set(image,[left,top,right-left+1,bottom-top+1]);}return [image,...classBounds.get(image)];}const dressed=Object.keys(player?.equipment||{}).length>0||player?.weapon!=='focus';return dressed&&equippedProtagonistArt.naturalWidth?[equippedProtagonistArt,281,13,604,1291]:[protagonistArt,292,17,579,1285];}
 roster.push({name:'星野冒險家',skill:'勇氣斬擊',icon:'🗡️',hp:180,range:60,power:20,speed:150,cooldown:1.1,color:'#78d6d1',protagonist:true});
 professions.push({role:'冒險家',category:'近戰',life:180,armor:.12});
 function frame(hero,pose) {
@@ -1375,7 +1375,7 @@ function draw(){
   const actors=[...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstacles.filter(item=>!item.building).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
     ...drops.map(drop=>({kind:'drop',...drop})),
     ...monsters.filter(e=>e.hp>0).map(enemy=>({kind:'enemy',y:enemy.y,x:enemy.x,enemy})),
-    ...(player?[{kind:'hero',x:player.x,y:player.y}]:[])].filter(onScreen).sort((a,b)=>a.y-b.y);
+    ...[]].filter(onScreen).sort((a,b)=>a.y-b.y);
   for(const actor of actors){
     if(actor.kind==='ally'){
       const ally=actor.companion;shadow(ally.x,ally.y,16);
@@ -1385,14 +1385,7 @@ function draw(){
     else if(actor.kind==='shop')drawShop(actor);
     else if(actor.kind==='drop')drawDrop(actor);
     else if(actor.kind==='enemy')drawEnemy(actor.enemy);
-    else {
-      const data=roster[player.hero],pose=player.pose>.22?1:player.pose>0?2:0;
-      shadow(player.x,player.y,27,'#234a42a9');
-      ctx.strokeStyle='#c0fff2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y+2,25,8,0,0,Math.PI*2);ctx.stroke();
-      sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face,ctx,player.walk);
-      if(player.weapon!=='focus') label(gear[player.weapon].icon,player.x+player.face*25,player.y-24,'#ffe9a7','20px system-ui');
-      label(roster[player.hero].name+' Lv.'+player.lv,player.x,player.y+25);
-    }
+
   }
   for(const gate of gates){
     if(!onScreen(gate))continue;
@@ -1402,6 +1395,15 @@ function draw(){
     ctx.fillStyle=glow;ctx.fillRect(gate.x-40,gate.y-53,80,82);
     ctx.strokeStyle='#e9c8ff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(gate.x,gate.y-11,19,24,0,0,Math.PI*2);ctx.stroke();
     label('傳送門',gate.x,gate.y+25,'#ffe2fc','800 15px system-ui');
+  }
+  // Keep the protagonist in front of scenery and escorts so the head stays visible.
+  if(player){
+      const data=roster[player.hero],pose=player.pose>.22?1:player.pose>0?2:0;
+      shadow(player.x,player.y,27,'#234a42a9');
+      ctx.strokeStyle='#c0fff2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y+2,25,8,0,0,Math.PI*2);ctx.stroke();
+      sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face,ctx,player.walk);
+      if(player.weapon!=='focus') label(gear[player.weapon].icon,player.x+player.face*25,player.y-24,'#ffe9a7','20px system-ui');
+      label(roster[player.hero].name+' Lv.'+player.lv,player.x,player.y+25);
   }
   for(const item of effects){
     if(!onScreen(item))continue;
