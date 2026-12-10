@@ -759,17 +759,18 @@ function drawQuestionClock(hour,minute){
 }
 function askCombat(enemy){
   if(combatQuestion||enemy.hp<=0)return;
-  const hour=1+Math.floor(Math.random()*12),minute=Math.random()<.5?0:30;
+  const minuteStep=area===0?30:area===1?10:area===2?5:1;
+  const hour=1+Math.floor(Math.random()*12),minute=Math.floor(Math.random()*(60/minuteStep))*minuteStep;
   const answer=hour*60+minute;
-  const timeLabel=value=>{const h=Math.floor(value/60),m=value%60;return h+' 點'+(m?'半':'整');};
-  combatQuestion={enemy,answer,hour,minute,explanation:'現在是'+timeLabel(answer)+'。',speech:'看一看時鐘，現在幾點鐘？'};
+  const timeLabel=value=>{const h=Math.floor(value/60),m=value%60;return h+':'+String(m).padStart(2,'0');};
+  combatQuestion={enemy,answer,hour,minute,explanation:'現在是'+hour+'點'+(minute===0?'整':minute+'分')+'。',speech:'看一看時鐘，現在幾點鐘？'};
   $('mathQuestion').textContent='現在幾點鐘？';
   drawQuestionClock(hour,minute);
   speakQuestion();
   $('mathFeedback').textContent='';
   const nearbyHour=hour===12?1:hour+1;
-  const options=new Set([answer,hour*60+(minute===0?30:0),nearbyHour*60+minute]);
-  while(options.size<4)options.add((1+Math.floor(Math.random()*12))*60+(Math.random()<.5?0:30));
+  const options=new Set([answer,hour*60+(minute+minuteStep)%60,nearbyHour*60+minute]);
+  while(options.size<4)options.add((1+Math.floor(Math.random()*12))*60+(Math.floor(Math.random()*(60/minuteStep))*minuteStep));
   const choices=[...options];
   for(let i=choices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   $('mathAnswers').replaceChildren();
