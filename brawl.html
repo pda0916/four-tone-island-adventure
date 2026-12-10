@@ -813,11 +813,11 @@ function readSave(){
 }
 function save(){
   if(!player)return;
-  try{localStorage.setItem(storeKey,JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:3,lv:player.lv,xp:player.xp,
+  try{localStorage.setItem(storeKey,JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
     coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,clearedAreas:[...clearedAreas],job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
 }
 function note(text){$('message').textContent=text;}
-function maxHealth(){return 3*(armorBonus('health')+professions[player.hero].life+(player.lv-1)*13);}
+function maxHealth(){return 30*(armorBonus('health')+professions[player.hero].life+(player.lv-1)*13);}
 function levelXP(){return 55+(player.lv-1)*34;}
 function worldRand(seed){const n=Math.sin(seed*91.7+8.2)*43758.5453;return n-Math.floor(n);}
 function hotZone(x,y){return Math.hypot(x-home.x,y-home.y)<250 || shops.some(s=>Math.hypot(s.x-x,s.y-y)<124) || gates.some(g=>Math.hypot(g.x-x,g.y-y)<100);}
@@ -859,7 +859,7 @@ function enter(hero,record=null){
   player.armor=player.armors.has(record?.armor)?record.armor:null;
   if(player.armor&&!player.equipment.chest)player.equipment.chest=player.armor;
   openedChests=new Set((record?.openedChests||[]).filter(value=>typeof value==='string'));
-  player.hp=clamp(record&&typeof record.hp==='number'?record.hp*(record.healthScale===3?1:3):maxHealth(),1,maxHealth());
+  player.hp=clamp(record&&typeof record.hp==='number'?record.hp*(30/([3,30].includes(record.healthScale)?record.healthScale:1)):maxHealth(),1,maxHealth());
   clearedAreas=new Set((record?.clearedAreas||[]).filter(n=>Number.isInteger(n)&&n>=0&&n<zones.length));
   area=Number.isInteger(record?.area)&&zones[record.area]&&record.area<=unlockedArea()?record.area:0;
   recruitedHeroes=new Set([...(record?.recruitedHeroes||[]),...(record?.companions||[])].filter(i=>Number.isInteger(i)&&i>=0&&i<protagonistIndex));
@@ -1160,7 +1160,7 @@ function renderPaperdoll(){
  const heading=document.createElement('div');heading.className='doll-heading';heading.textContent='人物裝備 · 防禦 '+armorBonus('defense')+' · 生命 '+maxHealth();root.append(heading);
  const jobs=document.createElement('div');jobs.className='job-selector';
  for(const [key,job] of Object.entries(heroJobs)){const button=document.createElement('button');button.textContent=job.icon+' '+job.name;button.setAttribute('aria-pressed',String(player.job===key));button.onclick=()=>{player.job=key;applyHeroJob(key);if(!compatibleGear(player.hero,player.weapon))player.weapon='focus';player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();};jobs.append(button);}root.append(jobs);const escorts=document.createElement('button');escorts.textContent='隨扈隊伍 '+companions.length+' / 10';escorts.className='auto-equip';escorts.onclick=()=>openItems('escorts');root.append(escorts);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
- const jobInfo=document.createElement('details');jobInfo.className='job-info';const job=heroJobs[player.job]||heroJobs.melee;const summary=document.createElement('summary');summary.textContent='推薦裝備與職業能力';const info=document.createElement('p');info.textContent='基礎生命 '+(job.life*3)+' · 傷害 '+job.power+' · 射程 '+job.range+' · 攻擊間隔 '+job.cooldown+' 秒（攻速加成前） · 減傷 '+Math.round(job.armor*100)+'%。推薦：'+job.recommend;jobInfo.append(summary,info);root.append(jobInfo);
+ const jobInfo=document.createElement('details');jobInfo.className='job-info';const job=heroJobs[player.job]||heroJobs.melee;const summary=document.createElement('summary');summary.textContent='推薦裝備與職業能力';const info=document.createElement('p');info.textContent='基礎生命 '+(job.life*30)+' · 傷害 '+job.power+' · 射程 '+job.range+' · 攻擊間隔 '+job.cooldown+' 秒（攻速加成前） · 減傷 '+Math.round(job.armor*100)+'%。推薦：'+job.recommend;jobInfo.append(summary,info);root.append(jobInfo);
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
   const key=slot==='weapon'?player.weapon:player.equipment[slot],item=slot==='weapon'?gear[key]:armorItems[key];
