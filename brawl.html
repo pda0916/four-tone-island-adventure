@@ -824,7 +824,7 @@ function createMonsters(){
   const points=[];
   for(let y=320;y<world.h-200;y+=420)for(let x=335;x<world.w-150;x+=410){
     const i=points.length+1, px=x+(worldRand(i+12)-.5)*210,py=y+(worldRand(i+31)-.5)*200;
-    if(!hotZone(px,py))points.push([px,py]);
+    if(!hotZone(px,py)&&!riverBlocked(px,py)&&!houseData().some(h=>Math.hypot(h.x-px,h.y-py)<90))points.push([px,py]);
   }
   points.push([3305,2450],[3350,2200],[3040,2690],[2670,2490],[2700,2100]);
   points.push([4920,3420]);
@@ -904,7 +904,7 @@ function move(unit,x,y,amount,ignoreTerrain=false){
   const speed=Math.min(amount,d)/d;
   if(unit===player)heading={x:dx/d,y:dy/d};
   const nextX=clamp(unit.x+dx*speed,50,world.w-50),nextY=clamp(unit.y+dy*speed,50,world.h-50);
-  const blocked=(px,py)=>obstacles.some(item=>Math.hypot(px-item.x,py-item.y)<item.radius+18)||ponds().some(p=>((px-p.x)/(p.rx+15))**2+((py-p.y)/(p.ry+15))**2<1);
+  const blocked=(px,py)=>riverBlocked(px,py)||houseData().some(h=>Math.abs(px-h.x)<65&&Math.abs(py-h.y+25)<48)||obstacles.some(item=>Math.hypot(px-item.x,py-item.y)<item.radius+18)||ponds().some(p=>((px-p.x)/(p.rx+15))**2+((py-p.y)/(p.ry+15))**2<1);
   if(ignoreTerrain||!blocked(nextX,unit.y))unit.x=nextX;
   if(ignoreTerrain||!blocked(unit.x,nextY))unit.y=nextY;
   if(Math.abs(dx)>2)unit.face=Math.sign(dx);
@@ -913,7 +913,7 @@ function move(unit,x,y,amount,ignoreTerrain=false){
 const obstacles=[
   {x:home.x-95,y:home.y+10,radius:57,building:true},
   ...shops.map(shop=>({x:shop.x,y:shop.y-28,radius:55,building:true})),
-  ...Array.from({length:220},(_,index)=>({
+  ...Array.from({length:460},(_,index)=>({
     x:240+worldRand(index+430)*5900,y:250+worldRand(index+1200)*4250,
     radius:22+worldRand(index+800)*17,building:false
   })).filter(item=>!hotZone(item.x,item.y)&&Math.hypot(item.x-4920,item.y-3420)>160)
@@ -1338,6 +1338,22 @@ const landscapes=[
 ];
 const pondCache=new Map();
 function ponds(){if(pondCache.has(area))return pondCache.get(area);const result=Array.from({length:9},(_,i)=>({x:550+worldRand(i+area*90+750)*5200,y:500+worldRand(i+area*43+95)*3700,rx:110+worldRand(i+33)*110,ry:65+worldRand(i+64)*65})).filter(p=>!hotZone(p.x,p.y)&&Math.hypot(p.x-4920,p.y-3420)>350);pondCache.set(area,result);return result;}
+function riverX(y){return 4100+Math.sin(y/480+area*.7)*240;}
+function onBridge(y){return Math.abs((y+300)%650-325)<65;}
+function riverBlocked(x,y){return !hotZone(x,y)&&!onBridge(y)&&Math.abs(x-riverX(y))<76;}
+const houseCache=new Map();
+function houseData(){if(!houseCache.has(area)){const homes=Array.from({length:64},(_,i)=>({x:620+worldRand(i+area*41+1900)*5100,y:550+worldRand(i+area*71+2100)*3600,style:i%3})).filter(h=>!hotZone(h.x,h.y)&&Math.hypot(h.x-4920,h.y-3420)>300&&!riverBlocked(h.x,h.y)&&!ponds().some(p=>Math.hypot((h.x-p.x)/p.rx,(h.y-p.y)/p.ry)<1.7)&&!obstacles.some(o=>Math.hypot(o.x-h.x,o.y-h.y)<110));houseCache.set(area,homes.filter((h,index)=>!homes.slice(0,index).some(other=>Math.hypot(h.x-other.x,h.y-other.y)<180)));}return houseCache.get(area);}
+function drawCottage(h){
+ const {x,y,style}=h;shadow(x,y,65);ctx.save();ctx.translate(x,y);
+ ctx.fillStyle=area===4?'#e6e8e8':['#dcc5a0','#d4d9b6','#c7c5d7'][style];ctx.fillRect(-48,-71,96,71);ctx.strokeStyle='#756f68';ctx.lineWidth=3;ctx.strokeRect(-48,-71,96,71);
+ ctx.fillStyle=['#79524d','#548383','#70678f'][area%3];ctx.beginPath();ctx.moveTo(-64,-65);ctx.lineTo(0,-119);ctx.lineTo(64,-65);ctx.closePath();ctx.fill();ctx.strokeStyle='#f2d8a0';ctx.stroke();
+ ctx.strokeStyle='#ffffff30';ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-48+i*12,-76-i*9);ctx.lineTo(48-i*12,-76-i*9);ctx.stroke();}
+ ctx.fillStyle='#715044';ctx.fillRect(-12,-37,25,37);ctx.fillStyle='#f6d77f';ctx.beginPath();ctx.arc(6,-17,2,0,Math.PI*2);ctx.fill();
+ for(const side of [-1,1]){ctx.fillStyle='#fbe7a4';ctx.fillRect(side*29-9,-48,18,21);ctx.strokeStyle='#6d7977';ctx.strokeRect(side*29-9,-48,18,21);ctx.beginPath();ctx.moveTo(side*29,-48);ctx.lineTo(side*29,-27);ctx.stroke();}
+ ctx.fillStyle='#9f9c8c';ctx.fillRect(27,-107,12,24);ctx.fillStyle='#f2e9ce';ctx.fillRect(24,-111,18,6);
+ if(area===4){ctx.strokeStyle='#f7fcff';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-60,-67);ctx.lineTo(0,-117);ctx.lineTo(60,-67);ctx.stroke();}
+ ctx.restore();
+}
 function drawTerrain(context){
  const palette=landscapes[area];context.fillStyle=palette[0];context.fillRect(0,0,world.w,world.h);
  for(let i=0;i<650;i++){
@@ -1354,6 +1370,12 @@ function drawTerrain(context){
   context.fillStyle=palette[3];context.beginPath();context.ellipse(p.x,p.y,p.rx,p.ry,0,0,Math.PI*2);context.fill();
   context.strokeStyle='#ffffff50';context.lineWidth=3;context.beginPath();context.ellipse(p.x-15,p.y-12,p.rx*.63,p.ry*.57,0,Math.PI,Math.PI*1.8);context.stroke();
  }
+ context.lineCap='round';
+ const river=()=>{context.beginPath();for(let y=0;y<=world.h;y+=35){const x=riverX(y);if(y===0)context.moveTo(x,y);else context.lineTo(x,y);}};
+ river();context.lineWidth=164;context.strokeStyle=palette[2];context.stroke();river();context.lineWidth=128;context.strokeStyle=palette[3];context.stroke();river();context.lineWidth=3;context.strokeStyle='#ffffff55';context.stroke();
+ for(let y=25;y<world.h;y+=650){const x=riverX(y);context.fillStyle='#aa8058';context.fillRect(x-102,y-52,204,104);context.strokeStyle='#624e3d';context.lineWidth=3;for(let plank=0;plank<12;plank++)context.strokeRect(x-98+plank*17,y-48,17,96);context.fillStyle='#e3ca95';context.fillRect(x-107,y-59,214,9);context.fillRect(x-107,y+50,214,9);}
+ for(let i=0;i<1800;i++){const x=worldRand(i+area*83+5900)*world.w,y=worldRand(i+6200)*world.h;if(hotZone(x,y)||riverBlocked(x,y))continue;context.fillStyle=area===4?'#ffffff99':area===7?'#edb17188':['#f7eab4','#e9b9c6','#c7e1a1'][i%3];context.beginPath();context.arc(x,y,2+worldRand(i)*3,0,Math.PI*2);context.fill();}
+
 }
 let terrainCache=null,terrainArea=-1;
 function ground(left,top,right,bottom){
@@ -1455,7 +1477,7 @@ function draw(){
     if(openedChests.has(area+':'+chest.id)||!onScreen(chest))continue;
     shadow(chest.x,chest.y,20);label('🎁',chest.x,chest.y,'#ffe19a','32px system-ui');
   }
-  const actors=[...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstacles.filter(item=>!item.building).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
+  const actors=[...houseData().map(h=>({kind:'cottage',...h})),...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstacles.filter(item=>!item.building).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
     ...drops.map(drop=>({kind:'drop',...drop})),
     ...monsters.filter(e=>e.hp>0).map(enemy=>({kind:'enemy',y:enemy.y,x:enemy.x,enemy})),
     ...[]].filter(onScreen).sort((a,b)=>a.y-b.y);
@@ -1464,6 +1486,7 @@ function draw(){
       const ally=actor.companion;shadow(ally.x,ally.y,16);
       sprite(roster[ally.hero],ally.pose>.22?1:ally.pose>0?2:0,ally.x,ally.y+(ally.walk?Math.abs(Math.sin(aliveTime*17))*-3:0),49,ally.face,ctx,ally.walk);
     }
+    else if(actor.kind==='cottage')drawCottage(actor);
     else if(actor.kind==='rock')drawRock(actor);
     else if(actor.kind==='shop')drawShop(actor);
     else if(actor.kind==='drop')drawDrop(actor);
