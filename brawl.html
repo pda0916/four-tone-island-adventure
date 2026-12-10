@@ -112,6 +112,8 @@ function art(file) {
 const atlas = art('brawl/heroes.webp');
 const lightning = art('brawl/lightning.webp');
 const castleArt = art('horde-castle-1.webp');
+const bossKingArt=art('brawl/boss-dragon-king.png');
+let bossKingBounds=null;
 const terrainArt = art('tone-terrain.webp');
 const fortsArt = art('brawl/fortifications.webp');
 
@@ -1377,11 +1379,15 @@ function drawEnemySkills(enemy,size){
  ctx.restore();
 }
 function drawEnemy(enemy){
-  const {x,y}=enemy,img=enemyArt(enemy.type||1),size=enemy.boss?283:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
+  const {x,y}=enemy,img=enemy.boss?bossKingArt:enemyArt(enemy.type||1),size=enemy.boss?180:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
   shadow(x,y,size*.38);
   ctx.save();ctx.translate(x,y+(enemy.attack>.9?3:Math.sin(aliveTime*5+enemy.id)*2));ctx.scale(enemy.face,1);
   if(enemy.hit>0)ctx.filter='brightness(1.45)';
-  if(img.naturalWidth)ctx.drawImage(img,-size/2,-size,size,size);
+  if(img.naturalWidth&&enemy.boss){
+    if(!bossKingBounds){const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const c=canvas.getContext('2d');c.drawImage(img,0,0);const pixels=c.getImageData(0,0,canvas.width,canvas.height).data;let l=canvas.width,t=canvas.height,r=0,b=0;for(let py=0;py<canvas.height;py++)for(let px=0;px<canvas.width;px++)if(pixels[(py*canvas.width+px)*4+3]>128){l=Math.min(l,px);t=Math.min(t,py);r=Math.max(r,px);b=Math.max(b,py);}bossKingBounds=[l,t,r-l+1,b-t+1];}
+    const [sx,sy,sw,sh]=bossKingBounds,width=size*sw/sh;ctx.drawImage(img,sx,sy,sw,sh,-width/2,-size,width,size);
+  }
+  else if(img.naturalWidth)ctx.drawImage(img,-size/2,-size,size,size);
   else label('👾',0,-12,'#f3d8ca','31px system-ui');
   ctx.restore();
   drawEnemySkills(enemy,size);
@@ -1505,7 +1511,7 @@ function onMapTap(event){
   const loot=drops.find(candidate=>distance(candidate,point)<36);
   if(loot&&distance(player,loot)<68){scoop(loot);return;}
   const enemy=monsters.filter(unit=>{
-    const height=unit.boss?283:(unit.rank===1?58:77+Math.min(unit.rank,5)*6)*.8;
+    const height=unit.boss?180:(unit.rank===1?58:77+Math.min(unit.rank,5)*6)*.8;
     return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
   }).sort((a,b)=>b.y-a.y)[0];
   if(enemy){target=enemy;destination=null;if(!enemy.answerApproved)askCombat(enemy);return;}
