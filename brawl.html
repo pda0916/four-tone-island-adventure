@@ -1543,7 +1543,6 @@ function draw(){
       shadow(player.x,player.y,27,'#234a42a9');
       ctx.strokeStyle='#c0fff2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y+2,25,8,0,0,Math.PI*2);ctx.stroke();
       sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face,ctx,player.walk);
-      if(player.weapon!=='focus') label(gear[player.weapon].icon,player.x+player.face*25,player.y-24,'#ffe9a7','20px system-ui');
       label(roster[player.hero].name+' Lv.'+player.lv,player.x,player.y+25);
       drawPlayerHealth(ctx,player.x,player.y-104,player.hp,maxHealth());
   }
