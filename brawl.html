@@ -17,7 +17,7 @@ button:hover:not(:disabled),a:hover{border-color:#f1cf80}button:disabled{opacity
 .field{position:relative;overflow:hidden;border:2px solid #c4a96b;border-radius:17px;background:#7b915a;box-shadow:0 5px #263931,0 12px 22px #0a121b77}
 #field{display:block;width:100%;height:clamp(300px,61svh,665px);touch-action:none;cursor:crosshair}
 .mapBadge{position:absolute;left:9px;top:8px;border-radius:8px;background:#15252ddd;border:1px solid #d8bd7f70;padding:5px 9px;pointer-events:none}
-#map{position:absolute;right:9px;top:8px;border-radius:8px;border:1px solid #ddc18b9c;background:#172d31df;pointer-events:none;width:176px;height:132px}
+#map{position:absolute;right:9px;top:8px;border-radius:8px;border:1px solid #ddc18b9c;background:#172d31df;pointer-events:none;width:158.4px;height:118.8px}
 .controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
 .joystick{position:relative;width:106px;height:106px;flex:0 0 auto;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle,#304f59,#1b2e39 68%,#69867e 72%,#283f4b 76%);border:1px solid #efcf818c;box-shadow:inset 0 0 12px #0e1d25;cursor:grab;color:#ebd396}
 .joystick span{position:absolute;pointer-events:none;line-height:1}
@@ -37,7 +37,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 .zone-card .scene-image{display:block;border:0;border-radius:0;padding:0;min-height:0}
 .zone-card div{display:grid;gap:3px;padding:6px}.zone-card small{color:#bed8c3}.zone-card button{width:100%}
 @media(max-width:620px){.zone-list{grid-template-columns:repeat(2,minmax(0,1fr))}.header-actions button{padding-inline:7px}}
-@media(max-width:620px){.hud{font-size:.83rem;padding:5px 7px;gap:5px}.xp{width:48px}.commands{max-width:230px;justify-content:flex-end;gap:5px}.commands button{padding:6px 9px}.hero canvas{height:46px;width:49px}#map{width:132px;height:99px}.controls{gap:4px}#field{height:clamp(290px,53svh,510px)}}
+@media(max-width:620px){.hud{font-size:.83rem;padding:5px 7px;gap:5px}.xp{width:48px}.commands{max-width:230px;justify-content:flex-end;gap:5px}.commands button{padding:6px 9px}.hero canvas{height:46px;width:49px}#map{width:118.8px;height:89.1px}.controls{gap:4px}#field{height:clamp(290px,53svh,510px)}}
 @media(max-width:375px){.commands{max-width:190px}.joystick{width:94px;height:94px}}
 
 #itemDialog{max-width:min(860px,calc(100% - 22px));padding:0;background:#152c38}
@@ -950,7 +950,7 @@ function obstaclesForArea(){
       ...Array.from({length:map.rockCount},(_,index)=>({
         x:240+worldRand(index+430+(area+1)*479)*5900,y:250+worldRand(index+1200+(area+1)*809)*4250,
         radius:22+worldRand(index+800+(area+1)*613)*17,building:false
-      })).filter(item=>!hotZone(item.x,item.y)&&Math.hypot(item.x-boss[0],item.y-boss[1])>300)
+      })).filter(item=>!hotZone(item.x,item.y)&&Math.hypot(item.x-boss[0],item.y-boss[1])>300&&!nearBridge(item.x,item.y,item.radius+18))
     ];
     obstacleCache.set(area,obstacles);
   }
@@ -1376,12 +1376,13 @@ const landscapes=[
  ['#869baa','#9faebb','#b9bec7','#769db9'],['#ced7c1','#e0e5d2','#dbcbac','#a1c7cf']
 ];
 const pondCache=new Map();
-function ponds(){if(pondCache.has(area))return pondCache.get(area);const map=zones[area].map,boss=zones[area].bossSpawn;const result=Array.from({length:map.pondCount},(_,i)=>({x:550+worldRand(i+area*90+750)*5200,y:500+worldRand(i+area*43+95)*3700,rx:(110+worldRand(i+33+area*37)*110)*map.pondScale,ry:(65+worldRand(i+64+area*53)*65)*map.pondScale})).filter(p=>!hotZone(p.x,p.y)&&Math.hypot(p.x-boss[0],p.y-boss[1])>350);pondCache.set(area,result);return result;}
+function ponds(){if(pondCache.has(area))return pondCache.get(area);const map=zones[area].map,boss=zones[area].bossSpawn;const result=Array.from({length:map.pondCount},(_,i)=>({x:550+worldRand(i+area*90+750)*5200,y:500+worldRand(i+area*43+95)*3700,rx:(110+worldRand(i+33+area*37)*110)*map.pondScale,ry:(65+worldRand(i+64+area*53)*65)*map.pondScale})).filter(p=>!hotZone(p.x,p.y)&&Math.hypot(p.x-boss[0],p.y-boss[1])>350&&!nearBridge(p.x,p.y,p.rx+15,p.ry+15));pondCache.set(area,result);return result;}
 function riverX(y){const map=zones[area].map;return map.riverBase+Math.sin(y/map.riverCycle+map.riverPhase)*map.riverSpread+Math.sin(y/(map.riverCycle*.47)+map.riverPhase*1.7)*map.riverSpread*.16;}
 function onBridge(y){const {bridgeGap,bridgeOffset}=zones[area].map;return Math.abs(((y-bridgeOffset+bridgeGap/2)%bridgeGap)-bridgeGap/2)<65;}
+function nearBridge(x,y,extraX=0,extraY=extraX){const {bridgeGap,bridgeOffset}=zones[area].map;for(let bridgeY=bridgeOffset;bridgeY<world.h;bridgeY+=bridgeGap)if(Math.abs(x-riverX(bridgeY))<114+extraX&&Math.abs(y-bridgeY)<70+extraY)return true;return false;}
 function riverBlocked(x,y){return !hotZone(x,y)&&!onBridge(y)&&Math.abs(x-riverX(y))<zones[area].map.riverWidth/2+12;}
 const houseCache=new Map();
-function houseData(){if(!houseCache.has(area)){const boss=zones[area].bossSpawn;const homes=Array.from({length:64},(_,i)=>({x:620+worldRand(i+area*41+1900)*5100,y:550+worldRand(i+area*71+2100)*3600,style:i%3})).filter(h=>!hotZone(h.x,h.y)&&Math.hypot(h.x-boss[0],h.y-boss[1])>300&&!riverBlocked(h.x,h.y)&&!ponds().some(p=>Math.hypot((h.x-p.x)/p.rx,(h.y-p.y)/p.ry)<1.7)&&!obstaclesForArea().some(o=>Math.hypot(o.x-h.x,o.y-h.y)<110));houseCache.set(area,homes.filter((h,index)=>!homes.slice(0,index).some(other=>Math.hypot(h.x-other.x,h.y-other.y)<180)));}return houseCache.get(area);}
+function houseData(){if(!houseCache.has(area)){const boss=zones[area].bossSpawn;const homes=Array.from({length:64},(_,i)=>({x:620+worldRand(i+area*41+1900)*5100,y:550+worldRand(i+area*71+2100)*3600,style:i%3})).filter(h=>!hotZone(h.x,h.y)&&Math.hypot(h.x-boss[0],h.y-boss[1])>300&&!nearBridge(h.x,h.y,65,48)&&!riverBlocked(h.x,h.y)&&!ponds().some(p=>Math.hypot((h.x-p.x)/p.rx,(h.y-p.y)/p.ry)<1.7)&&!obstaclesForArea().some(o=>Math.hypot(o.x-h.x,o.y-h.y)<110));houseCache.set(area,homes.filter((h,index)=>!homes.slice(0,index).some(other=>Math.hypot(h.x-other.x,h.y-other.y)<180)));}return houseCache.get(area);}
 function drawCottage(h){
  const {x,y,style}=h;shadow(x,y,65);ctx.save();ctx.translate(x,y);
  ctx.fillStyle=area===4?'#e6e8e8':['#dcc5a0','#d4d9b6','#c7c5d7'][style];ctx.fillRect(-48,-71,96,71);ctx.strokeStyle='#756f68';ctx.lineWidth=3;ctx.strokeRect(-48,-71,96,71);
