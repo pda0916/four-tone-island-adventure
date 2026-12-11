@@ -173,7 +173,7 @@ function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
     target.save();target.translate(x,y-bob);target.scale(direction,1);
     // Keep the full character intact. Rotate around the torso instead of slicing body parts.
     target.translate(0,-height*.48);
-    target.rotate(pose?(pose===1?-.08:.1):walking?stride*.025:0);
+    target.rotate(pose?(pose===1?-.22:.13):walking?stride*.025:0);
     target.translate(0,height*.48);
     target.drawImage(characterImage,sx,sy,sw,sh,-w/2,-height,w,height);
     target.restore();return;
@@ -810,11 +810,14 @@ function askCombat(enemy){
       const victim=combatQuestion.enemy;
       combatQuestion=null;
       if(victim.boss){
-        target=null;victim.answerApproved=false;const damage=Math.ceil(victim.max*.25);victim.hp=Math.max(0,victim.hp-damage);victim.hit=.5;gameSound('lightning');effect(victim.x,victim.y-65,'#ffe394','−25%');
-        $('mathFeedback').textContent='答對了！魔王減少 25% 生命。';
-        $('mathAnswers').replaceChildren();hud();
-        if(victim.hp<=0){closeDialog($('mathDialog'));defeat(victim);}
-        else{pendingBossAttack=victim;closeDialog($('mathDialog'));note('魔王受到攻擊！再按「攻擊」繼續挑戰。');}
+        target=null;pendingBossAttack=null;destination=null;victim.answerApproved=false;
+        if(Math.abs(victim.x-player.x)>2)player.face=Math.sign(victim.x-player.x);
+        player.pose=.85;player.attack=Math.max(.65,stats().cooldown);
+        victim.hp=0;victim.hit=1.4;victim.defeatedAt=aliveTime;
+        gameSound(player.job==='mage'?'star':stats().reach>125?'arrow':'hit');effect(victim.x,victim.y-75,'#fff18a','−'+victim.max+' HP',victim.x,victim.y-75,false,1.3);effect(victim.x,victim.y-45,'#ffdb75','魔王擊敗！',victim.x,victim.y-45,false,1.3);
+        $('mathFeedback').textContent='答對了！一擊擊敗魔王！';
+        $('mathAnswers').replaceChildren();hud();closeDialog($('mathDialog'));
+        defeat(victim,1350);note('答對了！一擊擊敗魔王，生命值歸零！');
         return;
       }
       closeDialog($('mathDialog'));
@@ -967,13 +970,13 @@ function nearestEnemy(origin,range){
   }
   return nearest;
 }
-function effect(x,y,color,text='',tx=x,ty=y,arc=false){
+function effect(x,y,color,text='',tx=x,ty=y,arc=false,duration=.52){
   if(effects.length>64)effects.shift();
-  effects.push({x,y,tx,ty,color,text,t:.52,arc});
+  effects.push({x,y,tx,ty,color,text,t:duration,duration,arc});
 }
-function defeat(enemy){
+function defeat(enemy,victoryDelay=0){
   gameSound(enemy.boss?'victory':'defeat');
-  enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:28);player.kills++;
+  enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:28);if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
   const multiplier=enemy.boss?5:1;
   const gained=(21+enemy.rank*8)*multiplier, coins=(10+enemy.rank*4)*multiplier;
   player.xp+=gained;player.coins+=coins;
@@ -990,7 +993,7 @@ function defeat(enemy){
     note('升到 Lv.'+player.lv+'！生命已補滿，攻擊力也提高了。');
   }
   if(target===enemy)target=null;
-  if(enemy.boss){clearedAreas.add(area);save();queueMicrotask(()=>showStageVictory());}
+  if(enemy.boss){clearedAreas.add(area);save();if(victoryDelay)setTimeout(()=>showStageVictory(),victoryDelay);else queueMicrotask(()=>showStageVictory());}
   save();hud();
 }
 function attackEscorts(enemy){
@@ -1042,8 +1045,7 @@ function strike(enemy,data){
 }
 function wantAttack(){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
-  if(pendingBossAttack?.hp>0){const boss=pendingBossAttack;pendingBossAttack=null;target=null;destination=null;askCombat(boss);note('魔王再次出現挑戰！答對就能再攻擊 25% 生命。');return;}
-  const enemy=pendingBossAttack?.hp>0?pendingBossAttack:target?.hp>0?target:nearestEnemy(player,Math.max(330,stats().reach+100));
+  const enemy=target?.hp>0?target:nearestEnemy(player,Math.max(330,stats().reach+100));
   if(!enemy){note('附近沒有怪物，可以往地圖外圍探索。');return;}
   pendingBossAttack=null;
   target=enemy;destination=null;
@@ -1515,7 +1517,7 @@ function draw(){
   }
   const actors=[...houseData().map(h=>({kind:'cottage',...h})),...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstacles.filter(item=>!item.building&&Math.abs(item.x-riverX(item.y))>200).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
     ...drops.map(drop=>({kind:'drop',...drop})),
-    ...monsters.filter(e=>e.hp>0).map(enemy=>({kind:'enemy',y:enemy.y,x:enemy.x,enemy})),
+    ...monsters.filter(e=>e.hp>0||e.boss&&aliveTime-(e.defeatedAt??-Infinity)<1.45).map(enemy=>({kind:'enemy',y:enemy.y,x:enemy.x,enemy})),
     ...[]].filter(onScreen).sort((a,b)=>a.y-b.y);
   for(const actor of actors){
     if(actor.kind==='ally'){
@@ -1549,7 +1551,7 @@ function draw(){
   }
   for(const item of effects){
     if(!onScreen(item))continue;
-    const t=1-item.t/.52, x=item.x+(item.tx-item.x)*t,y=item.y+(item.ty-item.y)*t;
+    const t=1-item.t/item.duration, x=item.x+(item.tx-item.x)*t,y=item.y+(item.ty-item.y)*t;
     ctx.globalAlpha=Math.min(1,item.t*3.2);
     if(item.arc&&t<.76){
       ctx.strokeStyle=item.color;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-(item.tx-item.x)*.12,y-(item.ty-item.y)*.12);ctx.lineTo(x,y);ctx.stroke();
