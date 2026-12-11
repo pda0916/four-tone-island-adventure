@@ -812,23 +812,8 @@ function askCombat(enemy){
       }
       const victim=combatQuestion.enemy;
       combatQuestion=null;
-      if(victim.boss){
-        target=null;destination=null;victim.answerApproved=false;
-        if(Math.abs(victim.x-player.x)>2)player.face=Math.sign(victim.x-player.x);
-        player.pose=.85;player.bossSwing=.85;player.attack=Math.max(.65,stats().cooldown);
-        const damage=Math.ceil(victim.max*.25);victim.hp=Math.max(0,victim.hp-damage);victim.hit=.9;
-        const attackColor=player.job==='mage'?'#d8a0ff':stats().reach>125?'#8beaff':'#ffe18a';
-        gameSound(player.job==='mage'?'star':stats().reach>125?'arrow':'hit');
-        effect(player.x,player.y-38,attackColor,'',victim.x,victim.y-70,true,.58);
-        effect(victim.x,victim.y-75,'#fff18a','−'+damage+' HP',victim.x,victim.y-75,false,.95);
-        $('mathFeedback').textContent='答對了！主角發動攻擊！';
-        $('mathAnswers').replaceChildren();hud();closeDialog($('mathDialog'));
-        if(victim.hp<=0){victim.defeatedAt=aliveTime;effect(victim.x,victim.y-45,'#ffdb75','魔王擊敗！',victim.x,victim.y-45,false,1.25);defeat(victim,1250);note('攻擊命中！魔王血量歸零，挑戰成功！');}
-        else{pendingBossAttack=victim;note('攻擊命中！魔王剩下 '+Math.ceil(victim.hp)+' 點生命，再按「攻擊」繼續！');}
-        return;
-      }
       closeDialog($('mathDialog'));
-      if(victim.hp>0){victim.answerApproved=true;if(distance(player,victim)<=stats().reach)strike(victim,stats());note('答對了！持續攻擊這隻怪物。');}
+      if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;if(distance(player,victim)<=stats().reach)strike(victim,stats());note(victim.boss?'答對了！主角與隨扈持續攻擊魔王。':'答對了！持續攻擊這隻怪物。');}
     };
     $('mathAnswers').append(button);
   });
@@ -874,7 +859,7 @@ function createMonsters(){
   return points.map(([x,y],id)=>{
     const {rank,enemies}=zones[area], [type,name]=enemies[id%5===4?1:0];
     const boss=id===points.length-1;
-    const max=12*Math.round((boss?420+rank*155:rank===1?64+id%4*8:85+rank*19+id%4*9)*1.4);
+    const max=12*Math.round((boss?(420+rank*155)*10:rank===1?64+id%4*8:85+rank*19+id%4*9)*1.4);
     return {id,x,y,originX:x,originY:y,rank,type:boss?enemies[0][0]:type,name:boss?zones[area].name+'魔王':name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
   });
 }
@@ -1004,7 +989,7 @@ function defeat(enemy,victoryDelay=0){
   save();hud();
 }
 function attackEscorts(enemy){
-  if(!enemy?.answerApproved||enemy.hp<=0||enemy.boss)return;
+  if(!enemy?.answerApproved||enemy.hp<=0)return;
   for(const companion of companions){
     const ally=roster[companion.hero],kind=companion.hero;
     if(enemy.hp<=0||companion.cooldown>0||distance(companion,enemy)>Math.max(105,ally.range)+25)continue;
@@ -1023,15 +1008,14 @@ function attackEscorts(enemy){
     if((kind===3)&&useSkill){enemy.frozen=1.5;effect(enemy.x,enemy.y-60,'#a5eaff','冰凍');}
     if((kind===4)&&useSkill){enemy.shock=1.2;let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.shock=1.2;other.hp-=Math.round(damage*.7);effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
     if((kind===5||kind===8)&&useSkill){if(kind===5)enemy.drain=1.2;const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
-    if(enemy.hp<=0)defeat(enemy);
+    if(enemy.hp<=0)defeat(enemy,enemy.boss?1250:0);
   }
 }
 function strike(enemy,data){
-  if(enemy.boss)return;
   gameSound(player.job==='mage'?'star':data.reach>125?'arrow':'hit');
   attackEscorts(enemy);
   if(enemy.hp<=0){player.attack=data.cooldown;return;}
-  player.attack=data.cooldown;player.pose=.38;
+  player.attack=data.cooldown;player.pose=enemy.boss?.85:.38;if(enemy.boss)player.bossSwing=.85;
   const healing=professions[player.hero].heal||0;
   if(healing){player.hp=Math.min(maxHealth(),player.hp+healing);effect(player.x,player.y-65,'#a4f4d5','+'+healing+' 生命');}
   if(Math.abs(enemy.x-player.x)>2)player.face=Math.sign(enemy.x-player.x);
@@ -1044,15 +1028,14 @@ function strike(enemy,data){
   }
   hits.forEach((victim,i)=>{
     const damage=Math.round(data.power*(victim.mark>0?1.2:1)*(i?(splash?.ratio||.6):1));
-    victim.hp-=damage;victim.hit=.19;
+    victim.hp-=damage;victim.hit=victim.boss?.45:.19;
     if(data.hero.slow&&player.weapon==='focus')victim.slow=data.hero.slow.duration;
     effect(player.x,player.y-31,data.hero.color,String(damage),victim.x,victim.y-23,data.bow||data.reach>125);
-    if(victim.hp<=0)defeat(victim);
+    if(victim.hp<=0)defeat(victim,victim.boss?1250:0);
   });
 }
 function wantAttack(){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
-  if(pendingBossAttack?.hp>0){const boss=pendingBossAttack;pendingBossAttack=null;target=null;destination=null;askCombat(boss);note('再次挑戰魔王！答對就能繼續攻擊。');return;}
   const enemy=target?.hp>0?target:nearestEnemy(player,Math.max(330,stats().reach+100));
   if(!enemy){note('附近沒有怪物，可以往地圖外圍探索。');return;}
   pendingBossAttack=null;
