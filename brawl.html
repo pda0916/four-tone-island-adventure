@@ -1460,7 +1460,7 @@ function drawEnemySkills(enemy,size){
  ctx.restore();
 }
 function drawEnemy(enemy){
-  const {x,y}=enemy,img=enemy.boss?bossKingArt:enemyArt(enemy.type||1),size=enemy.boss?180:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
+  const {x,y}=enemy,img=enemy.boss?bossKingArt:enemyArt(enemy.type||1),size=enemy.boss?144:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
   shadow(x,y,size*.38);
   ctx.save();ctx.translate(x,y+(enemy.attack>.9?3:Math.sin(aliveTime*5+enemy.id)*2));ctx.scale(enemy.face,1);
   if(enemy.hit>0)ctx.filter='brightness(1.45)';
@@ -1599,7 +1599,7 @@ function onMapTap(event){
   const loot=drops.find(candidate=>distance(candidate,point)<36);
   if(loot&&distance(player,loot)<68){scoop(loot);return;}
   const enemy=monsters.filter(unit=>{
-    const height=unit.boss?180:(unit.rank===1?58:77+Math.min(unit.rank,5)*6)*.8;
+    const height=unit.boss?144:(unit.rank===1?58:77+Math.min(unit.rank,5)*6)*.8;
     return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
   }).sort((a,b)=>b.y-a.y)[0];
     if(enemy){pendingBossAttack=null;target=enemy;destination=null;if(!enemy.answerApproved)askCombat(enemy);return;}
