@@ -2,7 +2,10 @@
   const key = 'allGamesRest:v1';
   const limit = 30 * 60 * 1000;
   const breakDuration = 10 * 60 * 1000;
-  const blank = () => ({ played: 0, countedThrough: 0, until: 0 });
+  const taipeiDay = () => new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+  const blank = () => ({ played: 0, countedThrough: 0, until: 0, day: taipeiDay() });
   const game = window.gameRestSession || {};
 
   function readStored(name) {
@@ -12,10 +15,8 @@
 
   function initialState() {
     const shared = readStored(key);
-    if (shared) return shared;
-    const previous = readStored('mathHeroRest:v1');
-    if (!previous || (previous.restUntil && previous.restUntil <= Date.now())) return blank();
-    return { played: Number(previous.playMs) || 0, countedThrough: 0, until: Number(previous.restUntil) || 0 };
+    if (shared?.day === taipeiDay()) return shared;
+    return blank();
   }
 
   let state = initialState();
@@ -25,8 +26,8 @@
   let locked = false;
 
   function save(next) {
-    state = next;
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+    state = { ...next, day: taipeiDay() };
+    try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
   }
   save(state);
 
@@ -53,9 +54,9 @@
   `;
   const style = document.createElement('style');
   style.textContent = `
-    #sharedPlayCountdown{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap;font:700 12px/1.3 system-ui;color:#e7f3df;background:#233f49;border:1px solid #9bc0aa88;border-radius:8px;padding:5px 7px;font-variant-numeric:tabular-nums;pointer-events:none;margin-left:auto;max-width:100%}
+    #sharedPlayCountdown{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap;font:700 12px/1.3 system-ui;color:#e7f3df;background:#233f49;border:1px solid #9bc0aa88;border-radius:8px;padding:5px 7px;font-variant-numeric:tabular-nums;pointer-events:none;margin-left:0;max-width:100%}
     #sharedPlayCountdown.time-low{color:#ffe4a2;border-color:#e7bd68}
-    #sharedPlayCountdown.floating-timer{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));z-index:30}
+    #sharedPlayCountdown[hidden]{display:none!important}
     #sharedGameRest { color:#253b50; background:#fff6dc; border:4px solid #edb64f; border-radius:22px; padding:22px; text-align:center; width:min(330px,calc(100% - 36px)); max-width:100%; box-shadow:0 10px 40px #0006; }
     #sharedGameRest::backdrop { background:#152635bd; }
     #sharedGameRest h2 { margin:0 0 12px; }
@@ -73,9 +74,10 @@
   const playTimer=document.createElement('span');
   playTimer.id='sharedPlayCountdown';playTimer.setAttribute('role','timer');playTimer.setAttribute('aria-label','剩餘遊玩時間');
   function updatePlayTimer(now){
-    const host=document.querySelector('main > .hud, #app .hud, .hud')||document.querySelector('main > header')||document.querySelector('main')||document.body;
-    if(playTimer.parentElement!==host)host.append(playTimer);
-    playTimer.classList.toggle('floating-timer',host===document.body);
+    const gameHud=document.querySelector('#app .hudfoot')||document.querySelector('main > .hud')||document.querySelector('main > .bar')||document.querySelector('main > .top')||document.querySelector('main > header');
+    const host=gameHud||document.querySelector('#app')||document.querySelector('main');
+    playTimer.hidden=!gameHud;
+    if(host&&playTimer.parentElement!==host)host.append(playTimer);
     const resting=state.until>now;
     const seconds=Math.max(0,Math.ceil((resting?state.until-now:limit-state.played)/1000));
     const text=(resting?'休息 ':'⏳ 剩餘 ')+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
@@ -186,7 +188,18 @@
 
   function update() {
     const now = Date.now();
-    state = readStored(key) || state;
+    const stored = readStored(key);
+    if (stored?.day !== taipeiDay()) {
+      state = blank();
+      save(state);
+      lastTick = now;
+      wasPlaying = false;
+      if (locked) {
+        locked = false;
+        dialog.close();
+        try { game.onContinue?.(); } catch {}
+      }
+    } else state = stored;
     if (state.until && state.until <= now) save(blank());
     if (wasPlaying && !state.until && !locked) {
       // Overlapping visible tabs can only count each moment once.
@@ -219,7 +232,13 @@
   window.gameRest = { blocked: () => locked || state.until > Date.now() };
   window.addEventListener('storage', event => {
     if (event.key !== key) return;
-    state = readStored(key) || state;
+    const stored = readStored(key);
+    state = stored?.day === taipeiDay() ? stored : blank();
+    if (locked && state.until <= Date.now()) {
+      locked = false;
+      dialog.close();
+      try { game.onContinue?.(); } catch {}
+    }
     render(Date.now());
   });
   document.addEventListener('visibilitychange', () => {

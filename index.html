@@ -32,16 +32,20 @@
       <div class="card-art"><span class="island"></span><span class="castle">🏯</span><span class="mascot">🐼</span><span class="tone-mark">⚔️</span></div>
       <div class="card-content"><span class="card-kicker">10 個區域・10 位英雄</span><h2>時鐘大亂鬥</h2><p>看時鐘答題，帶領隨扈擊敗魔王，依序挑戰十個冒險關卡。</p><span class="enter">開始冒險 <span class="arrow">›</span></span></div>
     </a>
+    <a class="game-card math" href="./multiplication.html" aria-label="進入九九乘法英雄大軍">
+      <div class="card-art"><span class="island"></span><span class="castle">🏰</span><span class="mascot">🦸</span><span class="math-orbs"><span>９</span><span>×</span><span>⚔</span></span></div>
+      <div class="card-content"><span class="card-kicker">乘法表・答題派英雄</span><h2>九九乘法英雄大軍</h2><p>從二的倍數一路挑戰到九的倍數，答對派出英雄迎戰怪物。</p><span class="enter">進入乘法戰場 <span class="arrow">›</span></span></div>
+    </a>
   </section>
   <p class="note"><b>每一題都是一次出擊機會</b><br>慢慢想、答對後再選防禦塔位置；答錯可以重新計算，不會扣星星。</p>
   <footer>聲調守衛基地｜為小小學習者設計</footer>
 </main>
 <script>const gameStatsEndpoint='https://tone-guard-stats.pda0916.chatgpt.site/api/collect';function recordGameStat(event,level){try{fetch(gameStatsEndpoint,{method:'POST',mode:'cors',headers:{'content-type':'text/plain;charset=UTF-8'},body:JSON.stringify({game:'lobby',event,...(level?{level}:{})}),keepalive:true}).catch(()=>{})}catch{}}try{let k='statsPage:lobby';if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');recordGameStat('page_view')}}catch{recordGameStat('page_view')}</script><script>
   const restScript = document.createElement('script');
-  restScript.src = './game-rest.js?v=6';
+  restScript.src = './game-rest.js?v=8';
   restScript.onerror = () => {
     const fallback = document.createElement('script');
-    fallback.src = './public/game-rest.js?v=6';
+    fallback.src = './public/game-rest.js?v=8';
     document.head.append(fallback);
   };
   document.head.append(restScript);
