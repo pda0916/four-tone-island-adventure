@@ -1042,6 +1042,7 @@ function strike(enemy,data){
 }
 function wantAttack(){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
+  if(pendingBossAttack?.hp>0){const boss=pendingBossAttack;pendingBossAttack=null;target=null;destination=null;askCombat(boss);note('魔王再次出現挑戰！答對就能再攻擊 25% 生命。');return;}
   const enemy=pendingBossAttack?.hp>0?pendingBossAttack:target?.hp>0?target:nearestEnemy(player,Math.max(330,stats().reach+100));
   if(!enemy){note('附近沒有怪物，可以往地圖外圍探索。');return;}
   pendingBossAttack=null;
