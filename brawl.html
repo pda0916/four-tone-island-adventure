@@ -109,6 +109,22 @@ function art(file) {
   image.src = sources[0];
   return image;
 }
+const tinyTownPreview=new URLSearchParams(location.search).get('mapPreview')==='tiny-town';
+const tinyTownAtlas=art('tiny-town-preview/tilemap_packed.png');
+const tinyTownTileCache=new Map();
+function tinyTownTile(index){
+  if(!tinyTownAtlas.naturalWidth)return null;
+  if(!tinyTownTileCache.has(index)){
+    const tile=document.createElement('canvas');tile.width=tile.height=16;
+    const tileContext=tile.getContext('2d');tileContext.imageSmoothingEnabled=false;
+    tileContext.drawImage(tinyTownAtlas,index%12*16,Math.floor(index/12)*16,16,16,0,0,16,16);
+    tinyTownTileCache.set(index,tile);
+  }
+  return tinyTownTileCache.get(index);
+}
+function drawTinyTownTile(target,index,x,y,size=32){const tile=tinyTownTile(index);if(tile)target.drawImage(tile,x,y,size,size);}
+function tinyTownPattern(target,index){const tile=tinyTownTile(index);return tile?target.createPattern(tile,'repeat'):null;}
+tinyTownAtlas.onload=()=>{if(tinyTownPreview){terrainCache=null;terrainArea=-1;requestAnimationFrame(draw);}};
 const atlas = art('brawl/heroes.webp');
 const lightning = art('brawl/lightning.webp');
 const castleArt = art('horde-castle-1.webp');
@@ -226,7 +242,7 @@ function armorSlot(key){return armorItems[key]?.slot||'chest';}
 function wornArmor(key){return player.equipment?.[armorSlot(key)]===key;}
 function armorBonus(stat){return Object.values(player.equipment||{}).reduce((sum,key)=>sum+(armorItems[key]?.[stat]||0),0);}
 Object.assign(gear,{gun:{name:'星光步槍',icon:'🔫',bonus:17,reach:330,price:140,job:'ranged'},staff:{name:'學徒法杖',icon:'🪄',bonus:13,reach:290,price:80,job:'mage'},crystalStaff:{name:'紫晶法杖',icon:'🔮',bonus:28,reach:320,price:240,job:'mage'}});
-const heroJobs={melee:{name:'近戰劍士',icon:'⚔️',life:230,power:25,range:65,speed:140,cooldown:1,armor:.2,recommend:'刀劍、守衛鎧甲、頭盔與護腿'},ranged:{name:'遠程遊俠',icon:'🏹',life:145,power:20,range:290,speed:165,cooldown:1.2,armor:.06,recommend:'長弓或步槍、旅行布甲、鞋子'},mage:{name:'魔法師',icon:'🪄',life:130,power:32,range:300,speed:130,cooldown:1.5,armor:.04,recommend:'法杖、生命披風、項鍊'}};
+const heroJobs={melee:{name:'近戰劍士',icon:'⚔️',life:230,power:45,range:65,speed:140,cooldown:1,armor:.2,recommend:'刀劍、守衛鎧甲、頭盔與護腿'},ranged:{name:'遠程遊俠',icon:'🏹',life:145,power:40,range:290,speed:165,cooldown:1.2,armor:.06,recommend:'長弓或步槍、旅行布甲、鞋子'},mage:{name:'魔法師',icon:'🪄',life:130,power:52,range:300,speed:130,cooldown:1.5,armor:.04,recommend:'法杖、生命披風、項鍊'}};
 function applyHeroJob(key){const job=heroJobs[key]||heroJobs.melee;Object.assign(roster[protagonistIndex],{power:job.power,range:job.range,speed:job.speed,cooldown:job.cooldown,icon:job.icon});Object.assign(professions[protagonistIndex],{life:job.life,armor:job.armor,role:job.name});}
 const chests=Array.from({length:28},(_,id)=>({id,x:id===0?3180:550+worldRand(id+230)*5250,y:id===0?2560:480+worldRand(id+490)*3750}));
 let openedChests=new Set();
@@ -923,7 +939,7 @@ function hud(){
   $('equipped').textContent=gear[player.weapon].icon+' '+gear[player.weapon].name;
   $('xp').max=levelXP();$('xp').value=player.xp;
   $('xp').setAttribute('aria-label','經驗 '+player.xp+'／'+levelXP());
-  $('region').textContent='第 '+(area+1)+' 關 · '+zones[area].name+(clearedAreas.has(area)?' ✓':'');
+  $('region').textContent='第 '+(area+1)+' 關 · '+zones[area].name+(tinyTownPreview&&area===0?' · Tiny Town 預覽':'')+(clearedAreas.has(area)?' ✓':'');
   const shop=nearbyShop(),loot=nearbyDrop(),gate=nearbyGate(),chest=nearbyChest();
   $('interact').disabled=!shop&&!loot&&!gate&&!chest;
   $('interact').textContent=gate?'傳送':shop?'商店':chest?'開寶箱':loot?'撿取':'互動';
@@ -958,6 +974,7 @@ function obstaclesForArea(){
 }
 function drawRock(rock){
  const {x,y,radius:r}=rock;
+ if(tinyTownPreview&&area===0){const trees=[3,4,5],tile=trees[Math.floor(worldRand(x+y)*trees.length)];drawTinyTownTile(ctx,tile,x-16,y-32,32);return;}
  const index=(area===3||area===6||area===7)?2:area===5?3:Math.floor(worldRand(x)*2);
  const image=sceneryArt[index],width=index===2?r*3.8:r*4.8,height=index===2?r*3:r*6;
  shadow(x,y,r);
@@ -1384,7 +1401,7 @@ function riverBlocked(x,y){return !hotZone(x,y)&&!onBridge(y)&&Math.abs(x-riverX
 const houseCache=new Map();
 function houseData(){if(!houseCache.has(area)){const boss=zones[area].bossSpawn;const homes=Array.from({length:64},(_,i)=>({x:620+worldRand(i+area*41+1900)*5100,y:550+worldRand(i+area*71+2100)*3600,style:i%3})).filter(h=>!hotZone(h.x,h.y)&&Math.hypot(h.x-boss[0],h.y-boss[1])>300&&!nearBridge(h.x,h.y,65,48)&&!riverBlocked(h.x,h.y)&&!ponds().some(p=>Math.hypot((h.x-p.x)/p.rx,(h.y-p.y)/p.ry)<1.7)&&!obstaclesForArea().some(o=>Math.hypot(o.x-h.x,o.y-h.y)<110));houseCache.set(area,homes.filter((h,index)=>!homes.slice(0,index).some(other=>Math.hypot(h.x-other.x,h.y-other.y)<180)));}return houseCache.get(area);}
 function drawCottage(h){
- const {x,y,style}=h;shadow(x,y,65);ctx.save();ctx.translate(x,y);
+ const {x,y,style}=h;if(tinyTownPreview&&area===0){shadow(x,y,65);drawTinyTownHouse(ctx,x,y,style%2);return;}shadow(x,y,65);ctx.save();ctx.translate(x,y);
  ctx.fillStyle=area===4?'#e6e8e8':['#dcc5a0','#d4d9b6','#c7c5d7'][style];ctx.fillRect(-48,-71,96,71);ctx.strokeStyle='#756f68';ctx.lineWidth=3;ctx.strokeRect(-48,-71,96,71);
  ctx.fillStyle=['#79524d','#548383','#70678f'][area%3];ctx.beginPath();ctx.moveTo(-64,-65);ctx.lineTo(0,-119);ctx.lineTo(64,-65);ctx.closePath();ctx.fill();ctx.strokeStyle='#f2d8a0';ctx.stroke();
  ctx.strokeStyle='#ffffff30';ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-48+i*12,-76-i*9);ctx.lineTo(48-i*12,-76-i*9);ctx.stroke();}
@@ -1394,7 +1411,30 @@ function drawCottage(h){
  if(area===4){ctx.strokeStyle='#f7fcff';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-60,-67);ctx.lineTo(0,-117);ctx.lineTo(60,-67);ctx.stroke();}
  ctx.restore();
 }
+function drawTinyTownHouse(target,x,y,variant=0){
+ const rows=variant?[[52,53,54,55],[64,65,66,67],[72,73,74,75],[84,85,86,87]]:[[48,49,50,51],[60,61,62,63],[72,73,74,75],[84,85,86,87]];
+ rows.forEach((row,rowIndex)=>row.forEach((tile,column)=>drawTinyTownTile(target,tile,x-64+column*32,y-128+rowIndex*32,32)));
+}
+function drawTinyTownTerrain(context){
+ const map=zones[area].map,grass=tinyTownPattern(context,0),dirt=tinyTownPattern(context,41);
+ if(!grass)return false;
+ context.imageSmoothingEnabled=false;context.fillStyle=grass;context.fillRect(0,0,world.w,world.h);
+ for(let i=0;i<700;i++){const x=worldRand(i+area*311+41)*world.w,y=worldRand(i+area*173+82)*world.h;if(!hotZone(x,y))drawTinyTownTile(context,i%7===0?2:1,x,y,32);}
+ context.lineCap='round';context.lineJoin='round';
+ for(const end of [...shops,...gates,{x:zones[area].bossSpawn[0],y:zones[area].bossSpawn[1]}]){
+  const controlX=(home.x+end.x)/2+Math.sin(area+end.x)*180,controlY=(home.y+end.y)/2;
+  context.beginPath();context.moveTo(home.x,home.y);context.quadraticCurveTo(controlX,controlY,end.x,end.y);
+  if(dirt){context.strokeStyle=dirt;context.lineWidth=128;context.stroke();}
+  for(let step=0;step<=28;step++){const t=step/28,u=1-t,x=u*u*home.x+2*u*t*controlX+t*t*end.x,y=u*u*home.y+2*u*t*controlY+t*t*end.y;drawTinyTownTile(context,43,x-16,y-16,32);}
+ }
+ for(const p of ponds()){context.fillStyle='#5eabc0';context.beginPath();context.ellipse(p.x,p.y,p.rx,p.ry,0,0,Math.PI*2);context.fill();context.strokeStyle='#c2e8d1';context.lineWidth=5;context.stroke();}
+ const river=()=>{context.beginPath();for(let y=0;y<=world.h;y+=35){const x=riverX(y);if(y===0)context.moveTo(x,y);else context.lineTo(x,y);}};
+ river();context.lineWidth=map.riverWidth+36;context.strokeStyle='#438ca9';context.stroke();river();context.lineWidth=map.riverWidth;context.strokeStyle='#73bfd0';context.stroke();
+ for(let y=map.bridgeOffset;y<world.h;y+=map.bridgeGap){const x=riverX(y);context.fillStyle='#a56f48';context.fillRect(x-102,y-52,204,104);context.strokeStyle='#634332';context.lineWidth=4;for(let plank=0;plank<12;plank++)context.strokeRect(x-98+plank*17,y-48,17,96);context.fillStyle='#e3c28a';context.fillRect(x-107,y-59,214,9);context.fillRect(x-107,y+50,214,9);}
+ return true;
+}
 function drawTerrain(context){
+ if(tinyTownPreview&&area===0&&drawTinyTownTerrain(context))return;
  const palette=landscapes[area],map=zones[area].map;context.fillStyle=palette[0];context.fillRect(0,0,world.w,world.h);
  for(let i=0;i<650;i++){
   const x=worldRand(i+area*200+30)*world.w,y=worldRand(i+654)*world.h;
@@ -1427,6 +1467,7 @@ function shadow(x,y,w,shade='#25352969'){
 }
 function drawShop(shop){
   const {x,y}=shop;
+  if(tinyTownPreview&&area===0){const color=shop.heroes?'#8f62b8':shop.armor?'#3784b2':'#cd8a36',icon=shop.heroes?'🧙':shop.armor?'🛡️':'⚔️';shadow(x,y,58);drawTinyTownHouse(ctx,x,y,shop.armor?1:0);ctx.fillStyle=color;ctx.fillRect(x+32,y-86,28,28);ctx.strokeStyle='#fff0bb';ctx.lineWidth=2;ctx.strokeRect(x+32,y-86,28,28);ctx.font='20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,x+46,y-72);label(shop.name,x,y+18,'#fff0bb','800 14px system-ui');return;}
   shadow(x,y,69);
   if(fortsArt.naturalWidth)ctx.drawImage(fortsArt,0,0,350,362,x-66,y-131,132,135);
   else {ctx.fillStyle='#dde1b4';ctx.fillRect(x-46,y-81,92,82);ctx.fillStyle='#478aaa';ctx.beginPath();ctx.moveTo(x-61,y-78);ctx.lineTo(x,y-116);ctx.lineTo(x+61,y-78);ctx.fill();}
