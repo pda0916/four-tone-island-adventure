@@ -246,7 +246,7 @@ const heroJobs={melee:{name:'近戰劍士',icon:'⚔️',life:230,power:45,range
 function applyHeroJob(key){const job=heroJobs[key]||heroJobs.melee;Object.assign(roster[protagonistIndex],{power:job.power,range:job.range,speed:job.speed,cooldown:job.cooldown,icon:job.icon});Object.assign(professions[protagonistIndex],{life:job.life,armor:job.armor,role:job.name});}
 const chests=Array.from({length:28},(_,id)=>({id,x:id===0?3180:550+worldRand(id+230)*5250,y:id===0?2560:480+worldRand(id+490)*3750}));
 let openedChests=new Set();
-let companions=[],recruitedHeroes=new Set();
+let companions=[],recruitedHeroes=new Set(),lastHeroRewardMessage='';
 const storeKey='hero-brawl:rpg:v1';
 const zones=[
   {id:'meadow',name:'晨星草原',rank:1,color:'#7da15a',enemies:[[1,'草原花獸'],[9,'櫻花小狐']],bossSpawn:[4920,3420],map:{riverBase:4100,riverSpread:240,riverCycle:480,riverPhase:0,riverWidth:128,bridgeGap:650,bridgeOffset:25,pondCount:7,pondScale:.82,rockCount:340}},
@@ -994,6 +994,14 @@ function effect(x,y,color,text='',tx=x,ty=y,arc=false,duration=.52){
   if(effects.length>64)effects.shift();
   effects.push({x,y,tx,ty,color,text,t:duration,duration,arc});
 }
+function awardRandomHero(){
+  const available=roster.slice(0,protagonistIndex).map((hero,index)=>index).filter(index=>!recruitedHeroes.has(index));
+  if(!available.length)return null;
+  const hero=available[Math.floor(Math.random()*available.length)];
+  recruitedHeroes.add(hero);
+  if(companions.length<10)companions.push({hero,x:player.x-35,y:player.y+15,face:1,pose:0,cooldown:0});
+  return roster[hero].name;
+}
 function defeat(enemy,victoryDelay=0){
   gameSound(enemy.boss?'victory':'defeat');
   enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:28);if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
@@ -1013,7 +1021,14 @@ function defeat(enemy,victoryDelay=0){
     note('升到 Lv.'+player.lv+'！生命已補滿，攻擊力也提高了。');
   }
   if(target===enemy)target=null;
-  if(enemy.boss){clearedAreas.add(area);save();if(victoryDelay)setTimeout(()=>showStageVictory(),victoryDelay);else queueMicrotask(()=>showStageVictory());}
+  if(enemy.boss){
+    const firstClear=!clearedAreas.has(area);
+    clearedAreas.add(area);
+    const heroName=firstClear?awardRandomHero():null;
+    lastHeroRewardMessage=heroName?'通關獎勵：'+heroName+' 加入隨扈隊伍！':firstClear?'英雄已全部收集，沒有重複獎勵。':'本關已領取過通關獎勵。';
+    save();
+    if(victoryDelay)setTimeout(()=>showStageVictory(),victoryDelay);else queueMicrotask(()=>showStageVictory());
+  }
   save();hud();
 }
 function attackEscorts(enemy){
@@ -1371,7 +1386,7 @@ function travel(index,fromVictory=false){
 function showStageVictory(){
  const last=area===zones.length-1;
  $('stageVictoryTitle').textContent=last?'全部十關挑戰成功！':'第 '+(area+1)+' 關挑戰成功！';
- $('stageVictoryText').textContent=last?'你打敗了最後的魔王，成為時鐘冒險達人！':'已擊敗魔王，第 '+(area+2)+' 關已解鎖。';
+ $('stageVictoryText').textContent=(last?'你打敗了最後的魔王，成為時鐘冒險達人！':'已擊敗魔王，第 '+(area+2)+' 關已解鎖。')+' '+lastHeroRewardMessage;
  $('nextStage').hidden=last;
  openDialog($('stageVictory'));speakText(last?'恭喜，全部關卡挑戰成功！':'挑戰成功，可以前往下一關了！');
 }
