@@ -171,20 +171,6 @@ const equippedProtagonistArt=art('brawl/protagonist-equipped.png');
 const classArt={ranged:art('brawl/protagonist-ranger.png'),mage:art('brawl/protagonist-mage.png')};
 const classBounds=new Map();
 function protagonistAppearance(){const image=classArt[player?.job];if(image?.naturalWidth){if(!classBounds.has(image)){const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;const g=c.getContext('2d');g.drawImage(image,0,0);const data=g.getImageData(0,0,c.width,c.height).data;let left=c.width,top=c.height,right=0,bottom=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>128){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}const pad=8;left=Math.max(0,left-pad);top=Math.max(0,top-pad);right=Math.min(c.width-1,right+pad);bottom=Math.min(c.height-1,bottom+pad);classBounds.set(image,[left,top,right-left+1,bottom-top+1]);}return [image,...classBounds.get(image)];}const dressed=Object.keys(player?.equipment||{}).length>0||player?.weapon!=='focus';return dressed&&equippedProtagonistArt.naturalWidth?[equippedProtagonistArt,281,13,604,1291]:[protagonistArt,292,17,579,1285];}
-const protagonistAttackFrameCache=new WeakMap();
-function protagonistAttackFrames(image,sx,sy,sw,sh){
-  let frames=protagonistAttackFrameCache.get(image);
-  if(frames)return frames;
-  const scale=.18,sourceWidth=sw*scale,sourceHeight=sh*scale,frameWidth=Math.ceil(sourceWidth*1.5),frameHeight=Math.ceil(sourceHeight*1.2);
-  const poses=[{rotation:-.34,x:-.12,y:.02,lunge:-.08},{rotation:.68,x:.14,y:-.06,lunge:.18},{rotation:-.28,x:.06,y:.02,lunge:.075}];
-  frames=poses.map(pose=>{
-    const frame=document.createElement('canvas');frame.width=frameWidth;frame.height=frameHeight;
-    const frameContext=frame.getContext('2d');frameContext.translate(frameWidth/2+pose.x*sourceWidth,frameHeight/2+pose.y*sourceHeight);frameContext.rotate(pose.rotation);
-    frameContext.drawImage(image,sx,sy,sw,sh,-sourceWidth/2,-sourceHeight/2,sourceWidth,sourceHeight);
-    return {image:frame,frameWidth,frameHeight,sourceHeight,lunge:pose.lunge};
-  });
-  protagonistAttackFrameCache.set(image,frames);return frames;
-}
 roster.push({name:'星野冒險家',skill:'勇氣斬擊',icon:'🗡️',hp:180,range:60,power:20,speed:150,cooldown:1.1,color:'#78d6d1',protagonist:true});
 professions.push({role:'冒險家',category:'近戰',life:180,armor:.12});
 function frame(hero,pose) {
@@ -199,13 +185,19 @@ function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
     if(!characterImage.naturalWidth)return;
     const w=height*sw/sh;
     const stride=walking?Math.sin(aliveTime*11):0,bob=walking?Math.abs(stride)*2:Math.sin(aliveTime*2)*.6;
-    if(pose>=1&&pose<=3){
-      const attackFrame=protagonistAttackFrames(characterImage,sx,sy,sw,sh)[pose-1],frameHeight=height*attackFrame.frameHeight/attackFrame.sourceHeight,frameWidth=frameHeight*attackFrame.frameWidth/attackFrame.frameHeight;
-      target.save();target.translate(x+direction*height*attackFrame.lunge,y-bob);target.scale(direction,1);target.drawImage(attackFrame.image,-frameWidth/2,-height*.5-frameHeight/2,frameWidth,frameHeight);target.restore();return;
-    }
     target.save();target.translate(x,y-bob);target.scale(direction,1);
     target.translate(0,-height*.48);target.rotate(walking?stride*.025:0);target.translate(0,height*.48);
     target.drawImage(characterImage,sx,sy,sw,sh,-w/2,-height,w,height);
+    if(pose>=1&&pose<=3){
+      const scale=height/80,arm=[{elbow:[18,-65],hand:[9,-78]},{elbow:[29,-47],hand:[52,-42]},{elbow:[22,-51],hand:[33,-59]}][pose-1];
+      target.save();target.scale(scale,scale);target.lineCap='round';target.lineJoin='round';
+      target.strokeStyle='#4c3b31';target.lineWidth=12;target.beginPath();target.moveTo(8,-55);target.lineTo(...arm.elbow);target.lineTo(...arm.hand);target.stroke();
+      target.strokeStyle=player?.job==='mage'?'#b69ae5':'#65b8a8';target.lineWidth=8;target.beginPath();target.moveTo(8,-55);target.lineTo(...arm.elbow);target.stroke();
+      target.fillStyle='#f6cba6';target.beginPath();target.arc(...arm.hand,5,0,Math.PI*2);target.fill();
+      target.textAlign='center';target.textBaseline='middle';target.font='24px system-ui';target.fillText(player?.job==='mage'?'✨':player?.job==='ranged'?'🏹':'⚔️',arm.hand[0]+9,arm.hand[1]-8);
+      if(pose===2){target.strokeStyle=player?.job==='mage'?'#d9adff':'#ffe799';target.lineWidth=5;target.shadowColor=target.strokeStyle;target.shadowBlur=12;target.beginPath();target.arc(27,-51,31,-1.3,.55);target.stroke();}
+      target.restore();
+    }
     target.restore();return;
   }
   const [img,sx,sy,sw,sh,anchor]=frame(hero,pose);
