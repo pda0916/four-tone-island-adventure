@@ -787,8 +787,11 @@ function askCombat(enemy){
   speakQuestion();
   $('mathFeedback').textContent='';
   const nearbyHour=hour===12?1:hour+1;
-  const options=new Set([answer,hour*60+(minute+minuteStep)%60,nearbyHour*60+minute]);
-  while(options.size<4)options.add((1+Math.floor(Math.random()*12))*60+(Math.floor(Math.random()*(60/minuteStep))*minuteStep));
+  const options=new Set([answer,hour*60+(minute+Math.max(5,minuteStep))%60,nearbyHour*60+minute]);
+  while(options.size<4){
+    const candidate=(1+Math.floor(Math.random()*12))*60+Math.floor(Math.random()*(60/minuteStep))*minuteStep;
+    if([...options].every(value=>Math.abs(value-candidate)>=5))options.add(candidate);
+  }
   const choices=[...options];
   for(let i=choices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   $('mathAnswers').replaceChildren();
