@@ -812,7 +812,7 @@ function askCombat(enemy){
       if(victim.boss){
         target=null;destination=null;victim.answerApproved=false;
         if(Math.abs(victim.x-player.x)>2)player.face=Math.sign(victim.x-player.x);
-        player.pose=.85;player.attack=Math.max(.65,stats().cooldown);
+        player.pose=.85;player.bossSwing=.85;player.attack=Math.max(.65,stats().cooldown);
         const damage=Math.ceil(victim.max*.25);victim.hp=Math.max(0,victim.hp-damage);victim.hit=.9;
         const attackColor=player.job==='mage'?'#d8a0ff':stats().reach>125?'#8beaff':'#ffe18a';
         gameSound(player.job==='mage'?'star':stats().reach>125?'arrow':'hit');
@@ -1068,7 +1068,7 @@ function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zon
 function tick(dt){
   if(!player||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
   aliveTime+=dt;
-  player.pose=Math.max(0,player.pose-dt);player.attack=Math.max(0,player.attack-dt);player.hit=Math.max(0,player.hit-dt);player.walk=false;
+  player.pose=Math.max(0,player.pose-dt);player.bossSwing=Math.max(0,(player.bossSwing||0)-dt);player.attack=Math.max(0,player.attack-dt);player.hit=Math.max(0,player.hit-dt);player.walk=false;
   const data=stats();
   let dx=stick.x,dy=stick.y;
   for(const direction of controls){dx+=dirs[direction][0];dy+=dirs[direction][1];}
@@ -1551,6 +1551,12 @@ function draw(){
       shadow(player.x,player.y,27,'#234a42a9');
       ctx.strokeStyle='#c0fff2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y+2,25,8,0,0,Math.PI*2);ctx.stroke();
       sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face,ctx,player.walk);
+      if(player.bossSwing>0){
+        const progress=1-player.bossSwing/.85,angle=-1.7+progress*2.5,handX=player.x+player.face*(15+Math.cos(angle)*31),handY=player.y-45+Math.sin(angle)*31;
+        ctx.save();ctx.globalAlpha=Math.min(1,player.bossSwing*3);ctx.strokeStyle=player.job==='mage'?'#d9adff':'#fff0a0';ctx.lineWidth=7;ctx.lineCap='round';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=14;
+        ctx.beginPath();ctx.arc(player.x+player.face*15,player.y-45,31,player.face===1?-1.7:Math.PI-.8,player.face===1?angle:Math.PI-angle,player.face!==1);ctx.stroke();
+        label(player.job==='mage'?'✨':data.range>125?'🏹':'⚔️',handX,handY,'#fff2bf','25px system-ui');ctx.restore();
+      }
       label(roster[player.hero].name+' Lv.'+player.lv,player.x,player.y+25);
       drawPlayerHealth(ctx,player.x,player.y-104,player.hp,maxHealth());
   }
