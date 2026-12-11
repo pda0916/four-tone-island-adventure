@@ -1058,7 +1058,7 @@ function strike(enemy,data){
   gameSound(player.job==='mage'?'star':data.reach>125?'arrow':'hit');
   attackEscorts(enemy);
   if(enemy.hp<=0){player.attack=data.cooldown;return;}
-  player.attack=data.cooldown;player.pose=enemy.boss?.85:.38;if(enemy.boss)player.bossSwing=.85;
+  player.attack=data.cooldown;player.pose=.38;player.attackSwing=.85;
   const healing=professions[player.hero].heal||0;
   if(healing){player.hp=Math.min(maxHealth(),player.hp+healing);effect(player.x,player.y-65,'#a4f4d5','+'+healing+' 生命');}
   if(Math.abs(enemy.x-player.x)>2)player.face=Math.sign(enemy.x-player.x);
@@ -1097,7 +1097,7 @@ function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zon
 function tick(dt){
   if(!player||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
   aliveTime+=dt;
-  player.pose=Math.max(0,player.pose-dt);player.bossSwing=Math.max(0,(player.bossSwing||0)-dt);player.attack=Math.max(0,player.attack-dt);player.hit=Math.max(0,player.hit-dt);player.walk=false;
+  player.pose=Math.max(0,player.pose-dt);player.attackSwing=Math.max(0,(player.attackSwing||0)-dt);player.attack=Math.max(0,player.attack-dt);player.hit=Math.max(0,player.hit-dt);player.walk=false;
   const data=stats();
   let dx=stick.x,dy=stick.y;
   for(const direction of controls){dx+=dirs[direction][0];dy+=dirs[direction][1];}
@@ -1607,9 +1607,9 @@ function draw(){
       shadow(player.x,player.y,27,'#234a42a9');
       ctx.strokeStyle='#c0fff2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y+2,25,8,0,0,Math.PI*2);ctx.stroke();
       sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face,ctx,player.walk);
-      if(player.bossSwing>0){
-        const progress=1-player.bossSwing/.85,angle=-1.7+progress*2.5,handX=player.x+player.face*(15+Math.cos(angle)*31),handY=player.y-45+Math.sin(angle)*31;
-        ctx.save();ctx.globalAlpha=Math.min(1,player.bossSwing*3);ctx.strokeStyle=player.job==='mage'?'#d9adff':'#fff0a0';ctx.lineWidth=7;ctx.lineCap='round';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=14;
+      if(player.attackSwing>0){
+        const progress=1-player.attackSwing/.85,angle=-1.7+progress*2.5,handX=player.x+player.face*(15+Math.cos(angle)*31),handY=player.y-45+Math.sin(angle)*31;
+        ctx.save();ctx.globalAlpha=Math.min(1,player.attackSwing*3);ctx.strokeStyle=player.job==='mage'?'#d9adff':'#fff0a0';ctx.lineWidth=7;ctx.lineCap='round';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=14;
         ctx.beginPath();ctx.arc(player.x+player.face*15,player.y-45,31,player.face===1?-1.7:Math.PI-.8,player.face===1?angle:Math.PI-angle,player.face!==1);ctx.stroke();
         label(player.job==='mage'?'✨':data.range>125?'🏹':'⚔️',handX,handY,'#fff2bf','25px system-ui');ctx.restore();
       }
