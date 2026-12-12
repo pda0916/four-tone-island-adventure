@@ -1162,7 +1162,7 @@ function tick(dt){
   for(const enemy of monsters){
     if(enemy.hp<=0){
       if(aliveTime>enemy.respawn&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>230){
-        enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.burn=0;enemy.frozen=0;enemy.mark=0;enemy.shock=0;enemy.drain=0;enemy.combo=0;enemy.snipe=0;enemy.returning=false;
+        enemy.pursuing=false;enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.burn=0;enemy.frozen=0;enemy.mark=0;enemy.shock=0;enemy.drain=0;enemy.combo=0;enemy.snipe=0;enemy.returning=false;
       }
       continue;
     }
@@ -1170,20 +1170,26 @@ function tick(dt){
     enemy.mark=Math.max(0,(enemy.mark||0)-dt);enemy.frozen=Math.max(0,(enemy.frozen||0)-dt);
     if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;enemy.hp-=6;effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
     if(enemy.frozen>0)continue;
+    const d=distance(enemy,player);
+    const leash=enemy.boss?1200:210;
+    const inTerritory=Math.hypot(player.x-enemy.originX,player.y-enemy.originY)<=leash&&!hotZone(player.x,player.y);
+    const detection=enemy.boss?(enemy.pursuing?900:600):195;
+    const canChase=inTerritory&&d<detection;
+    if(enemy.boss){
+      enemy.pursuing=canChase;
+      if(canChase)enemy.returning=false;
+    }
+    enemy.attack=Math.max(0,enemy.attack-dt);
+    if(!inTerritory&&Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)>105)enemy.returning=true;
     if(enemy.returning){
       if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<7){enemy.returning=false;if(!enemy.boss)enemy.hp=enemy.max;}
       else move(enemy,enemy.originX,enemy.originY,dt*125);
       continue;
     }
-    const leash=enemy.boss?1200:210;
-    if(Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>leash||hotZone(player.x,player.y)){
-      if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)>105)enemy.returning=true;
-    }
-    if(distance(enemy,player)>(enemy.boss?1600:780))continue;
-    enemy.attack=Math.max(0,enemy.attack-dt);enemy.hit=Math.max(0,enemy.hit-dt);enemy.slow=Math.max(0,enemy.slow-dt);
-    const d=distance(enemy,player);
-    const canChase=!enemy.returning&&!hotZone(player.x,player.y)&&d<(enemy.boss?600:195)&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)<=leash;
-    if(canChase&&d<=42){
+    if(d>(enemy.boss?1600:780))continue;
+    enemy.hit=Math.max(0,enemy.hit-dt);enemy.slow=Math.max(0,enemy.slow-dt);
+    if(canChase&&d<=(enemy.boss?88:42)){
+      if(Math.abs(player.x-enemy.x)>2)enemy.face=Math.sign(player.x-enemy.x);
       if(!enemy.attack){
         const firstBoss=enemy.boss&&enemy.rank===1;
         enemy.attack=firstBoss?1.6:1.05;
