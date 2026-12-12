@@ -10,26 +10,63 @@
 <style>
 </style>
 <style>html,body,main,dialog,.modal,button,a,input,select,summary,[role="button"]{touch-action:manipulation}</style>
-</head>
+<style>
+body{background:linear-gradient(#092243aa,#123c60e8),url('./public/assets/scene-03.webp') center/cover fixed}
+#album{max-width:620px;margin:0 auto 20px;border-radius:18px;background:#122e53ed;color:#fff3ca;padding:12px 18px;border:1px solid #ffe6a588}summary{cursor:pointer;font-weight:900}#totalStars{float:right;color:#ffdc78}#medals strong{display:block;margin:12px 0 6px}#medals span{display:inline-block;font-size:14px;border-radius:12px;padding:5px 7px;margin:2px;background:#395375;color:#b7c7d8}#medals .earned{background:#ffda87;color:#66380e}
+.realm{width:100%;height:165px;position:relative;background:center 48%/cover;overflow:hidden;flex-shrink:0}
+.realm0{background-image:url('./public/assets/scene-01.webp')}.realm1{background-image:url('./public/assets/scene-08.webp')}.realm2{background-image:url('./public/assets/scene-03.webp')}.realm3{background-image:url('./public/assets/scene-05.webp')}
+.realm img{height:85%;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);filter:drop-shadow(0 7px 5px #16264980)}
+.realm b{position:absolute;top:12%;left:59%;border:3px solid #ffe1a0;border-radius:50%;background:#263765;color:#ffea9b;font:900 32px/40px Arial;width:46px;animation:floatRune 3s infinite ease-in-out}
+.realm i{position:absolute;left:18%;top:25%;color:#fff;font-size:22px;text-shadow:50px 39px #fff3af,170px 64px #fff,190px -15px #ffe391;animation:floatRune 2s infinite alternate}
+@keyframes floatRune{50%{transform:translateY(-7px) rotate(7deg)}}
+.game-card .card-content{padding:14px 14px 18px}.game-card{min-height:0}
+</style><style>
+.portal-grid{isolation:isolate;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;gap:16px}
+.portal-grid:before{content:"";position:absolute;inset:21% 24% 27%;border:3px dashed #ffe7ac99;transform:rotate(-8deg);border-radius:38%;z-index:-1}
+.portal-grid .game-card{background:none;border:0;box-shadow:none;overflow:visible;min-height:0;justify-content:flex-end}
+.realm{height:196px;background-size:0;overflow:visible;filter:drop-shadow(0 9px 5px #07182b99)}
+.islet{position:absolute;inset:27% 3% 0;background-image:inherit;background-position:center 74%;background-size:cover;clip-path:polygon(0 35%,9% 22%,21% 18%,32% 5%,58% 0,85% 14%,100% 37%,94% 58%,84% 68%,71% 71%,64% 86%,52% 100%,36% 89%,28% 74%,14% 70%,4% 57%);box-shadow:inset 0 -49px 15px #533b48a8}
+.realm img{bottom:25%;height:74%;max-width:82%;object-fit:contain}.realm b{left:64%;top:7%}
+.realm:after{content:"";position:absolute;left:30%;top:69%;width:10%;height:32%;background:repeating-linear-gradient(90deg,#8cdfff,#e1ffff 25%,#78c5e6 45%);mask-image:linear-gradient(#000,transparent);animation:waterfall 1s infinite alternate}
+@keyframes waterfall{to{opacity:.55;transform:scaleX(.85)}}
+.portal-grid .card-content{width:94%;border-radius:18px;padding:12px;background:linear-gradient(#fff9e7,#f5e6bf);border:2px solid #ffe6a7;box-shadow:0 5px #876337,0 10px 16px #0d193869;z-index:1}
+.portal-grid .card-content h2{margin:4px 0 8px}.realm i{left:8%;text-shadow:32px 39px #fff3af,94px 58px #fff,100px -15px #ffe391}
+.portal-grid .game-card.brawl{position:relative}.brawl .card-content{position:static}.clock-actions a:after{z-index:1}.clock-actions #resetGame{z-index:3}
+@media(max-width:670px){.portal-grid{gap:24px 8px;max-width:500px}.realm{height:132px}.realm b{font-size:21px;line-height:30px;width:35px}.portal-grid .card-content{width:100%;padding:9px 3px}.portal-grid .card-content h2{font-size:clamp(14px,4.3vw,20px)}.portal-grid .card-content p,.portal-grid .card-kicker{display:none}.portal-grid .enter,.clock-actions #resetGame{font-size:clamp(12px,3.5vw,15px);padding:5px 6px;border-radius:10px;min-height:42px}.clock-actions{gap:4px}.clock-actions .arrow{display:none}.portal-grid .game-card .enter{gap:1px}.hero{margin:6px auto 12px;padding:5px}.hero h1{font-size:26px}.hero .spark{display:none}#album{margin-bottom:14px}}
+</style><style>@media(max-width:360px){.clock-actions{gap:2px}.clock-actions #resetGame,.clock-actions .enter{padding:5px 3px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.realm *,.realm:after{animation:none!important}}</style></head>
 <body>
 <main class="shell">
   <div class="brand"><span class="brand-icon">🌟</span><span>星星守衛基地</span><span style="color:#b7dce5;font-weight:700">・遊戲大廳</span></div>
-  <section class="hero"><span class="spark">✨</span><h1>今天想玩哪一場？</h1><p>練習聲調、派出數學英雄，或踏上星野冒險。</p></section>
-  <section class="portal-grid" aria-label="遊戲入口">
+  <section class="hero"><span class="spark">✨</span><h1>星光冒險群島</h1><p>點選島嶼，開始今天的冒險！</p></section>
+  <details id="album"><summary>✦ 冒險徽章冊 <span id="totalStars"></span></summary><div id="medals"></div></details>
+<script>
+function refreshAlbum(){
+ const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+ const data=[get('hero-brawl:rpg:v1')?.clearedAreas,get('multiplicationHeroClearedStages:v1')||get('mathHeroClearedStages:v4'),get('mathHeroClearedStages:v4')||get('mathHeroClearedStages:v3'),get('toneTowerLearning')?.clearedStages];
+ let total=0;
+ document.getElementById('medals').innerHTML=data.map((list,i)=>{
+ const count=[10,9,7,7][i],first=[0,8,1,1][i],keys=new Set(Array.isArray(list)?list:[]);
+ const badges=Array.from({length:count},(_,n)=>{const ok=keys.has(n+first);if(ok)total++;return '<span class="'+(ok?'earned':'')+'">'+(ok?'★':'☆')+(i===1?(n===8?'魔王':n+2+'倍'):n+1)+'</span>'}).join('');
+ return '<div><strong>'+['時鐘大亂鬥','乘法魔法學院','數學英雄大軍','聲調守衛戰'][i]+'</strong>'+badges+'</div>'}).join('');
+ document.getElementById('totalStars').textContent=total+' / 33';
+}
+addEventListener('pageshow',refreshAlbum);addEventListener('storage',refreshAlbum);
+</script><section class="portal-grid" aria-label="遊戲入口">
     <article class="game-card brawl">
-      <div class="card-art"><span class="island"></span><span class="castle">🏯</span><span class="mascot">🐼</span><span class="tone-mark">⚔️</span></div>
+      <div class="realm realm0" aria-hidden="true"><div class="islet"></div><img src="./public/assets/horde-castle-1.webp"><b>◷</b><i>✦</i></div>
       <div class="card-content"><span class="card-kicker">10 個區域・10 位英雄</span><h2>時鐘大亂鬥</h2><p>看時鐘答題，帶領隨扈擊敗魔王，依序挑戰十個冒險關卡。</p><div class="clock-actions"><a class="enter" href="./brawl.html">開始冒險 <span class="arrow">›</span></a><button id="resetGame" type="button">重置遊戲</button></div><div id="result" role="status"></div></div>
     </article>
     <a class="game-card math" href="./multiplication.html" aria-label="進入九九乘法英雄大軍">
-      <div class="card-art"><span class="island"></span><span class="castle">🏰</span><span class="mascot">🦸</span><span class="math-orbs"><span>９</span><span>×</span><span>⚔</span></span></div>
+      <div class="realm realm1" aria-hidden="true"><div class="islet"></div><img src="./public/assets/horde-castle-3.webp"><b>×</b><i>✦</i></div>
       <div class="card-content"><span class="card-kicker">乘法表・答題派英雄</span><h2>九九乘法英雄大軍</h2><p>從二的倍數一路挑戰到九的倍數，答對派出英雄迎戰怪物。</p><span class="enter">進入乘法戰場 <span class="arrow">›</span></span></div>
     </a>
     <a class="game-card horde" href="./horde.html" aria-label="進入數學英雄大軍">
-      <div class="card-art"><span class="island"></span><span class="castle">🏰</span><span class="mascot">🦸</span><span class="math-orbs"><span>＋</span><span>★</span><span>⚔</span></span></div>
-      <div class="card-content"><span class="card-kicker">大軍來襲・答題派英雄</span><h2>數學英雄大軍</h2><p>怪物大軍緩慢推進，答對數學題派出英雄，一次迎戰好幾隻怪物！</p><span class="enter">進入英雄戰場 <span class="arrow">›</span></span></div>
+      <div class="realm realm2" aria-hidden="true"><div class="islet"></div><img src="./public/assets/horde-castle-2.webp"><b>+</b><i>✦</i></div>
+      <div class="card-content"><span class="card-kicker">大軍來襲・答題派英雄</span><h2>數學英雄大軍</h2><p>怪物大軍緩慢推進，答對數學題派出英雄，一起守護城堡！</p><span class="enter">進入英雄戰場 <span class="arrow">›</span></span></div>
     </a>
     <a class="game-card tone" href="./tone.html" aria-label="進入聲調守衛戰">
-      <div class="card-art"><span class="island"></span><span class="castle">🏰</span><span class="mascot">🦊</span><span class="tone-mark">ˇ</span></div>
+      <div class="realm realm3" aria-hidden="true"><div class="islet"></div><img src="./public/assets/horde-castle-4.webp"><b>ˇ</b><i>✦</i></div>
       <div class="card-content"><span class="card-kicker">注音・聲調聽辨</span><h2>聲調守衛戰</h2><p>聽題目、辨認四聲與輕聲，放置聲調塔一起守住星星城堡。</p><span class="enter">進入聲調戰場 <span class="arrow">›</span></span></div>
     </a>
     <a class="game-card math" href="./math.html" aria-label="進入數學守衛戰" hidden>
@@ -62,7 +99,7 @@ form.onsubmit=e=>{
  e.preventDefault();
  if(code.value!=='1234'){error.textContent='確認碼錯誤，進度已保留。';code.select();return}
  try{localStorage.removeItem('hero-brawl:rpg:v1')}catch{error.textContent='無法清除存檔';return}
- dialog.close();result.textContent='已重置，請按「開始冒險」重新選角。';
+ dialog.close();refreshAlbum();result.textContent='已重置，請按「開始冒險」重新選角。';
 };
 })();
 </script>

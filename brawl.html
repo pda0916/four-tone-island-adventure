@@ -80,7 +80,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 #mathFeedback:empty{display:none}
 @media(max-width:360px){#mathDialog h2{font-size:13px}#mathDialog header button{font-size:13px;padding:5px}}
 @media(orientation:landscape) and (max-height:550px){#mathDialog[open]{width:94vw;max-width:740px;display:grid;grid-template-columns:44% 56%;align-items:center}#mathDialog #questionClock{grid-column:1;grid-row:1/5;width:min(100%,85svh)}#mathDialog header,#mathQuestion,#mathAnswers,#mathDialog .clock-key{grid-column:2}#mathFeedback{grid-column:1/3}}
-</style></head>
+</style><style>#rosterDialog{background:linear-gradient(#10263d99,#111e32f5),url('./public/assets/scene-01.webp') center/cover;border:2px solid #e5c688}#jobCards button{background:linear-gradient(#38506dc9,#172639ef);border:1px solid #ffda94;border-radius:16px;color:#fff2cc}#jobCards canvas{filter:drop-shadow(0 4px 5px #121a29)}</style></head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>時鐘大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
@@ -907,6 +907,7 @@ function askCombat(enemy){
       const victim=combatQuestion.enemy;
       combatQuestion=null;
       closeDialog($('mathDialog'));
+      if(victim.boss&&!victim.entrance){victim.entrance=true;gameSound('lightning');effect(victim.x,victim.y-80,'#ffe39c','魔王現身！',victim.x,victim.y-80,false,1.4)}
       if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;if(victim.boss)victim.quizRemaining=10;if(distance(player,victim)<=stats().reach)strike(victim,stats());note(victim.boss?'答對了！繼續攻擊，10 秒後再讀時鐘。':'答對了！持續攻擊這隻怪物。');}
     };
     $('mathAnswers').append(button);
@@ -935,7 +936,7 @@ function readSave(){
 function save(){
   if(!player)return;
   try{localStorage.setItem(storeKey,JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
-    coins:player.coins,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,clearedAreas:[...clearedAreas],job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
+    coins:player.coins,forge:player.forge,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,clearedAreas:[...clearedAreas],job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
 }
 function note(text){$('message').textContent=text;}
 function maxHealth(){return 30*(armorBonus('health')+professions[player.hero].life+(player.lv-1)*13);}
@@ -953,6 +954,24 @@ function levelResistance(enemy){
   return 1/(1+Math.min(2,Math.max(0,enemy.level-player.lv-1)*.12));
 }
 const bossHpByLevel=[300,10000,15000,20000,25000,30000,35000,40000,45000,50000];
+// CC0 SpriteCanvas, https://spritecanvas.com/free-sprite-sheets/
+const wildSheets=[
+ ['slime','晶露史萊姆',178,164,104,153,12,21],
+ ['mushroom','跳跳菇',221,156,102,143,12,19],
+ ['goblin','巡林哥布林',298,291,148,256,20,26],
+ ['golem','岩石巨人',288,301,149,271,20,28]
+];
+function animateWild(enemy,size){
+  if(!enemy.wild)return false;
+  const sheet=wildSheets[enemy.wild-1], [slug,,w,h,x,y,walk,attack]=sheet;
+  const casting=enemy.attack>0,action=casting?'attack':'walk';
+  const image=sheet[action] ||= art('brawl/motion/'+slug+'/'+slug+'-'+action+'.png');
+  if(!image.naturalWidth)return false;
+  const frame=casting?clamp(Math.floor((1-enemy.attack/1.05)*attack),0,attack-1):Math.floor(aliveTime*11+enemy.id)%walk;
+  const scale=size*1.16/h;
+  ctx.drawImage(image,(frame%8)*w,Math.floor(frame/8)*h,w,h,-x*scale,-y*scale,w*scale,h*scale);
+  return true;
+}
 function createMonsters(){
   const points=[];
   const bossSpawn=zones[area].bossSpawn;
@@ -965,9 +984,10 @@ function createMonsters(){
   return points.map(([x,y],id)=>{
     const {rank,enemies}=zones[area], [type,name]=enemies[id%5===4?1:0];
     const boss=id===points.length-1;
+    const wild=!boss&&id%4===1?[1,2,1,3,4,2,3,4,2,3][area]:0;
     const level=1+(rank-1)*3+(rank===1?(boss?1:0):boss?2:id%3);
     const max=boss?bossHpByLevel[rank-1]:Math.round((40+5*(level-1))*(2.7+.24*(rank-1))*(1+.06*(id%4)));
-    return {id,x,y,originX:x,originY:y,rank,level,type:boss?enemies[0][0]:type,name:boss?zones[area].name+'魔王':name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
+    return {id,x,y,originX:x,originY:y,rank,level,wild,type:boss?enemies[0][0]:type,name:boss?zones[area].name+'魔王':wild?wildSheets[wild-1][1]:name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
   });
 }
 function openDialog(dialog){
@@ -983,7 +1003,7 @@ function enter(hero,record=null,initialJob="melee"){
   const owned=new Set(['focus',...(record?.owned||[]).filter(k=>Object.hasOwn(gear,k))]);
   const x=finite(record?.x,home.x),y=finite(record?.y,home.y);
   const job=heroJobs[record?.job]?record.job:initialJob;applyHeroJob(job);
-  player={job,hero,x:clamp(x,55,world.w-55),y:clamp(y,55,world.h-55),face:1,
+  player={job,hero,forge:record?.forge||{},x:clamp(x,55,world.w-55),y:clamp(y,55,world.h-55),face:1,
     lv:clamp(Math.floor(finite(record?.lv,1)),1,999),xp:Math.max(0,finite(record?.xp,0)),
     coins:Math.max(0,finite(record?.coins,60)),owned,weapon:owned.has(record?.weapon)&&compatibleGear(hero,record.weapon)?record.weapon:'focus',
     kills:Math.max(0,finite(record?.kills,0)),hp:0,pose:0,attack:0,hit:0,walk:false};
@@ -1010,9 +1030,13 @@ function compatibleGear(hero,key){
   if(hero===protagonistIndex&&item&&key!=='focus'){const job=professions[hero].role===heroJobs.ranged.name&&'ranged'||professions[hero].role===heroJobs.mage.name&&'mage'||'melee';const type=item.job||(item.icon==='🏹'?'ranged':'melee');return job===type;}
   return Boolean(item&&(key==='focus'||roster[hero].range<125||item.reach>=260));
 }
+const rarities=['普通','精良','稀有','史詩','傳說','神話'],hues=['#ffffff','#82f5af','#79caff','#ce9dff','#ffbc62','#ff829e'];
+function grade(key){return [0,45,90,140,200,260].filter(n=>(gear[key]||armorItems[key]).price>=n).length-1}
+function upgradeBonus(key){return (player.forge?.[key]||0)*4}
+function setBonus(){return Math.floor(Object.keys(player.equipment||{}).length/3)*5}
 function stats(){
   const hero=roster[player.hero], weapon=gear[player.weapon], bow=weapon.icon==='🏹';
-  return {hero,weapon,bow,reach:weapon.reach??Math.max(88,hero.range),power:hero.power+weapon.bonus+(player.lv-1)*5,
+  return {hero,weapon,bow,reach:weapon.reach??Math.max(88,hero.range),power:hero.power+weapon.bonus+upgradeBonus(player.weapon)+setBonus()+(player.lv-1)*5,
     cooldown:Math.max(.95,hero.cooldown*(bow?1.12:1))/1.3,speed:168+(hero.speed-100)*.7};
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
@@ -1067,7 +1091,7 @@ function drawRock(rock){
  const index=(area===3||area===6||area===7)?2:area===5?3:Math.floor(worldRand(x)*2);
  const image=sceneryArt[index],width=index===2?r*3.8:r*4.8,height=index===2?r*3:r*6;
  shadow(x,y,r);
- if(image.naturalWidth){ctx.save();ctx.filter=area===4?'brightness(1.5) saturate(.35)':area===8?'hue-rotate(35deg)':area===5?'hue-rotate(90deg)':'';ctx.drawImage(image,x-width/2,y-height+12,width,height);ctx.restore();}
+ if(image.naturalWidth){ctx.save();if(index!==2){ctx.translate(x,y);ctx.rotate(.025*Math.sin(aliveTime*2+x));ctx.translate(-x,-y)}ctx.filter=area===4?'brightness(1.5) saturate(.35)':area===8?'hue-rotate(35deg)':area===5?'hue-rotate(90deg)':'';ctx.drawImage(image,x-width/2,y-height+12,width,height);ctx.restore();}
 }
 function nearestEnemy(origin,range){
   let nearest=null,min=range;
@@ -1092,6 +1116,7 @@ function awardRandomHero(){
 }
 function defeat(enemy,victoryDelay=0){
   gameSound(enemy.boss?'victory':'defeat');
+  for(let j=0;j<7;j++)effect(enemy.x,enemy.y-32,'#fff4ac','✦',enemy.x+Math.cos(j*2.4)*46,enemy.y-44+Math.sin(j*2.4)*38,true,.72);
   enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:28);if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
   const multiplier=enemy.boss?5:1;
   const gained=(21+enemy.rank*8)*multiplier, coins=(10+enemy.rank*4)*multiplier;
@@ -1160,10 +1185,10 @@ function strike(enemy,data){
     }
   }
   hits.forEach((victim,i)=>{
-    const damage=Math.round(data.power*levelResistance(victim)*(victim.mark>0?1.2:1)*(i?(splash?.ratio||.6):1));
+    const critical=Math.random()<.12;const damage=Math.round((critical?1.5:1)*data.power*levelResistance(victim)*(victim.mark>0?1.2:1)*(i?(splash?.ratio||.6):1));
     victim.hp-=damage;victim.hit=victim.boss?.45:.19;
     if(data.hero.slow&&player.weapon==='focus')victim.slow=data.hero.slow.duration;
-    effect(player.x,player.y-31,data.hero.color,String(damage),victim.x,victim.y-23,data.bow||data.reach>125);
+    effect(player.x,player.y-31,critical?"#ffca45":data.hero.color,(critical?"暴擊！":"")+damage,victim.x,victim.y-23,data.bow||data.reach>125);
     if(victim.hp<=0)defeat(victim,victim.boss?1250:0);
   });
 }
@@ -1220,13 +1245,14 @@ function tick(dt){
   for(const enemy of monsters){
     if(enemy.hp<=0){
       if(aliveTime>enemy.respawn&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>230){
-        enemy.pursuing=false;enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.burn=0;enemy.frozen=0;enemy.mark=0;enemy.shock=0;enemy.drain=0;enemy.combo=0;enemy.snipe=0;enemy.returning=false;
+        enemy.entrance=false;enemy.enraged=false;enemy.pursuing=false;enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.burn=0;enemy.frozen=0;enemy.mark=0;enemy.shock=0;enemy.drain=0;enemy.combo=0;enemy.snipe=0;enemy.returning=false;
       }
       continue;
     }
     for(const status of ['shock','drain','combo','snipe'])enemy[status]=Math.max(0,(enemy[status]||0)-dt);
     enemy.mark=Math.max(0,(enemy.mark||0)-dt);enemy.frozen=Math.max(0,(enemy.frozen||0)-dt);
     if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;enemy.hp-=6;effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
+    if(enemy.boss&&enemy.hp<=enemy.max/2&&!enemy.enraged){enemy.enraged=true;gameSound('fire');effect(enemy.x,enemy.y-86,'#ffbe67','第二階段',enemy.x,enemy.y-86,false,1.6)}
     if(enemy.frozen>0)continue;
     const d=distance(enemy,player);
     const leash=enemy.boss?1200:210;
@@ -1250,7 +1276,7 @@ function tick(dt){
       if(Math.abs(player.x-enemy.x)>2)enemy.face=Math.sign(player.x-enemy.x);
       if(!enemy.attack){
         const firstBoss=enemy.boss&&enemy.rank===1;
-        enemy.attack=firstBoss?1.6:1.05;
+        enemy.attack=(firstBoss?1.6:1.05)*(enemy.enraged?.8:1);
         const baseDamage=Math.max(1,Math.round((10+enemy.rank*5)*2*(firstBoss?1:enemy.boss?1.9:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'));
         const damageScale=(enemy.boss?1:1+(enemy.rank-1)*.05)/levelResistance(enemy);
         const damage=Math.max(1,Math.round(baseDamage/2*(companions.some(c=>c.hero===6)?.8:1)*damageScale));
@@ -1329,7 +1355,7 @@ function renderItems(){
     row.append(desc,action);
     if(shop&&owned&&key!=='focus'){
       const sell=document.createElement('button');sell.textContent='出售 '+Math.floor(item.price/2);
-      sell.onclick=()=>{if(!nearbyShop()||!player.owned.has(key))return;player.owned.delete(key);if(player.weapon===key)player.weapon='focus';player.coins+=Math.floor(item.price/2);save();hud();renderItems();};
+      sell.onclick=()=>{if(!nearbyShop()||!player.owned.has(key))return;player.owned.delete(key);delete player.forge[key];if(player.weapon===key)player.weapon='focus';player.coins+=Math.floor(item.price/2);save();hud();renderItems();};
       row.append(sell);
     }
     list.append(row);
@@ -1338,7 +1364,7 @@ function renderItems(){
   decorateShop();renderPaperdoll();if(itemMode!=='shop')renderInventoryGrid();
 }
 function equipBestOwned(){
- const weapons=[...player.owned].filter(key=>compatibleGear(player.hero,key)).sort((a,b)=>gear[b].bonus-gear[a].bonus||(gear[b].reach||0)-(gear[a].reach||0));
+ const weapons=[...player.owned].filter(key=>compatibleGear(player.hero,key)).sort((a,b)=>gear[b].bonus+upgradeBonus(b)-gear[a].bonus-upgradeBonus(a)||(gear[b].reach||0)-(gear[a].reach||0));
  player.weapon=weapons[0]||'focus';
  for(const slot of Object.keys(equipmentSlots).filter(slot=>slot!=='weapon')){
   const choices=[...player.armors].filter(key=>armorSlot(key)===slot).sort((a,b)=>(armorItems[b].defense*10+armorItems[b].health)-(armorItems[a].defense*10+armorItems[a].health));
@@ -1350,7 +1376,12 @@ function equipBestOwned(){
 function renderPaperdoll(){
  const root=$('paperdoll');root.replaceChildren();root.hidden=itemMode==='shop';if(root.hidden)return;
  const heading=document.createElement('div');heading.className='doll-heading';heading.textContent='人物裝備 · 防禦 '+armorBonus('defense')+' · 生命 '+maxHealth();root.append(heading);
- const roleName=document.createElement('strong');roleName.textContent=heroJobs[player.job].name;root.append(roleName);const escorts=document.createElement('button');escorts.textContent='隨扈隊伍 '+companions.length+' / 10';escorts.className='auto-equip';escorts.onclick=()=>openItems('escorts');root.append(escorts);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
+ const roleName=document.createElement('strong');roleName.textContent=heroJobs[player.job].name;root.append(roleName);
+ const forge=document.createElement('button'),key=player.weapon,level=player.forge[key]||0,cost=50*(level+1);
+ forge.className='auto-equip';forge.textContent=gear[key].name+' +'+level+(level>=5?' · 已滿級':' ｜ '+cost+' 金幣強化 · 傷害 +4');
+ forge.disabled=level>=5||player.coins<cost;
+ forge.onclick=()=>{if(player.weapon!==key||(player.forge[key]||0)!==level||player.coins<cost||level>=5)return;player.coins-=cost;player.forge[key]=level+1;gameSound('star');save();hud();renderItems()};
+ const set=document.createElement('small');set.textContent='每穿 3 件防具，傷害 +5 ・ 目前 +'+setBonus()+' ｜ 出售武器會移除強化';root.append(forge,set);const escorts=document.createElement('button');escorts.textContent='隨扈隊伍 '+companions.length+' / 10';escorts.className='auto-equip';escorts.onclick=()=>openItems('escorts');root.append(escorts);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
  const jobInfo=document.createElement('details');jobInfo.className='job-info';const job=heroJobs[player.job]||heroJobs.melee;const summary=document.createElement('summary');summary.textContent='推薦裝備與職業能力';const info=document.createElement('p');info.textContent='基礎生命 '+(job.life*30)+' · 傷害 '+job.power+' · 射程 '+job.range+' · 攻擊間隔 '+job.cooldown+' 秒（攻速加成前） · 減傷 '+Math.round(job.armor*100)+'%。推薦：'+job.recommend;jobInfo.append(summary,info);root.append(jobInfo);
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
@@ -1381,7 +1412,7 @@ function decorateShop(){
   const action=buttons.find(b=>b!==sell);
   const itemTitle=row.querySelector('strong')?.textContent||row.firstElementChild?.textContent||'';
   const itemEntry=[...Object.entries(gear),...Object.entries(armorItems)].find(([key,item])=>itemTitle.includes(item.name));
-  if(itemEntry){const [key,item]=itemEntry;row.dataset.itemKey=key;const details=document.createElement('details');details.className='item-ability';const summary=document.createElement('summary');summary.textContent=item.icon+' 查看能力';const text=document.createElement('p');const type=item.job||(item.reach>=260?'ranged':'melee');text.textContent=item.bonus!==undefined?'傷害 +'+item.bonus+' · 射程 '+(item.reach||'依職業')+' · '+(key==='focus'?'所有職業':heroJobs[type].name)+'適用':'防禦 +'+item.defense+' · 生命 +'+item.health+' · 所有職業適用';if(item.bonus!==undefined&&compatibleGear(player.hero,key))text.textContent+=' · ★ 適合目前職業';details.append(summary,text);row.append(details);}
+  if(itemEntry){const [key,item]=itemEntry;row.dataset.itemKey=key;const tier=grade(key);row.style.borderLeft='5px solid '+hues[tier];const quality=document.createElement('small');quality.textContent=rarities[tier]+(upgradeBonus(key)?' · 強化傷害 +'+upgradeBonus(key):'');row.prepend(quality);const details=document.createElement('details');details.className='item-ability';const summary=document.createElement('summary');summary.textContent=item.icon+' 查看能力';const text=document.createElement('p');const type=item.job||(item.reach>=260?'ranged':'melee');text.textContent=item.bonus!==undefined?'傷害 +'+item.bonus+' · 射程 '+(item.reach||'依職業')+' · '+(key==='focus'?'所有職業':heroJobs[type].name)+'適用':'防禦 +'+item.defense+' · 生命 +'+item.health+' · 所有職業適用';if(item.bonus!==undefined&&compatibleGear(player.hero,key))text.textContent+=' · ★ 適合目前職業';details.append(summary,text);row.append(details);}
 if(sell){sell.classList.add('sell-action');sell.hidden=itemTab!=='sell';}if(action){action.classList.add('buy-action');action.hidden=shop&&!heroShop&&itemTab==='sell';}
   const equipped=action&&['已裝備','卸下'].includes(action.textContent);if(equipped)row.classList.add('equipped');
   const state=document.createElement('small');state.className='item-state';state.textContent=equipped?'✓ 目前裝備':sell?'✓ 背包已擁有':action?.disabled?(heroShop?'已招募或金幣不足':'金幣不足或職業不適用'):heroShop?'小英雄夥伴':'可使用裝備';row.append(state);
@@ -1531,7 +1562,8 @@ function riverBlocked(x,y){return !hotZone(x,y)&&!onBridge(y)&&Math.abs(x-riverX
 const houseCache=new Map();
 function houseData(){if(!houseCache.has(area)){const boss=zones[area].bossSpawn;const homes=Array.from({length:64},(_,i)=>({x:620+worldRand(i+area*41+1900)*5100,y:550+worldRand(i+area*71+2100)*3600,style:i%3})).filter(h=>!hotZone(h.x,h.y)&&Math.hypot(h.x-boss[0],h.y-boss[1])>300&&!nearBridge(h.x,h.y,65,48)&&!riverBlocked(h.x,h.y)&&!ponds().some(p=>Math.hypot((h.x-p.x)/p.rx,(h.y-p.y)/p.ry)<1.7)&&!obstaclesForArea().some(o=>Math.hypot(o.x-h.x,o.y-h.y)<110));houseCache.set(area,homes.filter((h,index)=>!homes.slice(0,index).some(other=>Math.hypot(h.x-other.x,h.y-other.y)<180)));}return houseCache.get(area);}
 function drawCottage(h){
- const {x,y,style}=h;if(tinyTownPreview&&area===0){shadow(x,y,65);drawTinyTownHouse(ctx,x,y,style%2);return;}shadow(x,y,65);ctx.save();ctx.translate(x,y);
+ const {x,y,style}=h;
+ ctx.save();ctx.fillStyle='#fffae586';for(let j=0;j<4;j++){const t=(aliveTime*.42+j/4)%1;ctx.globalAlpha=1-t;ctx.beginPath();ctx.arc(x+33+12*t+5*Math.sin(t*9),y-110-t*54,4+t*10,0,Math.PI*2);ctx.fill()}ctx.restore();if(tinyTownPreview&&area===0){shadow(x,y,65);drawTinyTownHouse(ctx,x,y,style%2);return;}shadow(x,y,65);ctx.save();ctx.translate(x,y);
  ctx.fillStyle=area===4?'#e6e8e8':['#dcc5a0','#d4d9b6','#c7c5d7'][style];ctx.fillRect(-48,-71,96,71);ctx.strokeStyle='#756f68';ctx.lineWidth=3;ctx.strokeRect(-48,-71,96,71);
  ctx.fillStyle=['#79524d','#548383','#70678f'][area%3];ctx.beginPath();ctx.moveTo(-64,-65);ctx.lineTo(0,-119);ctx.lineTo(64,-65);ctx.closePath();ctx.fill();ctx.strokeStyle='#f2d8a0';ctx.stroke();
  ctx.strokeStyle='#ffffff30';ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-48+i*12,-76-i*9);ctx.lineTo(48-i*12,-76-i*9);ctx.stroke();}
@@ -1597,6 +1629,7 @@ function shadow(x,y,w,shade='#25352969'){
 }
 function drawShop(shop){
   const {x,y}=shop;
+  ctx.save();ctx.shadowColor='#ffe295';ctx.shadowBlur=12;ctx.fillStyle='#ffdf9166';ctx.beginPath();ctx.ellipse(x,y,64+Math.sin(aliveTime*3)*4,18,0,0,Math.PI*2);ctx.fill();ctx.restore();
   if(tinyTownPreview&&area===0){const color=shop.heroes?'#8f62b8':shop.armor?'#3784b2':'#cd8a36',icon=shop.heroes?'🧙':shop.armor?'🛡️':'⚔️';shadow(x,y,58);drawTinyTownHouse(ctx,x,y,shop.armor?1:0);ctx.fillStyle=color;ctx.fillRect(x+32,y-86,28,28);ctx.strokeStyle='#fff0bb';ctx.lineWidth=2;ctx.strokeRect(x+32,y-86,28,28);ctx.font='20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,x+46,y-72);label(shop.name,x,y+18,'#fff0bb','800 14px system-ui');return;}
   shadow(x,y,69);
   if(fortsArt.naturalWidth)ctx.drawImage(fortsArt,0,0,350,362,x-66,y-131,132,135);
@@ -1642,14 +1675,21 @@ function drawEnemySkills(enemy,size){
  ctx.restore();
 }
 function drawEnemy(enemy){
+  if(enemy.boss&&enemy.hp>0){
+    ctx.save();ctx.translate(enemy.x,enemy.y);ctx.scale(1,.45);ctx.rotate(aliveTime*.45);ctx.strokeStyle=enemy.enraged?'#ff633b':'#cdb0ff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(0,0,107,0,Math.PI*2);ctx.stroke();ctx.beginPath();for(let i=0;i<=5;i++)ctx.lineTo(Math.cos(i*2.513)*102,Math.sin(i*2.513)*102);ctx.stroke();ctx.restore();
+  }
   const {x,y}=enemy,img=enemy.boss?bossKingArt:enemyArt(enemy.type||1),size=enemy.boss?144:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
   shadow(x,y,size*.38);
   ctx.save();ctx.translate(x,y+(enemy.attack>.9?3:Math.sin(aliveTime*5+enemy.id)*2));ctx.scale(enemy.face,1);
-  if(enemy.hit>0)ctx.filter='brightness(1.45)';
+  if(enemy.attack>.82){ctx.translate(9,-4);ctx.rotate(.13)}
+  if(enemy.hit>0)ctx.translate(Math.sin(aliveTime*65)*4,0);
+  if(enemy.enraged){ctx.shadowBlur=16;ctx.shadowColor='#ff4d24'}if(enemy.hit>0)ctx.filter='brightness(1.45)';
   if(img.naturalWidth&&enemy.boss){
     if(!bossKingBounds){const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const c=canvas.getContext('2d');c.drawImage(img,0,0);const pixels=c.getImageData(0,0,canvas.width,canvas.height).data;let l=canvas.width,t=canvas.height,r=0,b=0;for(let py=0;py<canvas.height;py++)for(let px=0;px<canvas.width;px++)if(pixels[(py*canvas.width+px)*4+3]>128){l=Math.min(l,px);t=Math.min(t,py);r=Math.max(r,px);b=Math.max(b,py);}bossKingBounds=[l,t,r-l+1,b-t+1];}
     const [sx,sy,sw,sh]=bossKingBounds,width=size*sw/sh;ctx.drawImage(img,sx,sy,sw,sh,-width/2,-size,width,size);
   }
+  else if(animateWild(enemy,size)){}
   else if(img.naturalWidth)ctx.drawImage(img,-size/2,-size,size,size);
   else label('👾',0,-12,'#f3d8ca','31px system-ui');
   ctx.restore();
@@ -1662,6 +1702,8 @@ function drawEnemy(enemy){
   if(enemy===target){ctx.strokeStyle='#ffe58c';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+1,29,10,0,0,Math.PI*2);ctx.stroke();}
 }
 function drawDrop(drop){
+  const light=hues[grade(drop.item)],beam=ctx.createLinearGradient(0,drop.y-90,0,drop.y);
+  beam.addColorStop(0,light+'00');beam.addColorStop(1,light+'bb');ctx.fillStyle=beam;ctx.fillRect(drop.x-7,drop.y-90,14,90);
   const glow=ctx.createRadialGradient(drop.x,drop.y,0,drop.x,drop.y,27);
   glow.addColorStop(0,'#fff2ad9e');glow.addColorStop(1,'#ffe49600');
   ctx.fillStyle=glow;ctx.fillRect(drop.x-28,drop.y-28,56,56);
@@ -1675,6 +1717,15 @@ function draw(){
   const left=-view.dx/view.zoom,top=-view.dy/view.zoom,right=left+view.w/view.zoom,bottom=top+view.h/view.zoom;
   const onScreen=thing=>thing.x>left-135&&thing.x<right+135&&thing.y>top-100&&thing.y<bottom+160;
   ground(left,top,right,bottom);
+  ctx.save();
+  for(let i=0;i<30;i++){
+    const px=left+((i*.618+aliveTime*.016)%1)*(right-left),py=top+((i*.337+aliveTime*(area===4?.09:.014))%1)*(bottom-top);
+    ctx.globalAlpha=.55+.35*Math.sin(i+aliveTime*2);ctx.fillStyle=area===4?'white':area===7?'#ff8838':'#fffcaa';
+    ctx.beginPath();ctx.arc(px,py,1.5+i%3,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=.55;ctx.strokeStyle='#e4ffff';ctx.lineWidth=2;
+  for(let y=top+aliveTime*35%45;y<bottom;y+=45){const x=riverX(y)+Math.sin(y*.04)*44;if(x>left&&x<right&&!onBridge(y)){ctx.beginPath();ctx.ellipse(x,y,14,4,0,0,Math.PI);ctx.stroke()}}
+  ctx.restore();
   if(destination&&onScreen(destination)){
     ctx.strokeStyle='#ffe6aedd';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(destination.x,destination.y,11,5,0,0,Math.PI*2);ctx.stroke();
   }
@@ -1707,6 +1758,7 @@ function draw(){
   for(const gate of gates){
     if(!onScreen(gate))continue;
     shadow(gate.x,gate.y,36,'#22174074');
+    ctx.save();ctx.translate(gate.x,gate.y-15);ctx.rotate(aliveTime*1.5);ctx.strokeStyle='#f4d9ff';ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.beginPath();ctx.arc(0,0,29,0,Math.PI*2);ctx.stroke();ctx.restore();
     const glow=ctx.createRadialGradient(gate.x,gate.y-13,2,gate.x,gate.y-13,34);
     glow.addColorStop(0,'#f7deff');glow.addColorStop(.35,'#aa72ed');glow.addColorStop(1,'#361d6b00');
     ctx.fillStyle=glow;ctx.fillRect(gate.x-40,gate.y-53,80,82);
@@ -1715,6 +1767,7 @@ function draw(){
   }
   // Keep the protagonist in front of scenery and escorts so the head stays visible.
   if(player){
+      if(setBonus()){ctx.save();ctx.translate(player.x,player.y);ctx.scale(1,.38);ctx.rotate(aliveTime);ctx.strokeStyle='#ffe290';ctx.lineWidth=4;ctx.setLineDash([14,7]);ctx.beginPath();ctx.arc(0,0,37,0,Math.PI*2);ctx.stroke();ctx.restore()}
       const data=roster[player.hero],pose=player.attackAnimation>0?1:0;
       shadow(player.x,player.y,27,'#234a42a9');
       ctx.strokeStyle='#c0fff2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y+2,25,8,0,0,Math.PI*2);ctx.stroke();
@@ -1734,6 +1787,12 @@ function draw(){
     }
     if(item.text)label(item.text,item.tx,item.ty-19-t*28,item.color);
     ctx.globalAlpha=1;
+  }
+  const boss=target?.boss&&target.hp>0?target:null;
+  if(boss){
+    ctx.save();ctx.setTransform(view.dpr,0,0,view.dpr,0,0);const w=Math.min(300,view.w*.62),x=(view.w-w)/2,y=view.h-22;
+    ctx.fillStyle='#190f2cce';ctx.fillRect(x-4,y-21,w+8,37);ctx.fillStyle='#592943';ctx.fillRect(x,y,w,10);ctx.fillStyle=boss.enraged?'#ff5341':'#ffbf55';ctx.fillRect(x,y,w*boss.hp/boss.max,10);
+    label((boss.enraged?'🔥 第二階段 ':'👑 ')+boss.name+' '+Math.ceil(boss.hp)+' / '+boss.max,view.w/2,y-5,'#fff1be','bold 13px system-ui');ctx.restore()
   }
 }
 function drawMap(){
