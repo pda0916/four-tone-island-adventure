@@ -77,7 +77,9 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <section style="padding:18px;text-align:center">
 <p id="welcome"></p><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
 <button class="primary" id="resume" hidden>繼續冒險</button>
-</section></dialog>
+<button id="resetGame" hidden>重置遊戲</button>
+<form id="resetForm" hidden><p>將清除角色、裝備、隨扈和關卡進度。請輸入 1234 確認。</p>
+<input aria-label="重置確認碼" inputmode="numeric" autocomplete="off" style="width:100px"><button>確認重置</button><button type="button" id="cancelReset">取消</button><p role="alert" id="resetError"></p></form></section></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
 <dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
 <dialog id="stageVictory"><h2 id="stageVictoryTitle"></h2><p id="stageVictoryText" style="margin:18px 0"></p><button class="primary" id="nextStage">前往下一關</button><button id="stayStage">留在此關探索</button></dialog><dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><svg id="questionClock" viewBox="0 0 300 300" role="img" aria-label="請觀察鐘面上的時針與分針"></svg><p class="clock-key"><span>橘色短針：時針</span>　<span>藍色長針：分針</span></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
@@ -900,7 +902,7 @@ function monsterColor(gap){
 function levelResistance(enemy){
   return 1/(1+Math.min(2,Math.max(0,enemy.level-player.lv-1)*.12));
 }
-const bossHpByLevel=[600,20000,30000,40000,50000,60000,70000,80000,90000,100000];
+const bossHpByLevel=[300,10000,15000,20000,25000,30000,35000,40000,45000,50000];
 function createMonsters(){
   const points=[];
   const bossSpawn=zones[area].bossSpawn;
@@ -1773,10 +1775,11 @@ const rest=document.createElement('script');
 rest.src='./game-rest.js?v=8';rest.onerror=()=>{rest.onerror=null;rest.src='./public/game-rest.js?v=8';};
 document.head.append(rest);
 size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
+const form=$('resetForm'),code=form.querySelector('input');
 function showHome(){
   const current=heroJobs[saved?.job]?saved.job:'melee';
   $('welcome').textContent=saved?'目前角色 · '+heroJobs[current].name+' Lv.'+saved.lv:'選擇主角開始冒險，選定後需重置才能更換。';
-  $('resume').hidden=!saved;
+  $('resume').hidden=$('resetGame').hidden=!saved;
   $('jobCards').replaceChildren();
   for(const [key,job] of Object.entries(heroJobs)){
     if(saved&&key!==current)continue;
@@ -1792,6 +1795,14 @@ function showHome(){
   }
   openDialog($('rosterDialog'));
 }
+$('resetGame').onclick=()=>{form.hidden=false;code.focus()};
+$('cancelReset').onclick=()=>{form.hidden=true;code.value='';$('resetError').textContent=''};
+form.onsubmit=e=>{
+  e.preventDefault();
+  if(code.value!=='1234'){$('resetError').textContent='確認碼錯誤，進度已保留。';code.select();return}
+  try{localStorage.removeItem(storeKey)}catch{$('resetError').textContent='無法清除存檔';return}
+  saved=null;$('cancelReset').click();showHome();
+};
 showHome();
 document.addEventListener('pointerdown',()=>{if(musicOn)startMusic();},{once:true});
 </script>
