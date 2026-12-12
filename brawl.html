@@ -1405,14 +1405,13 @@ function interact(){
 }
 function openZones(){
   const canTravel=Boolean(nearbyGate());
-  $('zoneHint').textContent=canTravel?'選擇你要傳送的區域。':'走到小地圖上紫色標記的傳送門，即可前往其他區域。點圖片可看完整場景。';
+  $('zoneHint').textContent=canTravel?'選擇你要傳送的區域。':'走到小地圖上紫色標記的傳送門，即可前往其他區域。';
   const list=$('zoneList');
   list.replaceChildren();
   zones.forEach((zone,index)=>{
     const card=document.createElement('article');card.className='zone-card';
     const image=zoneImage(index);image.alt=zone.name+'場景';image.decoding='async';
-    const preview=document.createElement('a');preview.className='scene-image';preview.target='_blank';preview.rel='noopener';
-    preview.href=image.src;image.addEventListener('load',()=>{preview.href=image.src;},{once:true});preview.append(image);
+    const preview=document.createElement('div');preview.className='scene-image';preview.style.pointerEvents='none';image.draggable=false;preview.append(image);
     const contents=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('small');
     title.textContent=(index+1)+' · '+zone.name;
     detail.textContent='敵人難度 '+zone.rank+'／10 · '+zone.enemies.map(enemy=>enemy[1]).join('、');
