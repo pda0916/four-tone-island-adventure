@@ -16,10 +16,10 @@
   <div class="brand"><span class="brand-icon">🌟</span><span>星星守衛基地</span><span style="color:#b7dce5;font-weight:700">・遊戲大廳</span></div>
   <section class="hero"><span class="spark">✨</span><h1>今天想玩哪一場？</h1><p>練習聲調、派出數學英雄，或踏上星野冒險。</p></section>
   <section class="portal-grid" aria-label="遊戲入口">
-    <a class="game-card brawl" href="./brawl.html" aria-label="進入時鐘大亂鬥">
+    <article class="game-card brawl">
       <div class="card-art"><span class="island"></span><span class="castle">🏯</span><span class="mascot">🐼</span><span class="tone-mark">⚔️</span></div>
-      <div class="card-content"><span class="card-kicker">10 個區域・10 位英雄</span><h2>時鐘大亂鬥</h2><p>看時鐘答題，帶領隨扈擊敗魔王，依序挑戰十個冒險關卡。</p><span class="enter">開始冒險 <span class="arrow">›</span></span></div>
-    </a>
+      <div class="card-content"><span class="card-kicker">10 個區域・10 位英雄</span><h2>時鐘大亂鬥</h2><p>看時鐘答題，帶領隨扈擊敗魔王，依序挑戰十個冒險關卡。</p><div class="clock-actions"><a class="enter" href="./brawl.html">開始冒險 <span class="arrow">›</span></a><button id="resetGame" type="button">重置遊戲</button></div><div id="result" role="status"></div></div>
+    </article>
     <a class="game-card math" href="./multiplication.html" aria-label="進入九九乘法英雄大軍">
       <div class="card-art"><span class="island"></span><span class="castle">🏰</span><span class="mascot">🦸</span><span class="math-orbs"><span>９</span><span>×</span><span>⚔</span></span></div>
       <div class="card-content"><span class="card-kicker">乘法表・答題派英雄</span><h2>九九乘法英雄大軍</h2><p>從二的倍數一路挑戰到九的倍數，答對派出英雄迎戰怪物。</p><span class="enter">進入乘法戰場 <span class="arrow">›</span></span></div>
@@ -50,5 +50,27 @@
   };
   document.head.append(restScript);
 </script>
-</body>
+<dialog id="clockReset"><h2>重置時鐘大亂鬥</h2><form id="resetForm"><p>將清除角色、裝備、隨扈和關卡進度。請輸入 1234 確認。</p>
+<input aria-label="重置確認碼" inputmode="numeric" autocomplete="off" style="width:100px"><button>確認重置</button><button type="button" id="cancelReset">取消</button><p role="alert" id="resetError"></p></form></dialog>
+<style>#resetGame,#clockReset button,#clockReset input{font:inherit;font-size:16px;padding:10px 15px;border:1px solid #7392ad;border-radius:16px;background:#fff;color:#193753;margin:4px;cursor:pointer}#clockReset{margin:auto;width:min(90vw,390px);padding:22px;border:0;border-radius:22px;color:#193753;line-height:1.6}#clockReset::backdrop{background:#14253aaa}#resetError{color:#a32e27}#clockReset button:first-of-type{background:#254b70;color:white}</style>
+<script>
+(()=>{
+const dialog=document.getElementById('clockReset'),form=dialog.querySelector('form'),code=form.querySelector('input'),error=document.getElementById('resetError'),result=document.getElementById('result');
+document.getElementById('resetGame').onclick=()=>{result.textContent=error.textContent=code.value='';dialog.showModal();code.focus()};
+document.getElementById('cancelReset').onclick=()=>dialog.close();
+form.onsubmit=e=>{
+ e.preventDefault();
+ if(code.value!=='1234'){error.textContent='確認碼錯誤，進度已保留。';code.select();return}
+ try{localStorage.removeItem('hero-brawl:rpg:v1')}catch{error.textContent='無法清除存檔';return}
+ dialog.close();result.textContent='已重置，請按「開始冒險」重新選角。';
+};
+})();
+</script>
+<style>
+.clock-actions{display:flex;justify-content:center;align-items:center;gap:9px;white-space:nowrap}
+.clock-actions a{text-decoration:none;padding:8px 12px;gap:4px}
+.clock-actions a::after{content:"";position:absolute;inset:0}
+.clock-actions #resetGame{position:relative;z-index:2;margin:0;min-height:48px;border:0;border-radius:15px;background:#e1edf4;color:#24405a;font-weight:800;padding:8px 11px;box-shadow:0 4px #7993a8}
+#result:not(:empty){margin-top:12px}
+</style></body>
 </html>
