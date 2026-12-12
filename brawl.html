@@ -1149,12 +1149,12 @@ function tick(dt){
   }
   companions.forEach((ally,index)=>{
     ally.pose=Math.max(0,ally.pose-dt);ally.cooldown=Math.max(0,(ally.cooldown||0)-dt);ally.skillCooldown=Math.max(0,(ally.skillCooldown||0)-dt);
-    const gap=48+(index%5)*32,side=(Math.floor(index/5)%2?1:-1)*Math.floor(index/5)*23;
+
     if(target?.hp>0&&target.answerApproved){
       const reach=Math.max(70,roster[ally.hero].range),angle=Math.atan2(player.y-target.y,player.x-target.x)+(index%5-2)*.22;
       const radius=reach*.7;
       ally.walk=move(ally,target.x+Math.cos(angle)*radius,target.y+Math.sin(angle)*radius,dt*220,true);
-    }else ally.walk=move(ally,player.x-heading.x*gap-heading.y*side,player.y-heading.y*gap+heading.x*side,dt*195,true);
+    }else {const spot=escortSpot(index);ally.walk=move(ally,spot.x,spot.y,dt*195,true);}
   });
   if(target?.hp>0&&target.answerApproved)attackEscorts(target);
   for(const enemy of monsters){
@@ -1219,8 +1219,17 @@ function tick(dt){
   }
   for(let i=effects.length-1;i>=0;i--){effects[i].t-=dt;if(effects[i].t<=0)effects.splice(i,1);}
 }
+function escortSpot(index){
+  const gap=48+(index%5)*32,side=Math.floor(index/5)*23;
+  return {x:player.x-heading.x*gap-heading.y*side,y:player.y-heading.y*gap+heading.x*side};
+}
+function regroupAtCamp(){
+  heading={x:1,y:0};
+  player.face=1;
+  companions.forEach((ally,index)=>Object.assign(ally,escortSpot(index),{face:1,walk:false,pose:0}));
+}
 function returnToCamp(){
-  player.x=home.x;player.y=home.y;player.hp=maxHealth();target=null;destination=null;controls.clear();
+  player.x=home.x;player.y=home.y;regroupAtCamp();player.hp=maxHealth();target=null;destination=null;controls.clear();
   releaseStick();
   note('你回到晨星營地休息了。裝備和經驗都已保留。');save();hud();
 }
@@ -1421,7 +1430,7 @@ function travel(index,fromVictory=false){
   area=index;zoneImage(area);
   const prior=areaStates.get(area);
   monsters=prior?.monsters||createMonsters();drops=prior?.drops||[];
-  player.x=home.x;player.y=home.y;player.attack=0;player.attackAnimation=0;
+  player.x=home.x;player.y=home.y;regroupAtCamp();player.attack=0;player.attackAnimation=0;
   target=null;pendingBossAttack=null;destination=null;effects.length=0;
   closeDialog($('zoneDialog'));
   stopMusic();musicStep=0;startMusic();
