@@ -73,7 +73,13 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <p id="message" role="status">選擇英雄，開始探索。</p>
 <p style="margin-top:4px;color:#bccfbe;font-size:.83rem">點地圖或用方向鍵移動。點怪物或按「攻擊」接戰。</p>
 </main>
-<dialog id="rosterDialog"><header><h2>選擇冒險英雄</h2><div class="header-actions"><button id="previewZones">預覽地圖</button><button id="resume" hidden>繼續冒險</button></div></header><p>選擇喜歡的英雄，隨時切換角色。等級、金幣與背包會保留。</p><div id="roster"></div></dialog>
+<dialog id="rosterDialog"><header><h2>時鐘大亂鬥</h2><a href="./index.html">回大廳</a></header>
+<section style="padding:18px;text-align:center">
+<p id="welcome"></p><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
+<button class="primary" id="resume" hidden>繼續冒險</button>
+<button id="resetGame" hidden>重置遊戲</button>
+<form id="resetForm" hidden><p>將清除角色、裝備、隨扈和關卡進度。請輸入 1234 確認。</p>
+<input aria-label="重置確認碼" inputmode="numeric" autocomplete="off" style="width:100px"><button>確認重置</button><button type="button" id="cancelReset">取消</button><p role="alert" id="resetError"></p></form></section></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
 <dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
 <dialog id="stageVictory"><h2 id="stageVictoryTitle"></h2><p id="stageVictoryText" style="margin:18px 0"></p><button class="primary" id="nextStage">前往下一關</button><button id="stayStage">留在此關探索</button></dialog><dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><svg id="questionClock" viewBox="0 0 300 300" role="img" aria-label="請觀察鐘面上的時針與分針"></svg><p class="clock-key"><span>橘色短針：時針</span>　<span>藍色長針：分針</span></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
@@ -910,13 +916,13 @@ function openDialog(dialog){
   if(!dialog.open)dialog.showModal();
 }
 function closeDialog(dialog){if(dialog.open)dialog.close();}
-function enter(hero,record=null){
+function enter(hero,record=null,initialJob="melee"){
   startMusic();
   if(window.gameRest?.blocked())return;
   const finite=(n,fallback)=>typeof n==='number'&&Number.isFinite(n)?n:fallback;
   const owned=new Set(['focus',...(record?.owned||[]).filter(k=>Object.hasOwn(gear,k))]);
   const x=finite(record?.x,home.x),y=finite(record?.y,home.y);
-  const job=heroJobs[record?.job]?record.job:'melee';applyHeroJob(job);
+  const job=heroJobs[record?.job]?record.job:initialJob;applyHeroJob(job);
   player={job,hero,x:clamp(x,55,world.w-55),y:clamp(y,55,world.h-55),face:1,
     lv:clamp(Math.floor(finite(record?.lv,1)),1,999),xp:Math.max(0,finite(record?.xp,0)),
     coins:Math.max(0,finite(record?.coins,60)),owned,weapon:owned.has(record?.weapon)&&compatibleGear(hero,record.weapon)?record.weapon:'focus',
@@ -1260,8 +1266,7 @@ function equipBestOwned(){
 function renderPaperdoll(){
  const root=$('paperdoll');root.replaceChildren();root.hidden=itemMode==='shop';if(root.hidden)return;
  const heading=document.createElement('div');heading.className='doll-heading';heading.textContent='人物裝備 · 防禦 '+armorBonus('defense')+' · 生命 '+maxHealth();root.append(heading);
- const jobs=document.createElement('div');jobs.className='job-selector';
- for(const [key,job] of Object.entries(heroJobs)){const button=document.createElement('button');button.textContent=job.icon+' '+job.name;button.setAttribute('aria-pressed',String(player.job===key));button.onclick=()=>{player.job=key;applyHeroJob(key);if(!compatibleGear(player.hero,player.weapon))player.weapon='focus';player.hp=Math.min(player.hp,maxHealth());save();hud();renderItems();};jobs.append(button);}root.append(jobs);const escorts=document.createElement('button');escorts.textContent='隨扈隊伍 '+companions.length+' / 10';escorts.className='auto-equip';escorts.onclick=()=>openItems('escorts');root.append(escorts);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
+ const roleName=document.createElement('strong');roleName.textContent=heroJobs[player.job].name;root.append(roleName);const escorts=document.createElement('button');escorts.textContent='隨扈隊伍 '+companions.length+' / 10';escorts.className='auto-equip';escorts.onclick=()=>openItems('escorts');root.append(escorts);const auto=document.createElement('button');auto.className='primary auto-equip';auto.textContent='✨ 一鍵最佳裝備';auto.onclick=equipBestOwned;root.append(auto);const autoHint=document.createElement('small');autoHint.textContent='只使用背包物品 · 武器比傷害，防具比較防禦與生命加成';root.append(autoHint);
  const jobInfo=document.createElement('details');jobInfo.className='job-info';const job=heroJobs[player.job]||heroJobs.melee;const summary=document.createElement('summary');summary.textContent='推薦裝備與職業能力';const info=document.createElement('p');info.textContent='基礎生命 '+(job.life*30)+' · 傷害 '+job.power+' · 射程 '+job.range+' · 攻擊間隔 '+job.cooldown+' 秒（攻速加成前） · 減傷 '+Math.round(job.armor*100)+'%。推薦：'+job.recommend;jobInfo.append(summary,info);root.append(jobInfo);
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
@@ -1737,7 +1742,7 @@ window.addEventListener('keydown',event=>{
 window.addEventListener('keyup',event=>controls.delete(keyDirs[event.key.length===1?event.key.toLowerCase():event.key]));
 window.addEventListener('blur',()=>{controls.clear();releaseStick();});
 $('attack').onclick=wantAttack;$('interact').onclick=interact;$('bag').onclick=()=>openItems('bag');
-$('zoneMap').onclick=openZones;$('previewZones').onclick=openZones;$('closeZones').onclick=()=>closeDialog($('zoneDialog'));
+$('zoneMap').onclick=openZones;$('closeZones').onclick=()=>closeDialog($('zoneDialog'));
 $('closeItems').onclick=()=>closeDialog($('itemDialog'));
 $('choose').onclick=()=>openItems('bag');
 $('resume').onclick=()=>{if(player)closeDialog($('rosterDialog'));else if(saved)enter(saved.hero,saved);};
@@ -1759,7 +1764,35 @@ const rest=document.createElement('script');
 rest.src='./game-rest.js?v=8';rest.onerror=()=>{rest.onerror=null;rest.src='./public/game-rest.js?v=8';};
 document.head.append(rest);
 size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
-enter(protagonistIndex,saved);
+const form=$('resetForm'),code=form.querySelector('input');
+function showHome(){
+  const current=heroJobs[saved?.job]?saved.job:'melee';
+  $('welcome').textContent=saved?'目前角色 · '+heroJobs[current].name+' Lv.'+saved.lv:'選擇主角開始冒險，選定後需重置才能更換。';
+  $('resume').hidden=$('resetGame').hidden=!saved;
+  $('jobCards').replaceChildren();
+  for(const [key,job] of Object.entries(heroJobs)){
+    if(saved&&key!==current)continue;
+    const card=document.createElement(saved?'div':'button'),preview=document.createElement('canvas');
+    preview.width=112;preview.height=104;preview.style.cssText='display:block;width:100%;max-width:112px;margin:auto';
+    const img=playerMotion(key).idle,w=key==='melee'?384:256;
+    const paint=()=>preview.getContext('2d').drawImage(img,0,0,w,256,key==='melee'?-10:4,0,w*104/256,104);
+    if(img.naturalWidth)paint();else img.addEventListener('load',paint,{once:true});
+    card.style.cssText='min-width:0;padding:4px;flex:1;font-size:15px';
+    card.append(preview,job.name);
+    if(!saved)card.onclick=()=>{if(!player)enter(protagonistIndex,null,key)};
+    $('jobCards').append(card);
+  }
+  openDialog($('rosterDialog'));
+}
+$('resetGame').onclick=()=>{form.hidden=false;code.focus()};
+$('cancelReset').onclick=()=>{form.hidden=true;code.value='';$('resetError').textContent=''};
+form.onsubmit=e=>{
+  e.preventDefault();
+  if(code.value!=='1234'){$('resetError').textContent='確認碼錯誤，進度已保留。';code.select();return}
+  try{localStorage.removeItem(storeKey)}catch{$('resetError').textContent='無法清除存檔';return}
+  saved=null;$('cancelReset').click();showHome();
+};
+showHome();
 document.addEventListener('pointerdown',()=>{if(musicOn)startMusic();},{once:true});
 </script>
 </body></html>
