@@ -1055,7 +1055,7 @@ function hud(){
   $('region').textContent='第 '+(area+1)+' 關 · '+zones[area].name+(tinyTownPreview&&area===0?' · Tiny Town 預覽':'')+(clearedAreas.has(area)?' ✓':'');
   const shop=nearbyShop(),loot=nearbyDrop(),gate=nearbyGate(),chest=nearbyChest();
   $('interact').disabled=!shop&&!loot&&!gate&&!chest;
-  $('interact').textContent=gate?'傳送':shop?'商店':chest?'開寶箱':loot?'撿取':'互動';
+  $('interact').textContent=gate?'傳送':shop?'商店':chest?'補血':loot?'撿取':'互動';
 }
 function move(unit,x,y,amount,ignoreTerrain=false){
   const dx=x-unit.x,dy=y-unit.y,d=Math.hypot(dx,dy);
@@ -1474,16 +1474,11 @@ function addArmorRows(){
 }
 function openChest(chest){
  const key=area+':'+chest.id;if(openedChests.has(key))return;
+ const max=maxHealth();
+ if(player.hp>=max){note('血量已滿，寶箱留著下次用！');return;}
  openedChests.add(key);
- const roll=Math.floor(Math.random()*3);
- if(roll===0){const gold=25+zones[area].rank*15;player.coins+=gold;note('寶箱中有 '+gold+' 金幣！');}
- else{
-  const collection=roll===1?gear:armorItems,keys=Object.keys(collection).filter(k=>k!=='focus');
-  const item=keys[Math.floor(Math.random()*keys.length)],owned=roll===1?player.owned:player.armors;
-  if(owned.has(item)){player.coins+=20;note('重複裝備換成 20 金幣。');}
-  else{owned.add(item);note('獲得「'+collection[item].name+'」！可到背包裝備。');}
- }
- save();hud();
+ player.hp=max;
+ save();hud();note('❤️ 補血寶箱！血量已回滿！');
 }
 function interact(){
   if(!player)return;
@@ -1737,7 +1732,7 @@ function draw(){
   }
   for(const chest of chests){
     if(openedChests.has(area+':'+chest.id)||!onScreen(chest))continue;
-    shadow(chest.x,chest.y,20);label('🎁',chest.x,chest.y,'#ffe19a','32px system-ui');
+    shadow(chest.x,chest.y,20);label('🎁',chest.x,chest.y,'#ffe19a','32px system-ui');label('❤️',chest.x+12,chest.y-23,'#fff','17px system-ui');
   }
   const actors=[...houseData().map(h=>({kind:'cottage',...h})),...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstaclesForArea().filter(item=>!item.building&&Math.abs(item.x-riverX(item.y))>200).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
     ...drops.map(drop=>({kind:'drop',...drop})),
