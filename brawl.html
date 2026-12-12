@@ -875,7 +875,7 @@ function askCombat(enemy){
   const hour=1+Math.floor(Math.random()*12),minute=Math.floor(Math.random()*(60/minuteStep))*minuteStep;
   const answer=hour*60+minute;
   const timeLabel=value=>{const h=Math.floor(value/60),m=value%60;return h+':'+String(m).padStart(2,'0');};
-  combatQuestion={enemy,answer,hour,minute,explanation:'現在是'+hour+'點'+(minute===0?'整':minute+'分')+'。',speech:'看一看時鐘，現在幾點鐘？'};
+  combatQuestion={enemy,answer,hour,minute,explanation:'現在是'+hour+'點'+(minute===0?'整':minute+'分')+'。',speech:'短針看小時，長針看分鐘。現在幾點鐘？'};
   $('mathQuestion').textContent='現在幾點鐘？';
   drawQuestionClock(hour,minute);
   speakQuestion();
@@ -920,7 +920,7 @@ function speakText(text){
  const voice=speechSynthesis.getVoices().find(v=>v.lang==='zh-TW');if(voice)utterance.voice=voice;
  speechSynthesis.speak(utterance);
 }
-function speakQuestion(){if(combatQuestion)speakText(combatQuestion.speech);}
+function speakQuestion(){if(combatQuestion)speakText(combatQuestion.speech.replace('長針','常針'));}
 function leaveCombat(){combatQuestion=null;pendingBossAttack=null;target=null;destination=null;closeDialog($('mathDialog'));}
 $('leaveMath').onclick=leaveCombat;$('replayExam').onclick=speakQuestion;
 $('mathDialog').oncancel=event=>{event.preventDefault();leaveCombat();};
