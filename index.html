@@ -48,14 +48,14 @@ function refreshAlbum(){
  document.getElementById('medals').innerHTML=data.map((list,i)=>{
  const count=[10,9,7,7][i],first=[0,8,1,1][i],keys=new Set(Array.isArray(list)?list:[]);
  const badges=Array.from({length:count},(_,n)=>{const ok=keys.has(n+first);if(ok)total++;return '<span class="'+(ok?'earned':'')+'">'+(ok?'★':'☆')+(i===1?(n===8?'魔王':n+2+'倍'):n+1)+'</span>'}).join('');
- return '<div><strong>'+['時鐘大亂鬥','乘法魔法學院','數學英雄大軍','聲調守衛戰'][i]+'</strong>'+badges+'</div>'}).join('');
+ return '<div><strong>'+['時鐘大冒險','乘法魔法學院','數學英雄大軍','聲調守衛戰'][i]+'</strong>'+badges+'</div>'}).join('');
  document.getElementById('totalStars').textContent=total+' / 33';
 }
 addEventListener('pageshow',refreshAlbum);addEventListener('storage',refreshAlbum);
 </script><section class="portal-grid" aria-label="遊戲入口">
     <article class="game-card brawl">
       <div class="realm realm0" aria-hidden="true"><div class="islet"></div><img src="./public/assets/horde-castle-1.webp"><b>◷</b><i>✦</i></div>
-      <div class="card-content"><span class="card-kicker">10 個區域・10 位英雄</span><h2>時鐘大亂鬥</h2><p>看時鐘答題，帶領隨扈擊敗魔王，依序挑戰十個冒險關卡。</p><div class="clock-actions"><a class="enter" href="./brawl.html">開始冒險 <span class="arrow">›</span></a><button id="resetGame" type="button">重置遊戲</button></div><div id="result" role="status"></div></div>
+      <div class="card-content"><span class="card-kicker">10 個區域・10 位英雄</span><h2>時鐘大冒險</h2><p>看時鐘答題，帶領隨扈擊敗魔王，依序挑戰十個冒險關卡。</p><div class="clock-actions"><a class="enter" href="./brawl.html">開始冒險 <span class="arrow">›</span></a><button id="resetGame" type="button">重置遊戲</button></div><div id="result" role="status"></div></div>
     </article>
     <a class="game-card math" href="./multiplication.html" aria-label="進入九九乘法英雄大軍">
       <div class="realm realm1" aria-hidden="true"><div class="islet"></div><img src="./public/assets/horde-castle-3.webp"><b>×</b><i>✦</i></div>
@@ -87,7 +87,7 @@ addEventListener('pageshow',refreshAlbum);addEventListener('storage',refreshAlbu
   };
   document.head.append(restScript);
 </script>
-<dialog id="clockReset"><h2>重置時鐘大亂鬥</h2><form id="resetForm"><p>將清除角色、裝備、隨扈和關卡進度。請輸入 1234 確認。</p>
+<dialog id="clockReset"><h2>重置時鐘大冒險</h2><form id="resetForm"><p>將清除角色、裝備、隨扈和關卡進度。請輸入 1234 確認。</p>
 <input aria-label="重置確認碼" inputmode="numeric" autocomplete="off" style="width:100px"><button>確認重置</button><button type="button" id="cancelReset">取消</button><p role="alert" id="resetError"></p></form></dialog>
 <style>#resetGame,#clockReset button,#clockReset input{font:inherit;font-size:16px;padding:10px 15px;border:1px solid #7392ad;border-radius:16px;background:#fff;color:#193753;margin:4px;cursor:pointer}#clockReset{margin:auto;width:min(90vw,390px);padding:22px;border:0;border-radius:22px;color:#193753;line-height:1.6}#clockReset::backdrop{background:#14253aaa}#resetError{color:#a32e27}#clockReset button:first-of-type{background:#254b70;color:white}</style>
 <script>

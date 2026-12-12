@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>時鐘大亂鬥｜星野冒險</title>
+<title>時鐘大冒險｜星野冒險</title>
 <style>
 :root{color-scheme:dark;background:#101c25;color:#fff0cf;font:16px/1.4 system-ui,"Microsoft JhengHei",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#304b59,#101c25 67%)}main{max-width:1440px;margin:auto;padding:10px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));touch-action:manipulation}
@@ -82,7 +82,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 @media(orientation:landscape) and (max-height:550px){#mathDialog[open]{width:94vw;max-width:740px;display:grid;grid-template-columns:44% 56%;align-items:center}#mathDialog #questionClock{grid-column:1;grid-row:1/5;width:min(100%,85svh)}#mathDialog header,#mathQuestion,#mathAnswers,#mathDialog .clock-key{grid-column:2}#mathFeedback{grid-column:1/3}}
 </style><style>#rosterDialog{background:linear-gradient(#10263d99,#111e32f5),url('./public/assets/scene-01.webp') center/cover;border:2px solid #e5c688}#jobCards button{background:linear-gradient(#38506dc9,#172639ef);border:1px solid #ffda94;border-radius:16px;color:#fff2cc}#jobCards canvas{filter:drop-shadow(0 4px 5px #121a29)}</style></head>
 <body><main>
-<header><a href="./index.html">← 遊戲大廳</a><h1>時鐘大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
+<header><a href="./index.html">← 遊戲大廳</a><h1>時鐘大冒險</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
 <div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><span id="region" class="mapBadge">星野冒險</span><canvas id="map" width="400" height="300" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
@@ -90,7 +90,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <p id="message" role="status">選擇英雄，開始探索。</p>
 <p style="margin-top:4px;color:#bccfbe;font-size:.83rem">點地圖或用方向鍵移動。點怪物或按「攻擊」接戰。</p>
 </main>
-<dialog id="rosterDialog"><header><h2>時鐘大亂鬥</h2><a href="./index.html">回大廳</a></header>
+<dialog id="rosterDialog"><header><h2>時鐘大冒險</h2><a href="./index.html">回大廳</a></header>
 <section style="padding:18px;text-align:center">
 <p id="welcome"></p><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
 <button class="primary" id="resume" hidden>繼續冒險</button>
