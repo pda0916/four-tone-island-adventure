@@ -63,7 +63,24 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 }
 @media(pointer:coarse) and (orientation:landscape){main>header h1{font-size:19px}.joystick{width:66px;height:66px}.hud{padding:3px 7px;font-size:.78rem}.controls{position:absolute;bottom:max(7px,env(safe-area-inset-bottom));left:18px;right:18px;pointer-events:none}.controls>*{pointer-events:auto}main>#message{display:none}main>.field{margin-bottom:0}}
 .auto-equip{width:100%;margin:4px 0 0}.auto-equip-message{color:#b6edb5;padding:8px;font-weight:800}#items:has(.inventory-grid){display:block}.inventory-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:10px 0}.inventory-cell{position:relative;min-width:0;min-height:67px;padding:4px 2px;border:1px solid #7d8d8c;background:linear-gradient(145deg,#28424c,#122832);border-radius:5px;box-shadow:inset 0 0 0 2px #091b2499}.inventory-cell>span{display:block;font-size:27px}.inventory-cell small{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dce3da}.inventory-cell b{position:absolute;right:3px;top:1px;font-size:11px;color:#f7dc8d}.inventory-cell[aria-pressed=true]{border:2px solid #ffe48f;background:#4d5441}.inventory-cell.empty{opacity:.35;min-height:60px}.inventory-inspector .row{display:grid!important}.inventory-inspector .row[hidden]{display:none!important}.inventory-hint{text-align:center;color:#b8d1ce;padding:12px;font-size:.85rem}.all-inventory{float:right;min-height:30px;padding:2px 10px;font-size:.8rem}.doll-slot{background:linear-gradient(#273e49,#142734);border-radius:5px}.doll-slot[aria-pressed=true]{background:#655b39}.inventory-inspector .item-state{display:none}</style>
-</head>
+<style>
+#mathDialog{width:min(94vw,450px);max-height:96svh;padding:13px;border:2px solid #c8b1ff;border-radius:24px;background:radial-gradient(circle,#fffb 1px,transparent 1.5px) 7px 9px/53px 59px,radial-gradient(circle,#ffe5a7 1px,transparent 1.8px) 21px 13px/97px 83px,radial-gradient(ellipse at 50% 43%,#7244ad,#211952 72%,#121638);text-align:center}
+#mathDialog header{display:flex;align-items:center;justify-content:space-between;background:none;position:static;padding:0;border:none;margin:0;box-shadow:none;gap:5px}
+#mathDialog h2{font-size:16px;color:#ffe4a0;margin:0}
+#mathDialog header button{font-size:14px;padding:6px 9px;min-height:38px;background:#322765;border:1px solid #a896da;color:white;border-radius:14px;width:auto}
+#mathDialog #mathQuestion{color:white;font-weight:900;margin:6px 0!important}
+#mathQuestion:before,#mathQuestion:after{content:'✦';color:#ffdb79;margin:0 12px}
+#mathDialog #questionClock{width:min(100%,320px,calc(96svh - 285px));min-width:190px;filter:drop-shadow(0 4px 9px #100b48aa);margin:0 auto}
+#mathDialog .clock-key{display:inline-block;background:white;border-radius:24px;padding:5px 12px;font-weight:bold;margin:5px auto 12px;font-size:14px}
+#mathDialog .clock-key span:first-child{color:#b5470a}
+#mathDialog .clock-key span:last-child{color:#135fa6}
+#mathDialog #mathAnswers button{background:linear-gradient(#59459b,#302466);border:2px solid #bc9cfb;border-radius:28px;color:white;font:bold 26px Arial!important;box-shadow:0 3px #15103c}
+#mathDialog #mathAnswers button:active{transform:translateY(2px);background:#7458bc}
+#mathFeedback{background:#22194e;color:#fff2ce;border-radius:12px;margin:9px 0 0;padding:6px}
+#mathFeedback:empty{display:none}
+@media(max-width:360px){#mathDialog h2{font-size:13px}#mathDialog header button{font-size:13px;padding:5px}}
+@media(orientation:landscape) and (max-height:550px){#mathDialog[open]{width:94vw;max-width:740px;display:grid;grid-template-columns:44% 56%;align-items:center}#mathDialog #questionClock{grid-column:1;grid-row:1/5;width:min(100%,85svh)}#mathDialog header,#mathQuestion,#mathAnswers,#mathDialog .clock-key{grid-column:2}#mathFeedback{grid-column:1/3}}
+</style></head>
 <body><main>
 <header><a href="./index.html">← 遊戲大廳</a><h1>時鐘大亂鬥</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="zoneMap">地圖</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
@@ -80,7 +97,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 </section></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
 <dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
-<dialog id="stageVictory"><h2 id="stageVictoryTitle"></h2><p id="stageVictoryText" style="margin:18px 0"></p><button class="primary" id="nextStage">前往下一關</button><button id="stayStage">留在此關探索</button></dialog><dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><svg id="questionClock" viewBox="0 0 300 300" role="img" aria-label="請觀察鐘面上的時針與分針"></svg><p class="clock-key"><span>橘色短針：時針</span>　<span>藍色長針：分針</span></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
+<dialog id="stageVictory"><h2 id="stageVictoryTitle"></h2><p id="stageVictoryText" style="margin:18px 0"></p><button class="primary" id="nextStage">前往下一關</button><button id="stayStage">留在此關探索</button></dialog><dialog id="mathDialog"><header><h2>答對，發動攻擊！</h2><button id="replayExam">🔊 重聽</button><button id="leaveMath">離開戰鬥</button></header><p id="mathQuestion" style="font-size:32px;text-align:center;margin:18px"></p><svg id="questionClock" viewBox="0 0 300 300" role="img" aria-label="請觀察鐘面上的時針與分針"></svg><p class="clock-key"><span>短針看小時</span>　<span>長針看分鐘</span></p><div id="mathAnswers" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><p id="mathFeedback" role="status"></p></dialog>
 <script>
 'use strict';
 // Mobile game gestures: prevent browser zoom while allowing single-finger menu scrolling.
@@ -740,14 +757,15 @@ function soundNoise(duration,frequency,volume){
 }
 function gameSound(kind){
  if(!sfxOn||document.hidden||pausedByRest)return;const now=performance.now();if(now-(soundLast.get(kind)||-999)<85)return;soundLast.set(kind,now);if(!audioReady())return;
- if(kind==='fire'){soundNoise(.42,1500,.1);audioNote(100,.2,.07,'sawtooth',45);}
- else if(kind==='wind'){soundNoise(.5,900,.1);audioNote(320,.4,.025,'sine',640);}
+ if(kind==='fire'){audioNote(72,.35,.065,'sine',32,.08);soundNoise(.42,1500,.1);audioNote(100,.2,.07,'sawtooth',45);}
+ else if(kind==='wind'){soundNoise(.58,1750,.16);audioNote(320,.4,.025,'sine',640);}
  else if(kind==='ice'){for(let i=0;i<3;i++)audioNote(1100+i*370,.22,.04,'sine',1500+i*300,i*.045);}
- else if(kind==='lightning'){soundNoise(.17,6000,.1);audioNote(130,.2,.05,'square',40);}
+ else if(kind==='lightning'){soundNoise(.26,6000,.13);audioNote(82,.42,.07,'triangle',31,.09);audioNote(130,.2,.05,'square',40);}
  else if(kind==='heal'||kind==='star'){[523,659,784].forEach((n,i)=>audioNote(n,.3,.045,'sine',n,i*.06));}
  else if(kind==='drain'){audioNote(160,.32,.06,'triangle',480);}
- else if(kind==='arrow'){soundNoise(.15,3200,.055);audioNote(800,.12,.025,'sine',250);}
- else if(kind==='hurt'){audioNote(170,.2,.06,'triangle',60);}
+ else if(kind==='hit'){soundNoise(.21,3800,.095);audioNote(460,.14,.042,'triangle',120);audioNote(134,.2,.09,'sine',46,.07);audioNote(1180,.17,.022,'sine',940,.08);}
+ else if(kind==='arrow'){audioNote(175,.16,.07,'triangle',64,.12);soundNoise(.15,3200,.055);audioNote(800,.12,.025,'sine',250);}
+ else if(kind==='hurt'){soundNoise(.18,980,.13);audioNote(104,.27,.08,'sine',35);audioNote(170,.2,.06,'triangle',60);}
  else if(kind==='victory'){[523,659,784,1046].forEach((n,i)=>audioNote(n,.38,.06,'triangle',n,i*.12));}
  else if(kind==='defeat'){audioNote(400,.15,.045,'sine',700);audioNote(700,.22,.035,'sine',900,.1);}
  else{soundNoise(.12,2400,.055);audioNote(210,.1,.035,'triangle',90);}
@@ -770,16 +788,35 @@ function startMusic(){
  if(!musicOn||document.hidden||pausedByRest||!audioReady()||musicTimer)return;
  const play=()=>{
   if(!musicOn||document.hidden||pausedByRest){stopMusic();return;}
-  const battle=Boolean(target?.hp>0&&target.answerApproved),step=musicStep++,track=areaMusic[area]||areaMusic[0],pattern=battle?track.battle:track.melody;
-  activeMusicMode=battle?'battle':'explore';activeMusicTrack=area;
+  const battle=Boolean(target?.hp>0&&target.answerApproved),boss=battle&&target.boss;
+  const mode=boss?'boss':battle?'battle':'explore';
+  if(mode!==activeMusicMode)musicStep=0;
+  const step=musicStep++,track=areaMusic[area]||areaMusic[0],pattern=battle?track.battle:track.melody;
+  activeMusicMode=mode;activeMusicTrack=area;
   const duck=Boolean(combatQuestion||window.speechSynthesis?.speaking)?.2:1;
-  const root=track.root*(battle?.75:1),n=pattern[step%pattern.length];
-  if(n>=0)audioNote(root*Math.pow(2,n/12),battle?.2:track.beat/1000*1.25,.026*duck,track.type);
-  if(step%track.bass===0){const chord=[0,5,7,0][Math.floor(step/8)%4];audioNote(root/2*Math.pow(2,chord/12),.65,.028*duck,'triangle');}
+  const root=track.root*(boss?.67:battle?.89:1),n=pattern[step%pattern.length];
+  const beat=boss?175:battle?Math.round(165+track.beat*.14):track.beat;
+  const pulse=step%8;
+  if(battle){
+    const bass=root/2*2**([0,-4,-2,-5][Math.floor(step/8)%4]/12);
+    if(pulse%2===0||boss&&pulse===7)audioNote(bass,.32,.065*duck,'triangle');
+    if(pulse===0||pulse===4||boss&&pulse===3)audioNote(165,.21,.09*duck,'sine',39);
+    if(pulse===2||pulse===6)soundNoise(.14,2900,.055*duck);
+    if(pulse%2)soundNoise(.06,6500,.023*duck);
+    if(boss&&pulse%2===0){
+      const brass=bass*2*2**([0,7,3,10][pulse/2]/12);
+      audioNote(brass,.35,.033*duck,'sawtooth');
+      audioNote(brass*1.5,.31,.034*duck,'triangle');
+    }
+  }else if(n>=0&&step%2===0){
+    audioNote(root*2**(n/12)*2,.56,.014*duck,'sine',root*2**(n/12)*2,.09);
+  }
+  if(n>=0)audioNote(root*Math.pow(2,n/12),battle?.2:track.beat/1000*1.25,.044*duck,battle?"triangle":track.type);
+  if(!battle&&step%track.bass===0){const chord=[0,5,7,0][Math.floor(step/8)%4];audioNote(root/2*Math.pow(2,chord/12),.65,.028*duck,'triangle');}
   if(battle&&step%2===0)audioNote(90+area*3,.11,.027*duck,'sine',38);
   if(area===4&&step%4===0)audioNote(root*4,.55,.012*duck,'sine');
   if(area===7&&step%2===1)audioNote(55,.12,.02*duck,'triangle',30);
-  musicTimer=setTimeout(play,battle?Math.round(track.beat*.64):track.beat);
+  musicTimer=setTimeout(play,beat);
  };play();
 }
 function updateAudioButtons(){$('music').setAttribute('aria-pressed',String(musicOn));$('music').textContent=musicOn?'♫ 音樂':'♫ 靜音';$('soundFx').setAttribute('aria-pressed',String(sfxOn));$('soundFx').textContent=sfxOn?'🔊 音效':'🔇 音效';}
@@ -792,13 +829,28 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic(
 function drawQuestionClock(hour,minute){
  const clock=$('questionClock'),ns='http://www.w3.org/2000/svg';clock.replaceChildren();
  const make=(name,attributes)=>{const node=document.createElementNS(ns,name);for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);clock.append(node);return node;};
- make('circle',{cx:150,cy:150,r:141,fill:'#fffdf3',stroke:'#eac56e','stroke-width':9});
- for(let i=0;i<60;i++){const angle=i*Math.PI/30,r=i%5===0?121:129;make('line',{x1:150+Math.sin(angle)*r,y1:150-Math.cos(angle)*r,x2:150+Math.sin(angle)*134,y2:150-Math.cos(angle)*134,stroke:'#526879','stroke-width':i%5===0?3:1});}
- for(let n=1;n<=12;n++){const angle=n*Math.PI/6;const text=make('text',{x:150+Math.sin(angle)*105,y:150-Math.cos(angle)*105+8,'text-anchor':'middle',fill:'#243c50','font-size':25,'font-weight':800});text.textContent=n;}
- const hand=(angle,length,color,width)=>make('line',{x1:150,y1:150,x2:150+Math.sin(angle)*length,y2:150-Math.cos(angle)*length,stroke:color,'stroke-width':width,'stroke-linecap':'round'});
- hand((hour%12+minute/60)*Math.PI/6,66,'#d77a3c',12);
- hand(minute*Math.PI/30,91,'#387db0',7);
- make('circle',{cx:150,cy:150,r:8,fill:'#354f60'});
+ const circle=(r,fill)=>make('circle',{cx:150,cy:150,r,fill});
+ circle(148,'#efbe5f');circle(142,'#fff');circle(138,'#daedff');circle(108,'#fffef9');
+ function point(n,r){return [150+Math.sin(n*Math.PI/30)*r,150-Math.cos(n*Math.PI/30)*r]}
+ function line(n,start,end,stroke,width){
+   const [x1,y1]=point(n,start),[x2,y2]=point(n,end);
+   make('line',{x1,y1,x2,y2,stroke,'stroke-width':width,'stroke-linecap':'round'});
+ }
+ function digit(n,r,value,fill,size){
+   const [x,y]=point(n,r);
+   make('text',{x,y:y+size*.35,fill,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':size,'font-weight':800}).textContent=value;
+ }
+ for(let n=0;n<60;n++){
+   line(n,n%5?102:97,106,'#354665',n%5?1.5:3);
+   if(n%5===0){
+     digit(n,80,n/5||12,'#242141',24);
+     digit(n,123,String(n).padStart(2,'0'),'#125fa9',18);
+   }
+ }
+ line((hour%12)*5+minute/12,0,45,'#ef7524',12);
+ line(minute,0,62,'#1178cf',7);
+ line(minute,96,107,'#1178cf',4);
+ circle(9,'#fff');circle(6,'#302553');
 }
 function chineseClockNumber(value){
  const digits=['零','一','二','三','四','五','六','七','八','九'];
