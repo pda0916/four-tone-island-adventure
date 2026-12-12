@@ -1171,7 +1171,7 @@ function tick(dt){
     if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;enemy.hp-=6;effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
     if(enemy.frozen>0)continue;
     if(enemy.returning){
-      if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<7){enemy.returning=false;enemy.hp=enemy.max;}
+      if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<7){enemy.returning=false;if(!enemy.boss)enemy.hp=enemy.max;}
       else move(enemy,enemy.originX,enemy.originY,dt*125);
       continue;
     }
