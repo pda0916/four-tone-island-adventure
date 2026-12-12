@@ -855,7 +855,7 @@ function askCombat(enemy){
       const victim=combatQuestion.enemy;
       combatQuestion=null;
       closeDialog($('mathDialog'));
-      if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;if(distance(player,victim)<=stats().reach)strike(victim,stats());note(victim.boss?'答對了！主角與隨扈持續攻擊魔王。':'答對了！持續攻擊這隻怪物。');}
+      if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;if(victim.boss)victim.quizRemaining=3;if(distance(player,victim)<=stats().reach)strike(victim,stats());note(victim.boss?'答對了！繼續攻擊，3 秒後再讀時鐘。':'答對了！持續攻擊這隻怪物。');}
     };
     $('mathAnswers').append(button);
   });
@@ -1134,6 +1134,14 @@ function scoop(loot){
 function modalOpen(){return $('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open||$('mathDialog').open||$('stageVictory').open;}
 function tick(dt){
   if(!player||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
+  if(target?.boss && target.hp>0 && target.answerApproved){
+    target.quizRemaining-=dt;
+    if(target.quizRemaining<=1e-8){
+      target.answerApproved=false;
+      askCombat(target);
+      return;
+    }
+  }
   aliveTime+=dt;
   player.attackAnimation=Math.max(0,(player.attackAnimation||0)-dt);player.attack=Math.max(0,player.attack-dt);player.hit=Math.max(0,player.hit-dt);player.walk=false;
   const data=stats();
