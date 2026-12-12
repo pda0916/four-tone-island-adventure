@@ -846,7 +846,7 @@ function askCombat(enemy){
       const correct=value===combatQuestion.answer;
       const feedback=correct?combatQuestion.explanation+'答對了！':'答錯了，主角受到攻擊。'+clockTimeHint(combatQuestion.hour,combatQuestion.minute);
       $('mathFeedback').textContent=feedback;
-      speakText(feedback);
+      speakText(feedback.replace(/長長針/g,'常常針'));
       if(!correct){
         const now=performance.now();if(combatQuestion.lastPenaltyAt&&now-combatQuestion.lastPenaltyAt<600)return;combatQuestion.lastPenaltyAt=now;
         const damage=Math.ceil(maxHealth()*.1);player.hp=Math.max(0,player.hp-damage);player.hit=.3;gameSound('hurt');hud();
