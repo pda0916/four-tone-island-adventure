@@ -855,7 +855,7 @@ function askCombat(enemy){
       const victim=combatQuestion.enemy;
       combatQuestion=null;
       closeDialog($('mathDialog'));
-      if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;if(victim.boss)victim.quizRemaining=3;if(distance(player,victim)<=stats().reach)strike(victim,stats());note(victim.boss?'答對了！繼續攻擊，3 秒後再讀時鐘。':'答對了！持續攻擊這隻怪物。');}
+      if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;if(victim.boss)victim.quizRemaining=10;if(distance(player,victim)<=stats().reach)strike(victim,stats());note(victim.boss?'答對了！繼續攻擊，10 秒後再讀時鐘。':'答對了！持續攻擊這隻怪物。');}
     };
     $('mathAnswers').append(button);
   });
