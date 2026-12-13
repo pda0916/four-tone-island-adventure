@@ -80,7 +80,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 #mathFeedback:empty{display:none}
 @media(max-width:360px){#mathDialog h2{font-size:13px}#mathDialog header button{font-size:13px;padding:5px}}
 @media(orientation:landscape) and (max-height:550px){#mathDialog[open]{width:94vw;max-width:740px;display:grid;grid-template-columns:44% 56%;align-items:center}#mathDialog #questionClock{grid-column:1;grid-row:1/5;width:min(100%,85svh)}#mathDialog header,#mathQuestion,#mathAnswers,#mathDialog .clock-key{grid-column:2}#mathFeedback{grid-column:1/3}}
-</style><style>#rosterDialog{background:linear-gradient(#10263d99,#111e32f5),url('./public/assets/scene-01.webp') center/cover;border:2px solid #e5c688}#jobCards button{background:linear-gradient(#38506dc9,#172639ef);border:1px solid #ffda94;border-radius:16px;color:#fff2cc}#jobCards canvas{filter:drop-shadow(0 4px 5px #121a29)}</style><style>#zoneMap{pointer-events:auto;touch-action:manipulation;color:#fff1c5;font-size:13px;min-height:34px}#zoneMap:after{content:" ▾";color:#ffd56d}</style><style>.pause-lobby{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#ffcd72;color:#402409;border-radius:12px;padding:6px 10px;font-weight:bold;gap:5px}.pause-lobby:before{content:"";width:23px;height:23px;background:url(./public/assets/home-portal-20261204.png) center/cover;border-radius:6px}.pause-actions{display:grid;gap:10px;margin:12px auto;max-width:240px}.pause-actions>*{min-height:42px;font-size:16px!important;box-sizing:border-box}#clockPause{width:min(85vw,320px);text-align:center}</style></head>
+</style><style>#rosterDialog{background:linear-gradient(#10263d99,#111e32f5),url('./public/assets/scene-01.webp') center/cover;border:2px solid #e5c688}#jobCards button{background:linear-gradient(#38506dc9,#172639ef);border:1px solid #ffda94;border-radius:16px;color:#fff2cc}#jobCards canvas{filter:drop-shadow(0 4px 5px #121a29)}</style><style>#zoneMap{pointer-events:auto;touch-action:manipulation;color:#fff1c5;font-size:13px;min-height:34px}#zoneMap:after{content:" ▾";color:#ffd56d}</style><style>.pause-lobby{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#ffcd72;color:#402409;border-radius:12px;padding:6px 10px;font-weight:bold;gap:5px}.pause-lobby:before{content:"";width:23px;height:23px;background:url(./public/assets/home-portal-20261204.png) center/cover;border-radius:6px}.pause-actions{display:grid;gap:10px;margin:12px auto;max-width:240px}.pause-actions>*{min-height:42px;font-size:16px!important;box-sizing:border-box}#clockPause{width:min(85vw,320px);text-align:center}</style><style>#jobCards small,#jobCards strong{display:block;margin:8px auto 3px;font-size:clamp(11px,3.3vw,14px)}#jobCards strong{background:#ffda83;color:#513612;border-radius:9px;padding:7px 0}#jobCards small{color:white}#rosterDialog section{padding:10px!important}</style></head>
 <body><main>
 <header><button id="pause">Ⅱ 暫停</button><h1>時鐘大冒險</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
@@ -93,7 +93,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <dialog id="rosterDialog"><header><h2>時鐘大冒險</h2><a href="./index.html">回大廳</a></header>
 <section style="padding:18px;text-align:center">
 <p id="welcome"></p><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
-<button class="primary" id="resume" hidden>繼續冒險</button>
+
 </section></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
 <dialog id="clockPause"><h2>暫停休息</h2><div class="pause-actions"><button id="clockContinue" class="primary">▶ 繼續遊戲</button><button id="pauseReturn">回到關卡</button><a class="pause-lobby" href="./index.html">回遊戲大廳</a></div></dialog><dialog id="zoneDialog"><header><h2>星野地圖</h2><button id="closeZones">返回</button></header><p id="zoneHint"></p><div class="zone-list" id="zoneList"></div></dialog>
@@ -925,17 +925,21 @@ function speakQuestion(){if(combatQuestion)speakText(combatQuestion.speech.repla
 function leaveCombat(){combatQuestion=null;pendingBossAttack=null;target=null;destination=null;closeDialog($('mathDialog'));}
 $('leaveMath').onclick=leaveCombat;$('replayExam').onclick=speakQuestion;
 $('mathDialog').oncancel=event=>{event.preventDefault();leaveCombat();};
-let saved=readSave(), lastFrame=0,lastHUD=0,lastSave=0,pausedByRest=false;
-function readSave(){
+let lastFrame=0,lastHUD=0,lastSave=0,pausedByRest=false;
+function progressKey(job){
+  const original=JSON.parse(localStorage.getItem(storeKey));
+  return original&&(original.job||'melee')===job?storeKey:storeKey+':'+job;
+}
+function readSave(job=player?.job||'melee'){
   try{
-    const data=JSON.parse(localStorage.getItem(storeKey));
+    const data=JSON.parse(localStorage.getItem(progressKey(job)));
     if(!data||!Number.isInteger(data.hero)||!roster[data.hero]||!Array.isArray(data.owned))return null;
     return data;
   }catch{return null;}
 }
 function save(){
   if(!player)return;
-  try{localStorage.setItem(storeKey,JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
+  try{localStorage.setItem(progressKey(player.job),JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
     coins:player.coins,forge:player.forge,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,clearedAreas:[...clearedAreas],job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
 }
 function note(text){$('message').textContent=text;}
@@ -1920,7 +1924,7 @@ $('pauseReturn').onclick=()=>{closeDialog($('clockPause'));openZones()};
 $('zoneMap').onclick=openZones;$('closeZones').onclick=()=>closeDialog($('zoneDialog'));
 $('closeItems').onclick=()=>closeDialog($('itemDialog'));
 $('choose').onclick=()=>openItems('bag');
-$('resume').onclick=()=>{if(player)closeDialog($('rosterDialog'));else if(saved)enter(saved.hero,saved);};
+
 $('rosterDialog').oncancel=event=>{if(!player)event.preventDefault();};
 function loop(time){
   const dt=Math.min(.042,(time-(lastFrame||time))/1000);lastFrame=time;
@@ -1941,20 +1945,22 @@ document.head.append(rest);
 size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
 
 function showHome(){
-  const current=heroJobs[saved?.job]?saved.job:'melee';
-  $('welcome').textContent=saved?'目前角色 · '+heroJobs[current].name+' Lv.'+saved.lv:'選擇主角開始冒險，選定後需重置才能更換。';
-  $('resume').hidden=!saved;
+  $('welcome').textContent='選擇冒險角色';
   $('jobCards').replaceChildren();
   for(const [key,job] of Object.entries(heroJobs)){
-    if(saved&&key!==current)continue;
-    const card=document.createElement(saved?'div':'button'),preview=document.createElement('canvas');
+    const saved=readSave(key);
+    const card=document.createElement('button'),preview=document.createElement('canvas');
     preview.width=112;preview.height=104;preview.style.cssText='display:block;width:100%;max-width:112px;margin:auto';
     const img=playerMotion(key).idle,w=key==='melee'?384:256;
     const paint=()=>preview.getContext('2d').drawImage(img,0,0,w,256,key==='melee'?-10:4,0,w*104/256,104);
     if(img.naturalWidth)paint();else img.addEventListener('load',paint,{once:true});
     card.style.cssText='min-width:0;padding:4px;flex:1;font-size:15px';
-    card.append(preview,job.name);
-    if(!saved)card.onclick=()=>{if(!player)enter(protagonistIndex,null,key)};
+    const info=document.createElement('small'),action=document.createElement('strong');
+    info.textContent=saved?'Lv.'+saved.lv+' · 第 '+((saved.area||0)+1)+' 關':'第 1 關';
+    action.textContent=saved?'繼續冒險':'開始冒險';
+    card.dataset.job=key;
+    card.append(preview,job.name,info,action);
+    card.onclick=()=>{if(player)return;const record=readSave(key);enter(protagonistIndex,record,key)};
     $('jobCards').append(card);
   }
   openDialog($('rosterDialog'));

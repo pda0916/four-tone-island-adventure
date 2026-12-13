@@ -43,7 +43,7 @@ body{background:linear-gradient(#092243aa,#123c60e8),url('./public/assets/scene-
 <script>
 function refreshAlbum(){
  const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
- const data=[get('hero-brawl:rpg:v1')?.clearedAreas,get('multiplicationHeroClearedStages:v1')||get('mathHeroClearedStages:v4'),get('mathHeroClearedStages:v4')||get('mathHeroClearedStages:v3'),get('toneTowerLearning')?.clearedStages];
+ const data=[['',':melee',':ranged',':mage'].flatMap(k=>get('hero-brawl:rpg:v1'+k)?.clearedAreas||[]),get('multiplicationHeroClearedStages:v1')||get('mathHeroClearedStages:v4'),get('mathHeroClearedStages:v4')||get('mathHeroClearedStages:v3'),get('toneTowerLearning')?.clearedStages];
  let total=0;
  document.getElementById('medals').innerHTML=data.map((list,i)=>{
  const count=[10,9,7,7][i],first=[0,8,1,1][i],keys=new Set(Array.isArray(list)?list:[]);
@@ -55,7 +55,7 @@ addEventListener('pageshow',refreshAlbum);addEventListener('storage',refreshAlbu
 </script><section class="portal-grid" aria-label="遊戲入口">
     <article class="game-card brawl">
       <div class="realm realm0" aria-hidden="true"><div class="islet"></div><img src="./public/assets/horde-castle-1.webp"><b>◷</b><i>✦</i></div>
-      <div class="card-content"><span class="card-kicker">10 個區域・10 位英雄</span><h2>時鐘大冒險</h2><p>看時鐘答題，帶領隨扈擊敗魔王，依序挑戰十個冒險關卡。</p><div class="clock-actions"><a class="enter" href="./brawl.html">開始冒險 <span class="arrow">›</span></a><button id="resetGame" type="button">重置遊戲</button></div><div id="result" role="status"></div></div>
+      <div class="card-content"><span class="card-kicker">10 個區域・10 位英雄</span><h2>時鐘大冒險</h2><p>看時鐘答題，帶領隨扈擊敗魔王，依序挑戰十個冒險關卡。</p><div class="clock-actions"><a class="enter" href="./brawl.html">開始冒險 <span class="arrow">›</span></a><button hidden style="display:none!important" id="resetGame" type="button">重置遊戲</button></div><div id="result" role="status"></div></div>
     </article>
     <a class="game-card math" href="./multiplication.html" aria-label="進入九九乘法英雄大軍">
       <div class="realm realm1" aria-hidden="true"><div class="islet"></div><img src="./public/assets/horde-castle-3.webp"><b>×</b><i>✦</i></div>
@@ -87,18 +87,20 @@ addEventListener('pageshow',refreshAlbum);addEventListener('storage',refreshAlbu
   };
   document.head.append(restScript);
 </script>
-<dialog id="clockReset"><h2>重置時鐘大冒險</h2><form id="resetForm"><p>將清除角色、裝備、隨扈和關卡進度。請輸入 1234 確認。</p>
+<dialog id="clockReset"><h2>重置時鐘大冒險</h2><form id="resetForm"><select id="resetJob" required style="font-size:16px;padding:8px"><option value="">選擇要重置的角色</option><option value="melee">近戰劍士</option><option value="ranged">遠程遊俠</option><option value="mage">魔法師</option></select><p>只會清除所選角色的裝備、隨扈和關卡進度。請輸入 1234 確認。</p>
 <input aria-label="重置確認碼" inputmode="numeric" autocomplete="off" style="width:100px"><button>確認重置</button><button type="button" id="cancelReset">取消</button><p role="alert" id="resetError"></p></form></dialog>
 <style>#resetGame,#clockReset button,#clockReset input{font:inherit;font-size:16px;padding:10px 15px;border:1px solid #7392ad;border-radius:16px;background:#fff;color:#193753;margin:4px;cursor:pointer}#clockReset{margin:auto;width:min(90vw,390px);padding:22px;border:0;border-radius:22px;color:#193753;line-height:1.6}#clockReset::backdrop{background:#14253aaa}#resetError{color:#a32e27}#clockReset button:first-of-type{background:#254b70;color:white}</style>
 <script>
 (()=>{
 const dialog=document.getElementById('clockReset'),form=dialog.querySelector('form'),code=form.querySelector('input'),error=document.getElementById('resetError'),result=document.getElementById('result');
-document.getElementById('resetGame').onclick=()=>{result.textContent=error.textContent=code.value='';dialog.showModal();code.focus()};
+document.getElementById('resetGame').onclick=()=>{result.textContent=error.textContent=code.value='';form.reset();dialog.showModal()};
 document.getElementById('cancelReset').onclick=()=>dialog.close();
 form.onsubmit=e=>{
  e.preventDefault();
  if(code.value!=='1234'){error.textContent='確認碼錯誤，進度已保留。';code.select();return}
- try{localStorage.removeItem('hero-brawl:rpg:v1')}catch{error.textContent='無法清除存檔';return}
+ const job=document.getElementById('resetJob').value;
+ if(!['melee','ranged','mage'].includes(job))return;
+ try{const key='hero-brawl:rpg:v1',old=JSON.parse(localStorage.getItem(key));if(old&&(old.job||'melee')===job)localStorage.removeItem(key);localStorage.removeItem(key+':'+job)}catch{error.textContent='無法清除存檔';return}
  dialog.close();refreshAlbum();result.textContent='已重置，請按「開始冒險」重新選角。';
 };
 })();
