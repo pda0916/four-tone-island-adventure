@@ -1,14 +1,14 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>三國星將傳｜星星守衛基地</title>
 <style>
 *{box-sizing:border-box;touch-action:manipulation}body{margin:0;background:linear-gradient(#0c1933c9,#091329ed),url(public/assets/scene-09.webp) center/cover fixed;color:#fff5d4;font: bold 16px system-ui;text-align:center;min-height:100dvh}main{max-width:920px;margin:auto;padding:8px}button,a{font:inherit;cursor:pointer;background:#193553;color:white;border:1px solid #7094b1;text-decoration:none;border-radius:13px;padding:9px}button:active{transform:scale(.95)}button:disabled{opacity:.55;cursor:default}.hud,.footer,.row{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}.hud{justify-content:space-between;font-size:14px}.gold,h1{color:#ffdc7a}h1{margin:8px auto;font-size:clamp(28px,5vw,43px);letter-spacing:4px;text-shadow:0 4px #80341d}p{margin:9px 0;color:#dfedff;font-size:14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.stage{min-width:0;background-size:cover;background-position:center;padding:7px 1px;text-shadow:0 2px 5px black;box-shadow:inset 0 -50px 32px #101536cc;font-size:clamp(12px,2.6vw,16px)}.stage img{display:block;width:100%;height:clamp(57px,10vh,113px);object-fit:contain;filter:drop-shadow(1px 4px 2px #13244188)}.stage:disabled{opacity:.68}.team{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.unit{padding:4px 0;min-width:0;position:relative;background:linear-gradient(#345071,#172339);font-size:clamp(12px,2.6vw,16px);border:2px solid var(--c);overflow:hidden}.unit img{width:100%;height:clamp(50px,9vh,100px);object-fit:contain;display:block}.unit small{display:block;color:var(--c)}.unit.ready{box-shadow:inset 0 0 18px var(--c)}.unit.selected,.go{color:#122440;background:#ffda7a;border-color:white}.selected small{color:#213355}.unit i{display:block;height:5px;background:#5ceeb7;margin:4px 0}.unit em{position:absolute;top:15%;left:0;right:0;font:bold 28px system-ui;text-shadow:0 2px 4px #000}.unit.wait img{opacity:.4}.box{margin:10px auto;padding:10px;border-radius:18px;background:#12233fe8;border:1px solid #68849e}.go{font-weight:900}.field{display:block;width:100%;height:clamp(210px,47dvh,495px);border-radius:19px;background:center/cover;border:2px solid #ffda78;margin:6px 0}.footer{font-size:13px;color:#c7deef;margin:10px}.ring{height:63px;width:100%;display:flex;align-items:center;justify-content:center;gap:12px}.ring canvas{width:60px;height:60px}dialog{background:#172b49;color:white;border:2px solid gold;border-radius:23px;width:min(92%,350px)}dialog::backdrop{background:#061426ad}[hidden]{display:none!important}@media(max-height:500px) and (orientation:landscape){#battle{display:grid;grid-template-columns:63% 36%;gap:1%}#battle .field{height:76dvh}.unit img{height:43px}.unit{font-size:11px}.ring{height:53px}}
-.unit .face{display:block;width:92%;max-width:86px;aspect-ratio:1;margin:0 auto 3px;border-radius:9px;background:url(public/assets/starband.png) 0 0/400% 400%}.wait .face{opacity:.45}.unit{font-size:clamp(12px,2.7vw,16px)}.unit small{font-size:clamp(10px,2.55vw,14px)}#reserve{grid-template-columns:repeat(6,1fr)}.row .selected{background:gold}.stage img{pointer-events:none}#details:not(:empty){position:sticky;bottom:4px;z-index:4;background:#132740;padding:4px;border-radius:12px}#battle .face{max-width:clamp(40px,9dvh,88px)}.unit.selected{box-shadow:0 0 10px gold}
+.unit .face{display:block;width:92%;max-width:86px;aspect-ratio:1;margin:0 auto 3px;border-radius:9px;height:auto;filter:drop-shadow(0 2px 2px #08192d)}.wait .face{opacity:.45}.unit{font-size:clamp(12px,2.7vw,16px)}.unit small{font-size:clamp(10px,2.55vw,14px)}#reserve{grid-template-columns:repeat(6,1fr)}.row .selected{background:gold}.stage img{pointer-events:none}#details:not(:empty){position:sticky;bottom:4px;z-index:4;background:#132740;padding:4px;border-radius:12px}#battle .face{max-width:clamp(40px,9dvh,88px)}.unit.selected{box-shadow:0 0 10px gold}
 </style></head>
 <body><main><header class="hud"><a href="./">‹ 大廳</a><span id="info"></span><button id="sound">♫ 音效</button></header>
 <section id="home"><h1>三國星將傳</h1><p>選一座島出發，帶領五位武將奪回星光！</p><div class="grid" id="map"></div>
 <div class="box"><div class="row"><b>出戰隊伍</b><span class="gold" id="coins"></span></div><p>點武將查看能力，選另一位交換站位。左邊是前排。</p><div id="squad" class="team"></div><div id="details"></div><p>候補武將 · 先點上方出戰武將，再點候補交換</p><div id="reserve" class="team"></div></div></section>
 <section hidden id="battle"><canvas class="field" id="field"></canvas><div><div class="row"><strong id="wave"></strong><button id="pause">Ⅱ 暫停</button></div><p id="hint"></p><div class="team" id="skills"></div><button class="ring" id="burst" disabled><canvas id="dial" width="120" height="120"></canvas><span id="timing">技能亮起時點武將</span></button></div></section>
 <div class="footer"></div></main><dialog id="panel"><h2 id="result"></h2><p id="reward"></p><div class="row"><button id="again" class="go"></button><button id="back">回到關卡</button></div></dialog>
-<script src="./public/star3d/three.min.js"></script><script src="./public/star3d/models.js"></script><script>
+<script>
 const $=id=>document.getElementById(id),key='starband-v1',assets='./public/assets/',source=f=>assets+f,
 monster=i=>'horde-painted-monster-'+String(i).padStart(2,'0')+'.webp',
 stages=['晨光原野','翠影森林','碧浪海岸','流金沙丘','霜雪谷地','花之王城','月落荒原','星河之巔'],bg=i=>source('scene-'+String([1,2,3,4,5,7,8,9][i]).padStart(2,'0')+'.webp'),
@@ -22,17 +22,32 @@ classes=[
 ['星野','日輪擊','重擊前排並吸血',185,15,'#ffd999','☀']]
 const heroes=[["劉備",5,"仁德春風"],["關羽",0,"青龍斬"],["張飛",3,"長坂怒吼"],["趙雲",6,"龍膽突陣"],["諸葛亮",4,"八陣雷鳴"],["黃忠",1,"百步穿楊"],["馬超",6,"銀甲衝鋒"],["姜維",2,"北伐霜陣"],["曹操",3,"魏武之令"],["夏侯惇",6,"獨眼戰魂"],["張遼",4,"威震逍遙"],["甄姬",2,"洛水凝霜"],["孫權",3,"江東鐵壁"],["周瑜",0,"赤壁烈火"],["孫尚香",1,"紅蓮飛矢"],["貂蟬",5,"閉月華舞"]].map(([name,c,skill],i)=>[name,skill,classes[c][2],classes[c][3]+i%4*6,classes[c][4]+i%3,classes[c][5],classes[c][6],c])
 function image(f){let a=new Image();a.src=source(f);return a}
-let cast3D=null
-try{cast3D=createCast(window.THREE)}catch(err){console.warn(err)}
-const faces=cast3D?null:image('starband.png')
-const icons=[]
-if(cast3D){
- cast3D.begin(640,640)
- for(let i=0;i<16;i++)cast3D.actor(i,true,i%4*160+80,640-(Math.floor(i/4)+1)*160+6,151,0,0,0,0,0,.32)
- const output=cast3D.render()
- const tile=document.createElement('canvas');tile.width=tile.height=320
- for(let i=0;i<16;i++){tile.getContext('2d').clearRect(0,0,320,320);tile.getContext('2d').drawImage(output,i%4*320,Math.floor(i/4)*320,320,320,0,0,320,320);icons.push(tile.toDataURL())}
+// Clock Adventure companion sheets: original frame coordinates at half resolution.
+const sheets=['heroes','lightning','panda','mole','fox','axolotl','owl'].map(n=>image('brawl/'+n+'.webp'))
+const cuts=[[0,683,1384,2172],[0,710,1436,2172],[0,687,1407,2172],[0,722,1355,2172],[0,633,1328,2172]]
+const outfit=[8,0,6,1,4,9,7,3,5,0,4,3,6,1,9,2]
+const dye=[0,0,0,0,0,0,0,0,0,-28,44,-36,165,332,270,0]
+function escort(c,id,x,y,h,pose,walking,t,flash){
+ const k=outfit[id],src=sheets[Math.max(0,k-3)]
+ if(!src.naturalWidth)return
+ const xs=k<4?[0,340,680,1086]:k===4?[0,724,1448,2172]:cuts[k-5]
+ const ys=[0,358,719,1088,1448],sx=xs[pose],sy=k<4?ys[k]:0
+ const sw=xs[pose+1]-sx,sh=k<4?ys[k+1]-sy:724
+ const anchor=k<4?[[183,532,877],[183,514,858],[176,520,867],[189,526,871]][k][pose]-sx:k===4?[350,346,342][pose]:sw*.48
+ const step=Math.sin(t*17),scale=h/sh
+ c.save();c.translate(x,y-(walking?Math.abs(step)*h*.07:0))
+ if(walking){c.rotate(step*.045);c.scale(1+step*.025,1-Math.abs(step)*.025)}
+ if(dye[id]||flash)c.filter='hue-rotate('+dye[id]+'deg) brightness('+(flash?1.6:1)+')'
+ c.drawImage(src,sx/2,sy/2,sw/2,sh/2,-anchor*scale,-h,sw*scale,h)
+ c.restore()
 }
+function paintCards(){
+ document.querySelectorAll('.face[data-id]').forEach(tile=>{
+ const id=Number(tile.dataset.id),c=tile.getContext('2d')
+ c.clearRect(0,0,200,200);escort(c,id,100,196,188,0,false,0,false)
+ })
+}
+sheets.forEach(a=>a.addEventListener('load',paintCards))
 const beasts=Array.from({length:16},(_,i)=>image(monster(i+1)))
 let save={open:1,stars:[],money:60,order:[2,1,3,4,0,5,6,7,8,9,10,11,12,13,14,15],lv:Array(16).fill(1)}
 try{Object.assign(save,JSON.parse(localStorage.getItem(key)))}catch{}
@@ -47,7 +62,7 @@ function beep(freq=520,len=.12){
 }
 function audio(){try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}}
 $('sound').onclick=()=>{audio();muted=!muted;$('sound').textContent=muted?'靜音':'♫ 音效';beep()}
-function unit(id,team=false){return '<button class="unit" style="--c:'+heroes[id][5]+'"><span class="face" style="'+(icons[id]?'background:url('+icons[id]+') center/contain no-repeat':'background-position:'+id%4*100/3+'% '+Math.floor(id/4)*100/3+'%')+'"></span>'+heroes[id][0]+'<small>'+(team?'Lv.'+save.lv[id]:heroes[id][1])+'</small>'+(team?'':'<i></i><em></em>')+'</button>'}
+function unit(id,team=false){return '<button class="unit" style="--c:'+heroes[id][5]+'"><canvas class="face" width="200" height="200" data-id="'+id+'"></canvas>'+heroes[id][0]+'<small>'+(team?'Lv.'+save.lv[id]:heroes[id][1])+'</small>'+(team?'':'<i></i><em></em>')+'</button>'}
 function home(){
  game=null;$('battle').hidden=true;$('home').hidden=false;$('info').textContent='★ '+save.stars.reduce((a,b)=>a+b,0)+' / 24'
  $('coins').textContent='金幣 '+save.money
@@ -55,7 +70,7 @@ function home(){
  Array.from($('map').children).forEach((b,i)=>b.onclick=()=>start(i))
  $('squad').innerHTML=save.order.slice(0,5).map(id=>unit(id,true)).join('')
  $('reserve').innerHTML=save.order.slice(5).map(id=>unit(id,true)).join('')
- const buttons=[...$('squad').children,...$('reserve').children]
+ paintCards();const buttons=[...$('squad').children,...$('reserve').children]
  buttons.forEach((b,i)=>{b.classList.toggle('selected',selected===i);b.onclick=()=>{
  if(selected===null)selected=i;else{const a=save.order;[a[selected],a[i]]=[a[i],a[selected]];persist();selected=null}home()}})
  $('details').innerHTML=''
@@ -76,7 +91,7 @@ function start(i){
  return {id,j,max,hp:max,atk:h[4]+save.lv[id]*3,x:-.08*j,goal:.426-j*.078,cd:.45+j*.13,charge:2+j,hit:0,pose:0}
  })}
  $('info').textContent=stages[i];$('skills').innerHTML=game.heroes.map(a=>unit(a.id)).join('')
- Array.from($('skills').children).forEach((b,j)=>b.onclick=()=>cast(j))
+ paintCards();Array.from($('skills').children).forEach((b,j)=>b.onclick=()=>cast(j))
  wave();draw()
 }
 function wave(){
@@ -163,31 +178,17 @@ function draw(){
  const size=Math.min(W*.204,H*.326)
  const pos=u=>[u.x*W,H*(.59+(u.j%2?.248:0)-u.j*.004)]
  const units=alive([...g.heroes,...g.enemies]).sort((a,b)=>pos(a)[1]-pos(b)[1])
- if(cast3D){
-  cast3D.begin(W,H)
-  for(const u of units){
-   const friend='charge' in u,[x,y]=pos(u),z=size*(u.boss?1.38:friend?1:.83)
-   ctx.fillStyle='#10112e62';ctx.beginPath();ctx.ellipse(x,y,z*.235,z*.05,0,0,7);ctx.fill()
-   const run=Math.min(1,Math.abs(u.x-u.goal)*23)
-   cast3D.actor(u.id,friend,x,H-y,z,y,u.ice>0?0:t+u.j,run,u.pose,u.hit/.18)
-  }
-  ctx.drawImage(cast3D.render(),0,0,W,H)
- }
+
  for(const u of units){
  const friend='charge' in u,[x,y]=pos(u),z=size*(u.boss?1.5:friend?1:.84)
- ctx.save();ctx.translate(x,y);if(!cast3D){ctx.fillStyle='#0b23396b';ctx.beginPath();ctx.ellipse(0,0,z*.32,6,0,0,7);ctx.fill()
- ctx.translate((friend?1:-1)*Math.max(0,u.pose)*size*.36,-Math.abs(Math.sin(t*(g.arrive>0?15:4)+u.j))*5)
+ ctx.save();ctx.translate(x,y);ctx.fillStyle='#0b23396b';ctx.beginPath();ctx.ellipse(0,0,z*.32,6,0,0,7);ctx.fill()
+ ctx.translate((friend?1:-1)*Math.sin(Math.max(0,u.pose)*6.54)*size*.12,-Math.abs(Math.sin(t*(g.arrive>0?15:4)+u.j))*5)
  if(u.hit>0)ctx.filter='brightness(1.65)'
- if(friend&&faces.naturalWidth){
- const r=z*.345,cell=faces.naturalWidth/4
- ctx.translate(0,-r);ctx.rotate(Math.max(0,u.pose)*.53)
- ctx.fillStyle='#1c324d';ctx.beginPath();ctx.arc(0,0,r+3,0,7);ctx.fill()
- ctx.strokeStyle=heroes[u.id][5];ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.stroke()
- ctx.save();ctx.clip();ctx.drawImage(faces,u.id%4*cell,Math.floor(u.id/4)*cell,cell,cell,-r,-r,2*r,2*r);ctx.restore()
- ctx.translate(0,r)
+ if(friend){
+  const pose=u.pose>.25?1:u.pose>0?2:0
+  escort(ctx,u.id,0,0,z,pose,Math.abs(u.x-u.goal)>.014,t+u.j,u.hit>0)
  }
  else if(beasts[u.id].naturalWidth){ctx.rotate(-Math.max(0,u.pose)*.38);ctx.drawImage(beasts[u.id],-z/2,-z,z,z)}
- }
  if(u.ice>0||friend&&g.shield>0){ctx.strokeStyle='#a1faff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-z*.45,z*.42,z*.56,0,0,7);ctx.stroke()}
  ctx.restore()
  const w=Math.min(z*.67,W*.115)
