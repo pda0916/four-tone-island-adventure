@@ -80,7 +80,10 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 #mathFeedback:empty{display:none}
 @media(max-width:360px){#mathDialog h2{font-size:13px}#mathDialog header button{font-size:13px;padding:5px}}
 @media(orientation:landscape) and (max-height:550px){#mathDialog[open]{width:94vw;max-width:740px;display:grid;grid-template-columns:44% 56%;align-items:center}#mathDialog #questionClock{grid-column:1;grid-row:1/5;width:min(100%,85svh)}#mathDialog header,#mathQuestion,#mathAnswers,#mathDialog .clock-key{grid-column:2}#mathFeedback{grid-column:1/3}}
-</style><style>#rosterDialog{background:linear-gradient(#10263d99,#111e32f5),url('./public/assets/scene-01.webp') center/cover;border:2px solid #e5c688}#jobCards button{background:linear-gradient(#38506dc9,#172639ef);border:1px solid #ffda94;border-radius:16px;color:#fff2cc}#jobCards canvas{filter:drop-shadow(0 4px 5px #121a29)}</style><style>#zoneMap{pointer-events:auto;touch-action:manipulation;color:#fff1c5;font-size:13px;min-height:34px}#zoneMap:after{content:" ▾";color:#ffd56d}</style><style>.pause-lobby{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#ffcd72;color:#402409;border-radius:12px;padding:6px 10px;font-weight:bold;gap:5px}.pause-lobby:before{content:"";width:23px;height:23px;background:url(./public/assets/home-portal-20261204.png) center/cover;border-radius:6px}.pause-actions{display:grid;gap:10px;margin:12px auto;max-width:240px}.pause-actions>*{min-height:42px;font-size:16px!important;box-sizing:border-box}#clockPause{width:min(85vw,320px);text-align:center}</style><style>#jobCards small,#jobCards strong{display:block;margin:8px auto 3px;font-size:clamp(11px,3.3vw,14px)}#jobCards strong{background:#ffda83;color:#513612;border-radius:9px;padding:7px 0}#jobCards small{color:white}#rosterDialog section{padding:10px!important}</style></head>
+</style><style>#rosterDialog{background:linear-gradient(#10263d99,#111e32f5),url('./public/assets/scene-01.webp') center/cover;border:2px solid #e5c688}#jobCards button{background:linear-gradient(#38506dc9,#172639ef);border:1px solid #ffda94;border-radius:16px;color:#fff2cc}#jobCards canvas{filter:drop-shadow(0 4px 5px #121a29)}</style><style>#zoneMap{pointer-events:auto;touch-action:manipulation;color:#fff1c5;font-size:13px;min-height:34px}#zoneMap:after{content:" ▾";color:#ffd56d}</style><style>.pause-lobby{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#ffcd72;color:#402409;border-radius:12px;padding:6px 10px;font-weight:bold;gap:5px}.pause-lobby:before{content:"";width:23px;height:23px;background:url(./public/assets/home-portal-20261204.png) center/cover;border-radius:6px}.pause-actions{display:grid;gap:10px;margin:12px auto;max-width:240px}.pause-actions>*{min-height:42px;font-size:16px!important;box-sizing:border-box}#clockPause{width:min(85vw,320px);text-align:center}</style><style>#jobCards small,#jobCards strong{display:block;margin:8px auto 3px;font-size:clamp(11px,3.3vw,14px)}#jobCards strong{background:#ffda83;color:#513612;border-radius:9px;padding:7px 0}#jobCards small{color:white}#rosterDialog section{padding:10px!important}</style><style>
+#items .inventory-cell.relic,#paperdoll .doll-slot.relic{border:2px solid var(--glow);background:radial-gradient(ellipse at 50% -55%,var(--glow),#152137 78%);box-shadow:inset 0 0 7px var(--glow);color:white;text-shadow:0 1px 3px #101225}
+.relic[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+</style></head>
 <body><main>
 <header><button id="pause">Ⅱ 暫停</button><h1>時鐘大冒險</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
@@ -992,13 +995,18 @@ const wardens=[
  {name:'玄晶巨像',type:16,color:'#74ddff'},
  {name:'月影狐王',type:9,color:'#e4a7ff'}
 ];
+const relicColors={melee:'#ff6444',ranged:'#42f39d',mage:'#c086ff',titan:'#52caff',luna:'#ff83c7'};
+function markRelic(el,item){
+ if(!item?.glow)return;
+ el.classList.add('relic');el.style.setProperty('--glow',item.glow);
+}
 for(let r=1;r<=10;r++){
  const base={rareDrop:true,price:360+40*r},prefix='神話 '+r+'階・';
  for(const [job,name,icon,reach] of [['melee','烈日聖劍','⚔️',135],['ranged','烈日神弓','🏹',390],['mage','烈日法杖','🪄',380]]){
-  gear[job+r]={...base,job,name:prefix+name,icon,bonus:65+15*r,reach};
+  gear[job+r]={...base,job,glow:relicColors[job],name:prefix+name,icon,bonus:65+15*r,reach};
  }
- armorItems['titan'+r]={...base,slot:'chest',name:prefix+'玄晶戰甲',icon:'🛡️',defense:17+3*r,health:120+20*r};
- armorItems['luna'+r]={...base,slot:'necklace',name:prefix+'月影項鍊',icon:'💎',defense:6+2*r,health:160+20*r};
+ armorItems['titan'+r]={...base,glow:relicColors.titan,slot:'chest',name:prefix+'玄晶戰甲',icon:'🛡️',defense:17+3*r,health:120+20*r};
+ armorItems['luna'+r]={...base,glow:relicColors.luna,slot:'necklace',name:prefix+'月影項鍊',icon:'💎',defense:6+2*r,health:160+20*r};
 }
 function wardenHomes(){
  const [bx,by]=zones[area].bossSpawn;
@@ -1009,6 +1017,15 @@ function wardenHomes(){
    if(free(p))return p;
   }
  }).filter(Boolean).sort(([x,y],[u,v])=>Math.hypot(u-bx,v-by)-Math.hypot(x-bx,y-by)).slice(0,3);
+}
+function monsterScale(rank){return rank>=6?3:1}
+function suggestedPlayers(index){return [0,0,0,0,0,3,3,4,4,5][index]||0}
+function announceZone(){
+ const count=suggestedPlayers(area);
+ if(!count)return;
+ const names='零一二三四五六七八九十';
+ note('第 '+(area+1)+' 關 · 建議 '+count+' 人一起挑戰 · 怪物血量、攻擊力 ×3');
+ speakText('第'+names[area+1]+'關，建議'+names[count]+'個人一起挑戰！');
 }
 function createMonsters(){
   const points=[];
@@ -1028,7 +1045,8 @@ function createMonsters(){
     const mini=!boss&&id>=first?id-first+1:0;
     const wild=!mini&&!boss&&id%4===1?[1,2,1,3,4,2,3,4,2,3][area]:0;
     const level=1+(rank-1)*3+(rank===1?(boss?1:0):boss?2:id%3);
-    const max=mini?Math.round(bossHpByLevel[rank-1]*.55):boss?bossHpByLevel[rank-1]:Math.round((40+5*(level-1))*(2.7+.24*(rank-1))*(1+.06*(id%4)));
+    const baseHealth=mini?Math.round(bossHpByLevel[rank-1]*.55):boss?bossHpByLevel[rank-1]:Math.round((40+5*(level-1))*(2.7+.24*(rank-1))*(1+.06*(id%4)));
+    const max=baseHealth*monsterScale(rank);
     const defeatKey=area+':'+(boss?'boss':mini?'mini'+mini:Math.round(x)+','+Math.round(y));
     return {defeatKey,id,x,y,originX:x,originY:y,rank,mini,level:mini?3*rank:level,wild,type:mini?wardens[mini-1].type:boss?enemies[0][0]:type,name:mini?wardens[mini-1].name:boss?zones[area].name+'魔王':wild?wildSheets[wild-1][1]:name,boss,max,hp:(soloTimes[defeatKey]>Date.now())?0:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0};
   });
@@ -1067,7 +1085,7 @@ function enter(hero,record=null,initialJob="melee"){
 
   closeDialog($('rosterDialog'));closeDialog($('itemDialog'));closeDialog($('zoneDialog'));
   note('◆ 小魔王掉落神話裝備　👑 擊敗大魔王通關');
-  save();hud();connectWorld();
+  save();hud();connectWorld();announceZone();
 }
 function compatibleGear(hero,key){
   const item=gear[key];
@@ -1093,7 +1111,7 @@ function hud(){
   $('who').textContent=roster[player.hero].name+' · '+professions[player.hero].role+' · Lv.'+player.lv;
   $('health').textContent='❤️ '+Math.ceil(player.hp)+'／'+maxHealth();
   $('gold').textContent='🪙 '+player.coins.toLocaleString('zh-TW');
-  $('equipped').textContent=gear[player.weapon].icon+' '+gear[player.weapon].name;
+  $('equipped').style.color=gear[player.weapon].glow||'';$('equipped').textContent=gear[player.weapon].icon+' '+gear[player.weapon].name;
   $('xp').max=levelXP();$('xp').value=player.xp;
   $('xp').setAttribute('aria-label','經驗 '+player.xp+'／'+levelXP());
   $('region').textContent='第 '+(area+1)+' 關 · '+zones[area].name+(tinyTownPreview&&area===0?' · Tiny Town 預覽':'')+(clearedAreas.has(area)?' ✓':'');
@@ -1238,7 +1256,7 @@ function strike(enemy,data){
     const critical=Math.random()<.12;const damage=Math.round((critical?1.5:1)*data.power*levelResistance(victim)*(victim.mark>0?1.2:1)*(i?(splash?.ratio||.6):1));
     damageMob(victim,damage);victim.hit=victim.boss?.45:.19;
     if(data.hero.slow&&player.weapon==='focus')victim.slow=data.hero.slow.duration;
-    effect(player.x,player.y-31,critical?"#ffca45":data.hero.color,(critical?"暴擊！":"")+damage,victim.x,victim.y-23,data.bow||data.reach>125);
+    effect(player.x,player.y-31,data.weapon.glow||(critical?"#ffca45":data.hero.color),(critical?"暴擊！":"")+damage,victim.x,victim.y-23,data.bow||data.reach>125);
     if(victim.hp<=0)defeat(victim,victim.boss?1250:0);
   });
 }
@@ -1337,7 +1355,7 @@ function tick(dt){
         enemy.attack=(firstBoss?1.6:1.05)*(enemy.enraged?.8:1);
         const baseDamage=Math.max(1,Math.round((10+enemy.rank*5)*2*(firstBoss?1:enemy.boss?1.9:enemy.mini?1.55:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'));
         const damageScale=(enemy.boss?1:1+(enemy.rank-1)*.05)/levelResistance(enemy);
-        const damage=Math.max(1,Math.round(baseDamage/2*(companions.some(c=>c.hero===6)?.8:1)*damageScale));
+        const damage=monsterScale(enemy.rank)*Math.max(1,Math.round(baseDamage/2*(companions.some(c=>c.hero===6)?.8:1)*damageScale));
         player.hp=Math.max(0,player.hp-damage);player.hit=.2;gameSound('hurt');
         effect(enemy.x,enemy.y-24,'#ff9b80','−'+damage,player.x,player.y-40);
         if(player.hp<=0){returnToCamp();note('生命耗盡，已返回營地休息。裝備與經驗保留。');speakText('生命耗盡，返回營地休息。');break;}
@@ -1446,7 +1464,7 @@ function renderPaperdoll(){
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
   const key=slot==='weapon'?player.weapon:player.equipment[slot],item=slot==='weapon'?gear[key]:armorItems[key];
-  const button=document.createElement('button');button.className='doll-slot '+slot;button.setAttribute('aria-pressed',String(selectedSlot===slot));button.textContent=item?.icon||'＋';button.setAttribute('aria-label',name+' '+(item?.name||'尚未裝備'));const slotName=document.createElement('span');slotName.textContent=name;button.append(slotName);const title=document.createElement('small');title.textContent=item?.name||'尚未裝備';button.append(title);button.onclick=()=>{selectedSlot=slot;selectedInventoryKey=null;renderItems();$('equipmentListTitle').scrollIntoView({block:'nearest',behavior:'smooth'});};body.append(button);
+  const button=document.createElement('button');button.className='doll-slot '+slot;markRelic(button,item);button.setAttribute('aria-pressed',String(selectedSlot===slot));button.textContent=item?.icon||'＋';button.setAttribute('aria-label',name+' '+(item?.name||'尚未裝備'));const slotName=document.createElement('span');slotName.textContent=name;button.append(slotName);const title=document.createElement('small');title.textContent=item?.name||'尚未裝備';button.append(title);button.onclick=()=>{selectedSlot=slot;selectedInventoryKey=null;renderItems();$('equipmentListTitle').scrollIntoView({block:'nearest',behavior:'smooth'});};body.append(button);
  }
  const figure=document.createElement('canvas');figure.width=240;figure.height=310;figure.className='outfit-figure';figure.setAttribute('aria-label','主角目前穿戴的裝備');const figureCtx=figure.getContext('2d');sprite(roster[protagonistIndex],0,120,292,270,1,figureCtx);body.querySelector('svg')?.remove();body.prepend(figure);
  root.append(body);const hint=document.createElement('small');hint.textContent='① 點選人物部位　② 在下方點「穿上」或「裝備」';root.append(hint);
@@ -1472,7 +1490,7 @@ function decorateShop(){
   const action=buttons.find(b=>b!==sell);
   const itemTitle=row.querySelector('strong')?.textContent||row.firstElementChild?.textContent||'';
   const itemEntry=[...Object.entries(gear),...Object.entries(armorItems)].find(([key,item])=>itemTitle.includes(item.name));
-  if(itemEntry){const [key,item]=itemEntry;row.dataset.itemKey=key;const tier=grade(key);row.style.borderLeft='5px solid '+hues[tier];const quality=document.createElement('small');quality.textContent=rarities[tier]+(upgradeBonus(key)?' · 強化傷害 +'+upgradeBonus(key):'');row.prepend(quality);const details=document.createElement('details');details.className='item-ability';const summary=document.createElement('summary');summary.textContent=item.icon+' 查看能力';const text=document.createElement('p');const type=item.job||(item.reach>=260?'ranged':'melee');text.textContent=item.bonus!==undefined?'傷害 +'+item.bonus+' · 射程 '+(item.reach||'依職業')+' · '+(key==='focus'?'所有職業':heroJobs[type].name)+'適用':'防禦 +'+item.defense+' · 生命 +'+item.health+' · 所有職業適用';if(item.bonus!==undefined&&compatibleGear(player.hero,key))text.textContent+=' · ★ 適合目前職業';details.append(summary,text);row.append(details);}
+  if(itemEntry){const [key,item]=itemEntry;row.dataset.itemKey=key;const tier=grade(key);row.style.borderLeft='5px solid '+(item.glow||hues[tier]);const quality=document.createElement('small');if(item.glow)quality.style.color=item.glow;quality.textContent=rarities[tier]+(upgradeBonus(key)?' · 強化傷害 +'+upgradeBonus(key):'');row.prepend(quality);const details=document.createElement('details');details.className='item-ability';const summary=document.createElement('summary');summary.textContent=item.icon+' 查看能力';const text=document.createElement('p');const type=item.job||(item.reach>=260?'ranged':'melee');text.textContent=item.bonus!==undefined?'傷害 +'+item.bonus+' · 射程 '+(item.reach||'依職業')+' · '+(key==='focus'?'所有職業':heroJobs[type].name)+'適用':'防禦 +'+item.defense+' · 生命 +'+item.health+' · 所有職業適用';if(item.bonus!==undefined&&compatibleGear(player.hero,key))text.textContent+=' · ★ 適合目前職業';details.append(summary,text);row.append(details);}
 if(sell){sell.classList.add('sell-action');sell.hidden=itemTab!=='sell';}if(action){action.classList.add('buy-action');action.hidden=shop&&!heroShop&&itemTab==='sell';}
   const equipped=action&&['已裝備','卸下'].includes(action.textContent);if(equipped)row.classList.add('equipped');
   const state=document.createElement('small');state.className='item-state';state.textContent=equipped?'✓ 目前裝備':sell?'✓ 背包已擁有':action?.disabled?(heroShop?'已招募或金幣不足':'金幣不足或職業不適用'):heroShop?'小英雄夥伴':'可使用裝備';row.append(state);
@@ -1486,7 +1504,7 @@ function renderInventoryGrid(){
  const hint=document.createElement('p');hint.textContent='點選物品查看能力，再按裝備或卸下';hint.className='inventory-hint';
  list.replaceChildren(grid,hint,inspector);
  const choose=(key)=>{selectedInventoryKey=key;for(const row of rows){row.hidden=row.dataset.itemKey!==key;const details=row.querySelector('details');if(details)details.open=true;}for(const button of grid.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.key===key));hint.hidden=true;};
- for(const row of rows){const key=row.dataset.itemKey,item=gear[key]||armorItems[key];if(!item)continue;const button=document.createElement('button');button.className='inventory-cell';button.dataset.key=key;button.setAttribute('aria-label',item.name+'，查看能力');button.title=item.name;const icon=document.createElement('span');icon.textContent=item.icon;const name=document.createElement('small');name.textContent=item.name;button.append(icon,name);if(row.classList.contains('equipped')){const badge=document.createElement('b');badge.textContent='E';button.append(badge);}button.onclick=()=>choose(key);grid.append(button);row.hidden=true;inspector.append(row);}
+ for(const row of rows){const key=row.dataset.itemKey,item=gear[key]||armorItems[key];if(!item)continue;const button=document.createElement('button');button.className='inventory-cell';markRelic(button,item);button.dataset.key=key;button.setAttribute('aria-label',item.name+'，查看能力');button.title=item.name;const icon=document.createElement('span');icon.textContent=item.icon;const name=document.createElement('small');name.textContent=item.name;button.append(icon,name);if(row.classList.contains('equipped')){const badge=document.createElement('b');badge.textContent='E';button.append(badge);}button.onclick=()=>choose(key);grid.append(button);row.hidden=true;inspector.append(row);}
  for(let i=rows.length;i<Math.max(15,Math.ceil(rows.length/5)*5);i++){const empty=document.createElement('div');empty.className='inventory-cell empty';empty.setAttribute('aria-hidden','true');grid.append(empty);}
  if(selectedInventoryKey&&rows.some(row=>row.dataset.itemKey===selectedInventoryKey))choose(selectedInventoryKey);
  if(!rows.length)hint.textContent='這個部位還沒有裝備，可以到裝備店購買。';
@@ -1610,7 +1628,7 @@ function openZones(){
     const preview=document.createElement('div');preview.className='scene-image';preview.style.pointerEvents='none';image.draggable=false;preview.append(image);
     const contents=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('small');
     title.textContent=(index+1)+' · '+zone.name;
-    detail.textContent='敵人難度 '+zone.rank+'／10 · '+zone.enemies.map(enemy=>enemy[1]).join('、');
+    detail.textContent=(suggestedPlayers(index)?'建議 '+suggestedPlayers(index)+' 人 · ':'')+'敵人難度 '+zone.rank+'／10 · '+zone.enemies.map(enemy=>enemy[1]).join('、');
     const button=document.createElement('button');
     button.textContent=index>unlockedArea()?'🔒 擊敗前關魔王解鎖':index===area?'目前關卡':clearedAreas.has(index)?'已通關 · 前往':'前往挑戰';
     button.disabled=!canTravel||index===area||index>unlockedArea();
@@ -1630,7 +1648,7 @@ function travel(index,fromVictory=false){
   target=null;pendingBossAttack=null;destination=null;effects.length=0;
   closeDialog($('zoneDialog'));
   stopMusic();musicStep=0;startMusic();
-  note('抵達'+zones[area].name+'。區內怪物難度 '+zones[area].rank+'／10。');save();hud();drawMap();
+  note('抵達'+zones[area].name+'。區內怪物難度 '+zones[area].rank+'／10。');save();hud();drawMap();announceZone();
 }
 function showStageVictory(){
  const last=area===zones.length-1;
@@ -1811,35 +1829,60 @@ function drawEnemy(enemy){
   ctx.fillStyle=enemy.hit?'#ffd092':enemy.boss?'#f3b854':'#f88c78';ctx.fillRect(x-width/2,y-size-10,width*clamp(enemy.hp/enemy.max,0,1),6);
   if(enemy===target){ctx.strokeStyle='#ffe58c';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+1,29,10,0,0,Math.PI*2);ctx.stroke();}
 }
+function drawRelicAura(){
+ const weapon=gear[player.weapon]?.glow,armor=armorItems[player.equipment.chest]?.glow,gem=armorItems[player.equipment.necklace]?.glow;
+ if(!weapon&&!armor&&!gem)return;
+ ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=8;
+ if(armor){
+  ctx.strokeStyle=ctx.shadowColor=armor;ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.ellipse(0,1,34+2*Math.sin(aliveTime*4),12,0,0,2*Math.PI);ctx.stroke();
+ }
+ if(gem){
+  ctx.fillStyle=ctx.shadowColor=gem;
+  for(let n=0;n<4;n++){
+   const a=aliveTime*1.8+n*Math.PI/2;
+   ctx.save();ctx.translate(34*Math.cos(a),-28+14*Math.sin(a));ctx.rotate(Math.PI/4);ctx.fillRect(-2.5,-2.5,5,5);ctx.restore();
+  }
+ }
+ if(weapon){
+  ctx.strokeStyle=ctx.shadowColor=weapon;ctx.lineWidth=3;ctx.lineCap='round';
+  ctx.scale(player.face,1);
+  if(player.attackAnimation>0){
+   const p=1-player.attackAnimation/player.swingTime;
+   ctx.beginPath();ctx.arc(0,-33,40+p*13,-1.8+p*1.7,-.2+p*1.55);ctx.stroke();
+  }else for(let n=0;n<3;n++){const p=(aliveTime*.8+n/3)%1;ctx.globalAlpha=Math.sin(p*Math.PI);ctx.beginPath();ctx.moveTo(25+5*Math.sin(n*4),-8-p*29);ctx.lineTo(27+5*Math.sin(n*4),-13-p*29);ctx.stroke()}
+ }
+ ctx.restore();
+}
 function drawMythicDrop(drop,item){
- const t=aliveTime,pulse=.5+.5*Math.sin(t*4),tau=Math.PI*2;
+ const color=item.glow,t=aliveTime,pulse=.5+.5*Math.sin(t*4),tau=Math.PI*2;
  ctx.save();ctx.translate(drop.x,drop.y);
  const aura=ctx.createRadialGradient(0,-24,4,0,-24,60);
- aura.addColorStop(0,'#fffde6');aura.addColorStop(.45,'#ffce49ab');aura.addColorStop(1,'#ffab1700');
+ aura.addColorStop(0,'#fffde6');aura.addColorStop(.45,color+'c9');aura.addColorStop(1,color+'00');
  ctx.fillStyle=aura;ctx.fillRect(-64,-86,128,128);
  const ray=ctx.createLinearGradient(0,0,0,-140);
- ray.addColorStop(0,'#fff7a8ef');ray.addColorStop(.42,'#ffce5899');ray.addColorStop(1,'#ffae3000');
+ ray.addColorStop(0,color+'fa');ray.addColorStop(.42,color+'c9');ray.addColorStop(1,color+'00');
  ctx.fillStyle=ray;
  for(let i=-1;i<=1;i++){
   const dx=i*(32+8*pulse);
   ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(dx-13,-140);ctx.lineTo(dx+13,-140);ctx.lineTo(9,0);ctx.fill();
  }
- ctx.save();ctx.scale(1,.38);ctx.rotate(t*1.4);ctx.strokeStyle='#fff8a3';ctx.lineWidth=4;
- ctx.shadowColor='#ff9d00';ctx.shadowBlur=9;ctx.setLineDash([12,6]);
+ ctx.save();ctx.scale(1,.38);ctx.rotate(t*1.4);ctx.strokeStyle=color;ctx.lineWidth=4;
+ ctx.shadowColor=color;ctx.shadowBlur=9;ctx.setLineDash([12,6]);
  ctx.beginPath();ctx.arc(0,0,37+3*pulse,0,tau);ctx.stroke();ctx.restore();
- ctx.shadowColor='#ffb700';ctx.shadowBlur=10;
+ ctx.shadowColor=color;ctx.shadowBlur=10;
  for(let i=0;i<12;i++){
   const p=(t*.48+i*.38197)%1,r=(4+5*Math.sin(t*6+i*2))*Math.sin(p*Math.PI);
   if(r<1)continue;
   ctx.save();ctx.translate((i%2?1:-1)*(21+14*Math.sin(i*5+t*1.8)),4-p*96);
-  ctx.fillStyle=i%3?'#fffde7':'#ffe353';ctx.beginPath();
+  ctx.fillStyle=i%3?'#fffde7':color;ctx.beginPath();
   for(let j=0;j<8;j++){const a=j*tau/8,l=j%2?r*.24:r;ctx.lineTo(Math.cos(a)*l,Math.sin(a)*l*1.4)}
   ctx.closePath();ctx.fill();ctx.restore();
  }
  const y=-24+Math.sin(t*3)*4;
- ctx.beginPath();ctx.arc(0,y,22,0,tau);ctx.fillStyle='#512568';ctx.fill();ctx.strokeStyle='#fff299';ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.arc(0,y,22,0,tau);ctx.fillStyle='#201930';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=3;ctx.stroke();
  ctx.shadowBlur=0;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='29px system-ui';ctx.fillStyle='white';ctx.fillText(item.icon,0,y);ctx.restore();
- label(item.name.split('・').pop(),0,-67,'#fff8a2','bold 16px system-ui');
+ label(item.name.split('・').pop(),0,-67,color,'bold 16px system-ui');
  ctx.restore();
 }
 function drawDrop(drop){
@@ -1911,6 +1954,7 @@ function draw(){
   }
   // Keep the protagonist in front of scenery and escorts so the head stays visible.
   if(player){
+      drawRelicAura();
       if(setBonus()){ctx.save();ctx.translate(player.x,player.y);ctx.scale(1,.38);ctx.rotate(aliveTime);ctx.strokeStyle='#ffe290';ctx.lineWidth=4;ctx.setLineDash([14,7]);ctx.beginPath();ctx.arc(0,0,37,0,Math.PI*2);ctx.stroke();ctx.restore()}
       const data=roster[player.hero],pose=player.attackAnimation>0?1:0;
       shadow(player.x,player.y,27,'#234a42a9');
@@ -2138,7 +2182,7 @@ async function syncWorld(key){
  let retry=850;
  try{
   packet??={seq:++sequence,actions:queue.splice(0,12)};
-  const payload={...packet,v:2,safe:modalOpen()||hotZone(player.x,player.y),key,zone,x:Math.round(player.x),y:Math.round(player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.floor(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(player.attackAnimation>0&&!modalOpen())};
+  const payload={...packet,v:2,hpScale:3,safe:modalOpen()||hotZone(player.x,player.y),key,zone,x:Math.round(player.x),y:Math.round(player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.floor(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(player.attackAnimation>0&&!modalOpen())};
   const res=await fetch(worldURL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(payload),signal:ctrl.signal});
   if(!res.ok)throw Error();
   const view=await res.json(),data=view.others;if(!Array.isArray(data))throw Error();
