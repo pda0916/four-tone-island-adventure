@@ -976,6 +976,30 @@ function animateWild(enemy,size){
   ctx.drawImage(image,(frame%8)*w,Math.floor(frame/8)*h,w,h,-x*scale,-y*scale,w*scale,h*scale);
   return true;
 }
+const terrainBlocked=(px,py)=>riverBlocked(px,py)||houseData().some(h=>Math.abs(px-h.x)<65&&Math.abs(py-h.y+25)<48)||obstaclesForArea().some(item=>(item.building||Math.abs(item.x-riverX(item.y))>200)&&Math.hypot(px-item.x,py-item.y)<item.radius+18)||ponds().some(p=>((px-p.x)/(p.rx+15))**2+((py-p.y)/(p.ry+15))**2<1);
+const wardens=[
+ {name:'赤焰獅王',type:7,color:'#ff9159'},
+ {name:'玄晶巨像',type:16,color:'#74ddff'},
+ {name:'月影狐王',type:9,color:'#e4a7ff'}
+];
+for(let r=1;r<=10;r++){
+ const base={rareDrop:true,price:360+40*r},prefix='神話 '+r+'階・';
+ for(const [job,name,icon,reach] of [['melee','烈日聖劍','⚔️',135],['ranged','烈日神弓','🏹',390],['mage','烈日法杖','🪄',380]]){
+  gear[job+r]={...base,job,name:prefix+name,icon,bonus:65+15*r,reach};
+ }
+ armorItems['titan'+r]={...base,slot:'chest',name:prefix+'玄晶戰甲',icon:'🛡️',defense:17+3*r,health:120+20*r};
+ armorItems['luna'+r]={...base,slot:'necklace',name:prefix+'月影項鍊',icon:'💎',defense:6+2*r,health:160+20*r};
+}
+function wardenHomes(){
+ const [bx,by]=zones[area].bossSpawn;
+ const free=([x,y])=>!hotZone(x,y)&&[[0,0],[80,0],[-80,0],[0,80],[0,-80]].every(([dx,dy])=>!terrainBlocked(x+dx,y+dy));
+ return [[1,1],[-1,1],[1,-1],[-1,-1]].map(([sx,sy])=>{
+  for(let d=0;d<=9;d++)for(let i=0;i<=d;i++){
+   const x=510+i*100,y=470+(d-i)*100,p=[sx>0?x:world.w-x,sy>0?y:world.h-y];
+   if(free(p))return p;
+  }
+ }).filter(Boolean).sort(([x,y],[u,v])=>Math.hypot(u-bx,v-by)-Math.hypot(x-bx,y-by)).slice(0,3);
+}
 function createMonsters(){
   const points=[];
   const bossSpawn=zones[area].bossSpawn;
@@ -984,14 +1008,18 @@ function createMonsters(){
     if(!hotZone(px,py)&&!riverBlocked(px,py)&&Math.hypot(px-bossSpawn[0],py-bossSpawn[1])>450&&!houseData().some(h=>Math.hypot(h.x-px,h.y-py)<90))points.push([px,py]);
   }
   points.push([3305,2450],[3350,2200],[3040,2690],[2670,2490],[2700,2100]);
-  points.push(zones[area].bossSpawn);
+  const homes=wardenHomes();
+  for(let j=points.length-1;j>=0;j--)if(homes.some(([x,y])=>Math.hypot(points[j][0]-x,points[j][1]-y)<220))points.splice(j,1);
+  const first=points.length;
+  points.push(...homes,zones[area].bossSpawn);
   return points.map(([x,y],id)=>{
     const {rank,enemies}=zones[area], [type,name]=enemies[id%5===4?1:0];
     const boss=id===points.length-1;
-    const wild=!boss&&id%4===1?[1,2,1,3,4,2,3,4,2,3][area]:0;
+    const mini=!boss&&id>=first?id-first+1:0;
+    const wild=!mini&&!boss&&id%4===1?[1,2,1,3,4,2,3,4,2,3][area]:0;
     const level=1+(rank-1)*3+(rank===1?(boss?1:0):boss?2:id%3);
-    const max=boss?bossHpByLevel[rank-1]:Math.round((40+5*(level-1))*(2.7+.24*(rank-1))*(1+.06*(id%4)));
-    return {id,x,y,originX:x,originY:y,rank,level,wild,type:boss?enemies[0][0]:type,name:boss?zones[area].name+'魔王':wild?wildSheets[wild-1][1]:name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
+    const max=mini?Math.round(bossHpByLevel[rank-1]*.55):boss?bossHpByLevel[rank-1]:Math.round((40+5*(level-1))*(2.7+.24*(rank-1))*(1+.06*(id%4)));
+    return {id,x,y,originX:x,originY:y,rank,mini,level:mini?3*rank:level,wild,type:mini?wardens[mini-1].type:boss?enemies[0][0]:type,name:mini?wardens[mini-1].name:boss?zones[area].name+'魔王':wild?wildSheets[wild-1][1]:name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
   });
 }
 function openDialog(dialog){
@@ -1026,7 +1054,7 @@ function enter(hero,record=null,initialJob="melee"){
   monsters=createMonsters();drops=[];effects.length=0;aliveTime=0;target=null;destination=null;
 
   closeDialog($('rosterDialog'));closeDialog($('itemDialog'));closeDialog($('zoneDialog'));
-  note(record?'繼續探索星野。':'往草原外找怪物，或走到附近的武器店。');
+  note('◆ 小魔王掉落神話裝備　👑 擊敗大魔王通關');
   save();hud();
 }
 function compatibleGear(hero,key){
@@ -1067,7 +1095,7 @@ function move(unit,x,y,amount,ignoreTerrain=false){
   const speed=Math.min(amount,d)/d;
   if(unit===player)heading={x:dx/d,y:dy/d};
   const nextX=clamp(unit.x+dx*speed,50,world.w-50),nextY=clamp(unit.y+dy*speed,50,world.h-50);
-  const blocked=(px,py)=>riverBlocked(px,py)||houseData().some(h=>Math.abs(px-h.x)<65&&Math.abs(py-h.y+25)<48)||obstaclesForArea().some(item=>(item.building||Math.abs(item.x-riverX(item.y))>200)&&Math.hypot(px-item.x,py-item.y)<item.radius+18)||ponds().some(p=>((px-p.x)/(p.rx+15))**2+((py-p.y)/(p.ry+15))**2<1);
+  const blocked=terrainBlocked;
   if(ignoreTerrain||!blocked(nextX,unit.y))unit.x=nextX;
   if(ignoreTerrain||!blocked(unit.x,nextY))unit.y=nextY;
   if(Math.abs(dx)>2)unit.face=Math.sign(dx);
@@ -1121,12 +1149,17 @@ function awardRandomHero(){
 function defeat(enemy,victoryDelay=0){
   gameSound(enemy.boss?'victory':'defeat');
   for(let j=0;j<7;j++)effect(enemy.x,enemy.y-32,'#fff4ac','✦',enemy.x+Math.cos(j*2.4)*46,enemy.y-44+Math.sin(j*2.4)*38,true,.72);
-  enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:28);if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
-  const multiplier=enemy.boss?5:1;
+  enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:enemy.mini?90:28);if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
+  const multiplier=enemy.boss?5:enemy.mini?3:1;
   const gained=(21+enemy.rank*8)*multiplier, coins=(10+enemy.rank*4)*multiplier;
   player.xp+=gained;player.coins+=coins;
   effect(enemy.x,enemy.y-35,'#ffe183','+'+gained+' 經驗');
-  if(enemy.boss || player.kills%3===1 || enemy.rank>=3&&player.kills%4===0){
+  if(enemy.mini){
+    const item=[player.job,'titan','luna'][enemy.mini-1]+enemy.rank;
+    drops.push({x:enemy.x,y:enemy.y,item});
+    effect(enemy.x,enemy.y-75,'#ffde67','神話掉落！');
+    note('掉落「'+(gear[item]||armorItems[item]).name+'」，走近撿取！');
+  }else if(enemy.boss || player.kills%3===1 || enemy.rank>=3&&player.kills%4===0){
     const choices=enemy.rank===1?['blade','bow']:enemy.rank===2?['axe','bow','moon']:['axe','moon','dawn'];
     const item=choices[Math.abs(enemy.id+player.kills)%choices.length];
     drops.push({x:enemy.x,y:enemy.y,item});
@@ -1206,10 +1239,11 @@ function wantAttack(){
 function scoop(loot){
   if(!loot)return;
   drops.splice(drops.indexOf(loot),1);
-  if(player.owned.has(loot.item)){
-    const refund=Math.max(8,Math.floor(gear[loot.item].price/3));
-    player.coins+=refund;note('已有「'+gear[loot.item].name+'」，換成 '+refund+' 金幣。');
-  }else{player.owned.add(loot.item);note('撿到「'+gear[loot.item].name+'」！開啟背包即可裝備。');}
+  const collection=gear[loot.item]?player.owned:player.armors,item=gear[loot.item]||armorItems[loot.item];
+  if(collection.has(loot.item)){
+    const refund=Math.max(8,Math.floor(item.price/3));
+    player.coins+=refund;note('已有「'+item.name+'」，換成 '+refund+' 金幣。');
+  }else{collection.add(loot.item);note('撿到「'+item.name+'」！開啟背包即可裝備。');}
   save();hud();
 }
 function modalOpen(){return $("clockPause").open||$('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open||$('mathDialog').open||$('stageVictory').open;}
@@ -1270,7 +1304,7 @@ function tick(dt){
     enemy.attack=Math.max(0,enemy.attack-dt);
     if(!inTerritory&&Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)>105)enemy.returning=true;
     if(enemy.returning){
-      if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<7){enemy.returning=false;if(!enemy.boss)enemy.hp=enemy.max;}
+      if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<7){enemy.returning=false;if(!enemy.boss&&!enemy.mini)enemy.hp=enemy.max;}
       else move(enemy,enemy.originX,enemy.originY,dt*125);
       continue;
     }
@@ -1281,7 +1315,7 @@ function tick(dt){
       if(!enemy.attack){
         const firstBoss=enemy.boss&&enemy.rank===1;
         enemy.attack=(firstBoss?1.6:1.05)*(enemy.enraged?.8:1);
-        const baseDamage=Math.max(1,Math.round((10+enemy.rank*5)*2*(firstBoss?1:enemy.boss?1.9:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'));
+        const baseDamage=Math.max(1,Math.round((10+enemy.rank*5)*2*(firstBoss?1:enemy.boss?1.9:enemy.mini?1.55:1)*(1-(professions[player.hero].armor||0)))-armorBonus('defense'));
         const damageScale=(enemy.boss?1:1+(enemy.rank-1)*.05)/levelResistance(enemy);
         const damage=Math.max(1,Math.round(baseDamage/2*(companions.some(c=>c.hero===6)?.8:1)*damageScale));
         player.hp=Math.max(0,player.hp-damage);player.hit=.2;gameSound('hurt');
@@ -1339,7 +1373,7 @@ function renderItems(){
   for(const [key,item] of Object.entries(armorShop?{}:gear)){
     const owned=player.owned.has(key);
     const compatible=compatibleGear(player.hero,key);
-    if(!shop&&!owned||shop&&key==='focus')continue;
+    if(item.rareDrop&&!owned||!shop&&!owned||shop&&key==='focus')continue;
     const row=document.createElement('div');row.className='row';row.dataset.slot='weapon';
     const desc=document.createElement('div'),title=document.createElement('strong'),info=document.createElement('small');
     title.textContent=item.icon+' '+item.name;
@@ -1460,7 +1494,7 @@ function addHeroRows(){
 function addArmorRows(){
  const shop=itemMode==='shop',list=$('items');
  for(const [key,item] of Object.entries(armorItems)){
-  const owned=player.armors.has(key);if(!shop&&!owned)continue;
+  const owned=player.armors.has(key);if((item.rareDrop||!shop)&&!owned)continue;
   const row=document.createElement('div');row.className='row';row.dataset.slot=armorSlot(key);
   const desc=document.createElement('div');desc.textContent=item.icon+' '+item.name;
   const info=document.createElement('small');info.textContent='防禦 +'+item.defense+' · 生命 +'+item.health;desc.append(info);
@@ -1709,11 +1743,15 @@ function drawEnemySkills(enemy,size){
  ctx.restore();
 }
 function drawEnemy(enemy){
+  if(enemy.mini){
+   ctx.save();ctx.translate(enemy.x,enemy.y);ctx.scale(1,.42);ctx.rotate(aliveTime*.8);
+   ctx.strokeStyle=wardens[enemy.mini-1].color;ctx.lineWidth=6;ctx.setLineDash([22,9]);ctx.beginPath();ctx.arc(0,0,58,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
   if(enemy.boss&&enemy.hp>0){
     ctx.save();ctx.translate(enemy.x,enemy.y);ctx.scale(1,.45);ctx.rotate(aliveTime*.45);ctx.strokeStyle=enemy.enraged?'#ff633b':'#cdb0ff';ctx.lineWidth=4;
     ctx.beginPath();ctx.arc(0,0,107,0,Math.PI*2);ctx.stroke();ctx.beginPath();for(let i=0;i<=5;i++)ctx.lineTo(Math.cos(i*2.513)*102,Math.sin(i*2.513)*102);ctx.stroke();ctx.restore();
   }
-  const {x,y}=enemy,img=enemy.boss?bossKingArt:enemyArt(enemy.type||1),size=enemy.boss?144:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
+  const {x,y}=enemy,img=enemy.boss?bossKingArt:enemyArt(enemy.type||1),size=enemy.boss?144:enemy.mini?110:(enemy.rank===1?58:77+Math.min(enemy.rank,5)*6)*.8;
   shadow(x,y,size*.38);
   ctx.save();ctx.translate(x,y+(enemy.attack>.9?3:Math.sin(aliveTime*5+enemy.id)*2));ctx.scale(enemy.face,1);
   if(enemy.attack>.82){ctx.translate(9,-4);ctx.rotate(.13)}
@@ -1729,7 +1767,7 @@ function drawEnemy(enemy){
   ctx.restore();
   drawEnemySkills(enemy,size);
   const width=enemy.boss?92:76;
-  label((enemy.boss?'👑 ':'')+enemy.name+' Lv.'+enemy.level,x,y-size-32,monsterColor(enemy.level-player.lv),'800 14px system-ui');
+  label((enemy.boss?'👑 ':enemy.mini?'◆ ':'')+enemy.name+' Lv.'+enemy.level,x,y-size-32,monsterColor(enemy.level-player.lv),'800 14px system-ui');
   label(Math.max(0,Math.ceil(enemy.hp))+'／'+enemy.max,x,y-size-16,'#fff4d8','700 12px system-ui');
   ctx.fillStyle='#263039';ctx.fillRect(x-width/2,y-size-10,width,6);
   ctx.fillStyle=enemy.hit?'#ffd092':enemy.boss?'#f3b854':'#f88c78';ctx.fillRect(x-width/2,y-size-10,width*clamp(enemy.hp/enemy.max,0,1),6);
@@ -1741,7 +1779,7 @@ function drawDrop(drop){
   const glow=ctx.createRadialGradient(drop.x,drop.y,0,drop.x,drop.y,27);
   glow.addColorStop(0,'#fff2ad9e');glow.addColorStop(1,'#ffe49600');
   ctx.fillStyle=glow;ctx.fillRect(drop.x-28,drop.y-28,56,56);
-  label(gear[drop.item].icon,drop.x,drop.y+Math.sin(aliveTime*4)*3,'#fff1b0','22px system-ui');
+  label((gear[drop.item]||armorItems[drop.item]).icon,drop.x,drop.y+Math.sin(aliveTime*4)*3,'#fff1b0','22px system-ui');
 }
 function draw(){
   if(!view.dpr)return;
@@ -1835,11 +1873,16 @@ function drawMap(){
  if(terrainCache&&terrainArea===area)context.drawImage(terrainCache,0,0,w,h);
  const scale=(x,y)=>[x*w/world.w,y*h/world.h];
  const mark=(x,y,text,color,size=20)=>{context.font='bold '+size+'px system-ui';context.textAlign='center';context.textBaseline='middle';context.lineWidth=5;context.strokeStyle='#122331';context.strokeText(text,x,y);context.fillStyle=color;context.fillText(text,x,y);};
- for(const enemy of monsters){if(enemy.hp<=0||enemy.boss)continue;const [x,y]=scale(enemy.x,enemy.y);context.fillStyle='#fa6c68';context.strokeStyle='#502830';context.lineWidth=1;context.beginPath();context.arc(x,y,3,0,Math.PI*2);context.fill();context.stroke();}
+ for(const enemy of monsters){if(enemy.hp<=0||enemy.boss||enemy.mini)continue;const [x,y]=scale(enemy.x,enemy.y);context.fillStyle='#fa6c68';context.strokeStyle='#502830';context.lineWidth=1;context.beginPath();context.arc(x,y,3,0,Math.PI*2);context.fill();context.stroke();}
  const offsets=[[-8,-20],[0,0],[0,0],[-10,22],[20,20]];
  shops.forEach((shop,i)=>{const [x,y]=scale(shop.x,shop.y),[dx,dy]=offsets[i]||[0,0];context.strokeStyle='#fff1b0';context.lineWidth=2;context.beginPath();context.moveTo(x,y);context.lineTo(x+dx,y+dy);context.stroke();mark(x+dx,y+dy,shop.heroes?'🤝':shop.armor?'🛡':'⚔','#ffe48b',23);});
  const [cx,cy]=scale(home.x-95,home.y);mark(cx-18,cy,'🏰','#fff0bb',22);
  for(const gate of gates){const [x,y]=scale(gate.x,gate.y);mark(x,y,'◆','#e6a4ff',23);}
+ for(const e of monsters){
+  if(!e.mini||e.hp<=0)continue;
+  const [x,y]=scale(e.x,e.y);
+  context.save();context.translate(x,y);context.rotate(Math.PI/4);context.fillStyle='#482241';context.fillRect(-14,-14,28,28);context.fillStyle='#ffdc46';context.fillRect(-11,-11,22,22);context.fillStyle='#742242';context.fillRect(-5,-5,10,10);context.restore();
+ }
  const boss=monsters.find(enemy=>enemy.boss&&enemy.hp>0);if(boss){
   const [x,y]=scale(boss.x,boss.y),pulse=20+Math.sin(performance.now()/240)*3;
   context.fillStyle='#481f35';context.strokeStyle='#ff6b69';context.lineWidth=4;context.beginPath();context.arc(x,y,pulse,0,Math.PI*2);context.fill();context.stroke();
@@ -1868,7 +1911,7 @@ function onMapTap(event){
   const loot=drops.find(candidate=>distance(candidate,point)<36);
   if(loot&&distance(player,loot)<68){scoop(loot);return;}
   const enemy=monsters.filter(unit=>{
-    const height=unit.boss?144:(unit.rank===1?58:77+Math.min(unit.rank,5)*6)*.8;
+    const height=unit.boss?144:unit.mini?110:(unit.rank===1?58:77+Math.min(unit.rank,5)*6)*.8;
     return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
   }).sort((a,b)=>b.y-a.y)[0];
     if(enemy){pendingBossAttack=null;target=enemy;destination=null;if(!enemy.answerApproved)askCombat(enemy);return;}
