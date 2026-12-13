@@ -1,7 +1,7 @@
 (() => {
  const game = document.currentScript.dataset.game;
  const url = 'https://clock-adventure-world.pda0916.chatgpt.site/online';
- const cards = {brawl:'brawl',multiplication:'math:not([hidden])',horde:'horde',tone:'tone',starband:'starband'};
+ const cards = {brawl:'brawl',multiplication:'math:not([hidden])',horde:'horde',tone:'tone'};
  let counts, key, due = 0, revision = 0;
  function badge(selector, id = game, compact = false) {
    const host = document.querySelector(selector);

@@ -20,6 +20,6 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
-    rollupOptions: { input: ['index.html', 'tone.html', 'math.html', 'dream-city.html', 'horde.html', 'multiplication.html', 'brawl.html','starband.html'] },
+    rollupOptions: { input: ['index.html', 'tone.html', 'math.html', 'dream-city.html', 'horde.html', 'multiplication.html', 'brawl.html'] },
   },
 });
