@@ -1156,8 +1156,28 @@ for(let r=1;r<=10;r++){
  for(const [job,name,icon,reach] of [['melee','烈日聖劍','⚔️',135],['ranged','烈日神弓','🏹',390],['mage','烈日法杖','🪄',380]]){
   gear[job+r]={...base,job,glow:relicColors[job],name:prefix+name,icon,bonus:65+15*r,reach};
  }
+ for(const [id,slot,name,icon,glow,def,hp] of [
+  ['sunhelm','helmet','日耀頭盔','👑','#ffc74c',11,96],
+  ['frostgrip','gloves','霜晶手套','🧤','#5aefff',8,78],
+  ['shadelegs','pants','星夜褲子','👖','#b797ff',13,108],
+  ['windsteps','boots','疾風鞋子','👢','#52f4ae',9,88]
+ ]){
+  armorItems[id+r]={...base,slot,name:prefix+name,icon,glow,defense:def+2*r,health:hp+14*r};
+ }
  armorItems['titan'+r]={...base,glow:relicColors.titan,slot:'chest',name:prefix+'玄晶戰甲',icon:'🛡️',defense:17+3*r,health:120+20*r};
  armorItems['luna'+r]={...base,glow:relicColors.luna,slot:'necklace',name:prefix+'月影項鍊',icon:'💎',defense:6+2*r,health:160+20*r};
+}
+// Both modes use the same two pools. The world server's drop expiry
+// identifies one roll shared by everyone, including after reconnecting.
+const wardenPools={titan:['titan','sunhelm','frostgrip'],luna:['luna','shadelegs','windsteps']};
+function wardenLoot(key,seed){
+ const match=/^(titan|luna)(10|[1-9])$/.exec(key);
+ if(!match)return key;
+ const pool=wardenPools[match[1]];
+ return pool[Math.floor(seed)%pool.length]+match[2];
+}
+function sharedLoot(d){
+ return {...d,shared:true,source:d.item,item:wardenLoot(d.item,d.until)};
 }
 function wardenHomes(){
  const [bx,by]=zones[area].bossSpawn;
@@ -1339,7 +1359,7 @@ function defeat(enemy,victoryDelay=0,shared=false){
   player.xp+=gained;player.coins+=coins;
   effect(enemy.x,enemy.y-35,'#ffe183','+'+gained+' 經驗');
   if(shared){note('合力擊敗'+enemy.name+'！獲得 '+coins+' 金幣和 '+gained+' 經驗。')}else if(enemy.mini){
-    const item=[player.job,'titan','luna'][enemy.mini-1]+enemy.rank;
+    const item=wardenLoot([player.job,'titan','luna'][enemy.mini-1]+enemy.rank,Math.random()*3);
     drops.push({x:enemy.x,y:enemy.y,item});
     effect(enemy.x,enemy.y-75,'#ffde67','神話掉落！');
     note('掉落「'+(gear[item]||armorItems[item]).name+'」，走近撿取！');
@@ -2400,8 +2420,12 @@ function acceptMap(view){
  synced=area;worldPots=view.pots;
  const received=packet&&view.ack.seq===packet.seq?view.ack.taken:[];
  packet=null;
- drops=view.drops.map(d=>({...d,shared:true}));
- for(const item of received){
+ const previous=drops;
+ drops=view.drops.map(sharedLoot);
+ for(const source of received){
+  // Only one warden per pool per zone. Resolve the confirmed pickup
+  // against the original ground item, never roll again on collection.
+  const item=previous.find(d=>d.shared&&d.source===source)?.item??source;
   if(item==='heal'){restoreHealth();continue}
   if(gear[item]||armorItems[item])collectItem(item)
  }
