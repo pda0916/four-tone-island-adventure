@@ -92,9 +92,10 @@ addEventListener('pageshow',refreshAlbum);addEventListener('storage',refreshAlbu
       <div class="card-content"><span class="card-kicker">加法・減法・五選一</span><h2>數學守衛戰</h2><p>算出怪物題目的答案，從五個數字中選擇，再把數學塔放上戰場攻擊。</p><span class="enter">進入數學戰場 <span class="arrow">›</span></span></div>
     </a>
   </section>
-  <footer style="margin:32px auto 24px;color:#f4f9ff;text-align:center">
-    <a href="./share/" style="display:inline-block;color:#133655;background:#ffde83;border-radius:24px;padding:12px 22px;font-size:16px;font-weight:900;text-decoration:none;box-shadow:0 4px #ac712f">分享遊戲・下載親子海報 ↗</a>
-    <p style="font-size:14px">免費玩聲調、時鐘、加減法和九九乘法</p>
+  <footer style="margin:32px auto 24px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px;color:#f4f9ff;text-align:center">
+    <a href="https://line.me/R/share?text=%E6%98%9F%E6%98%9F%E5%AE%88%E8%A1%9B%E5%9F%BA%E5%9C%B0%EF%BD%9C%E5%85%8D%E8%B2%BB%E7%8E%A9%E6%99%82%E9%90%98%E3%80%81%E6%B3%A8%E9%9F%B3%E8%81%B2%E8%AA%BF%E3%80%81%E5%8A%A0%E6%B8%9B%E6%B3%95%E5%92%8C%E4%B9%9D%E4%B9%9D%E4%B9%98%E6%B3%95%EF%BC%81%0Ahttps%3A%2F%2Fpda0916.github.io%2Ffour-tone-island-adventure%2F" style="display:inline-block;background:#007d42;color:white;text-decoration:none;padding:12px 18px;border-radius:25px;font:bold 16px/1.4 system-ui;box-shadow:0 3px #004f36">分享至 LINE</a>
+    <a href="./share/" style="display:inline-block;color:#133655;background:#ffde83;border-radius:24px;padding:12px 22px;font-size:16px;font-weight:900;text-decoration:none;box-shadow:0 4px #ac712f">更多分享與海報 ↗</a>
+    <p style="font-size:14px;width:100%">免費玩聲調、時鐘、加減法和九九乘法</p>
   </footer>
 </main>
 <script>const gameStatsEndpoint='https://tone-guard-stats.pda0916.chatgpt.site/api/collect';function recordGameStat(event,level){try{fetch(gameStatsEndpoint,{method:'POST',mode:'cors',headers:{'content-type':'text/plain;charset=UTF-8'},body:JSON.stringify({game:'lobby',event,...(level?{level}:{})}),keepalive:true}).catch(()=>{})}catch{}}try{let k='statsPage:lobby';if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');recordGameStat('page_view')}}catch{recordGameStat('page_view')}</script><script>
