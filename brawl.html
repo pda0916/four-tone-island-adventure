@@ -92,7 +92,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 </main>
 <dialog id="rosterDialog"><header><h2>時鐘大冒險</h2><a href="./index.html">回大廳</a></header>
 <section style="padding:18px;text-align:center">
-<p id="welcome"></p><label style="color:#fff3ca;cursor:pointer"><input id="onlineChoice" type="checkbox" checked> 多人冒險</label><small style="display:block;margin-top:5px;color:#e3f5ff">同區可見角色、位置、動作、等級與血條。<br>各自答題打怪，取消勾選可單人遊玩。</small><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
+<p id="welcome"></p><label style="color:#fff3ca;cursor:pointer"><input id="onlineChoice" type="checkbox" checked> 多人冒險</label><small style="display:block;margin-top:5px;color:#e3f5ff">同區一起打怪，裝備和藥水由先撿的人取得。<br>怪物與藥水 10 分鐘後重生，取消勾選可單人玩。</small><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
 
 </section></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
@@ -288,11 +288,12 @@ Object.assign(gear,{gun:{name:'星光步槍',icon:'🔫',bonus:17,reach:330,pric
 const heroJobs={melee:{name:'近戰劍士',icon:'⚔️',life:230,power:45,range:65,speed:140,cooldown:1,armor:.2,recommend:'刀劍、守衛鎧甲、頭盔與護腿'},ranged:{name:'遠程遊俠',icon:'🏹',life:145,power:40,range:290,speed:165,cooldown:1.2,armor:.06,recommend:'長弓或步槍、旅行布甲、鞋子'},mage:{name:'魔法師',icon:'🪄',life:130,power:52,range:300,speed:130,cooldown:1.5,armor:.04,recommend:'法杖、生命披風、項鍊'}};
 function applyHeroJob(key){const job=heroJobs[key]||heroJobs.melee;Object.assign(roster[protagonistIndex],{power:job.power,range:job.range,speed:job.speed,cooldown:job.cooldown,icon:job.icon});Object.assign(professions[protagonistIndex],{life:job.life,armor:job.armor,role:job.name});}
 const chests=Array.from({length:28},(_,id)=>({id,x:id===0?3180:550+worldRand(id+230)*5250,y:id===0?2560:480+worldRand(id+490)*3750}));
-let openedChests=new Set(),defeated=new Set(),groundLoot={};
+let soloTimes={},openedChests=new Set(),defeated=new Set(),groundLoot={};
 function savedLoot(){
+ if(linkKey||sharedRun)return groundLoot;
  const result={...groundLoot};
- for(const [index,prior] of areaStates)result[index]=prior.drops;
- result[area]=drops;
+ for(const [index,prior] of areaStates)result[index]=prior.drops.filter(d=>!d.shared);
+ result[area]=drops.filter(d=>!d.shared);
  return result;
 }
 function restoredLoot(index){
@@ -948,7 +949,7 @@ function readSave(job=player?.job||'melee'){
 }
 function save(){
   if(!player)return;
-  try{localStorage.setItem(progressKey(player.job),JSON.stringify({defeated:[...defeated],groundLoot:savedLoot(),hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
+  try{localStorage.setItem(progressKey(player.job),JSON.stringify({soloTimes,defeated:[...defeated],groundLoot:savedLoot(),hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
     coins:player.coins,forge:player.forge,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,clearedAreas:[...clearedAreas],job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
 }
 function note(text){$('message').textContent=text;}
@@ -1029,7 +1030,7 @@ function createMonsters(){
     const level=1+(rank-1)*3+(rank===1?(boss?1:0):boss?2:id%3);
     const max=mini?Math.round(bossHpByLevel[rank-1]*.55):boss?bossHpByLevel[rank-1]:Math.round((40+5*(level-1))*(2.7+.24*(rank-1))*(1+.06*(id%4)));
     const defeatKey=area+':'+(boss?'boss':mini?'mini'+mini:Math.round(x)+','+Math.round(y));
-    return {defeatKey,id,x,y,originX:x,originY:y,rank,mini,level:mini?3*rank:level,wild,type:mini?wardens[mini-1].type:boss?enemies[0][0]:type,name:mini?wardens[mini-1].name:boss?zones[area].name+'魔王':wild?wildSheets[wild-1][1]:name,boss,max,hp:((boss&&clearedAreas.has(area))||defeated.has(defeatKey))?0:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0};
+    return {defeatKey,id,x,y,originX:x,originY:y,rank,mini,level:mini?3*rank:level,wild,type:mini?wardens[mini-1].type:boss?enemies[0][0]:type,name:mini?wardens[mini-1].name:boss?zones[area].name+'魔王':wild?wildSheets[wild-1][1]:name,boss,max,hp:(soloTimes[defeatKey]>Date.now())?0:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0};
   });
 }
 function openDialog(dialog){
@@ -1054,7 +1055,7 @@ function enter(hero,record=null,initialJob="melee"){
   for(const [slot,key] of Object.entries(record?.equipment||{}))if(player.armors.has(key)&&armorSlot(key)===slot)player.equipment[slot]=key;
   player.armor=player.armors.has(record?.armor)?record.armor:null;
   if(player.armor&&!player.equipment.chest)player.equipment.chest=player.armor;
-  defeated=new Set(Array.isArray(record?.defeated)?record.defeated:[]);groundLoot=record?.groundLoot||{};
+  soloTimes=record?.soloTimes||{};defeated=new Set(Object.keys(soloTimes).filter(k=>soloTimes[k]>Date.now()));groundLoot=record?.groundLoot||{};
   openedChests=new Set((record?.openedChests||[]).filter(value=>typeof value==='string'));
   player.hp=clamp(record&&typeof record.hp==='number'?record.hp*(30/([3,30].includes(record.healthScale)?record.healthScale:1)):maxHealth(),1,maxHealth());
   clearedAreas=new Set((record?.clearedAreas||[]).filter(n=>Number.isInteger(n)&&n>=0&&n<zones.length));
@@ -1084,7 +1085,7 @@ function stats(){
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function nearbyShop(){return player&&shops.find(s=>distance(player,s)<115);}
-function nearbyChest(){return player&&chests.find(chest=>!openedChests.has(area+':'+chest.id)&&distance(player,chest)<65);}
+function nearbyChest(){return player&&chests.find(chest=>!potionGone(chest)&&distance(player,chest)<65);}
 function nearbyGate(){return player&&gates.find(g=>distance(player,g)<105);}
 function nearbyDrop(){return player&&drops.find(d=>distance(player,d)<68);}
 function hud(){
@@ -1157,8 +1158,8 @@ function awardRandomHero(){
   if(companions.length<10)companions.push({hero,x:player.x-35,y:player.y+15,face:1,pose:0,cooldown:0});
   return roster[hero].name;
 }
-function defeat(enemy,victoryDelay=0){
-  if(defeated.has(enemy.defeatKey))return;defeated.add(enemy.defeatKey);
+function defeat(enemy,victoryDelay=0,shared=false){
+  if(!shared){if(soloTimes[enemy.defeatKey]>Date.now())return;defeated.add(enemy.defeatKey);soloTimes[enemy.defeatKey]=Date.now()+600000}
   gameSound(enemy.boss?'victory':'defeat');
   for(let j=0;j<7;j++)effect(enemy.x,enemy.y-32,'#fff4ac','✦',enemy.x+Math.cos(j*2.4)*46,enemy.y-44+Math.sin(j*2.4)*38,true,.72);
   enemy.hp=0;if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
@@ -1166,7 +1167,7 @@ function defeat(enemy,victoryDelay=0){
   const gained=(21+enemy.rank*8)*multiplier, coins=(10+enemy.rank*4)*multiplier;
   player.xp+=gained;player.coins+=coins;
   effect(enemy.x,enemy.y-35,'#ffe183','+'+gained+' 經驗');
-  if(enemy.mini){
+  if(shared){note('合力擊敗'+enemy.name+'！獲得 '+coins+' 金幣和 '+gained+' 經驗。')}else if(enemy.mini){
     const item=[player.job,'titan','luna'][enemy.mini-1]+enemy.rank;
     drops.push({x:enemy.x,y:enemy.y,item});
     effect(enemy.x,enemy.y-75,'#ffde67','神話掉落！');
@@ -1206,12 +1207,12 @@ function attackEscorts(enemy){
     let damage=Math.max(1,Math.round((ally.power+(player.lv-1)*3)*.55*levelResistance(enemy)));
     if(kind===7&&useSkill){damage=Math.round(damage*1.8);enemy.combo=.9;}
     if(kind===9){enemy.snipe=.9;if(enemy.hp/enemy.max<.3)damage*=2;}
-    enemy.hp-=damage;enemy.hit=.2;effect(companion.x,companion.y-24,ally.color,String(damage),enemy.x,enemy.y-24,ally.range>125);
+    damageMob(enemy,damage);enemy.hit=.2;effect(companion.x,companion.y-24,ally.color,String(damage),enemy.x,enemy.y-24,ally.range>125);
     if((kind===0)&&useSkill){enemy.burn=3;enemy.burnTick=0;}
     if((kind===1)&&useSkill){enemy.slow=3;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<150){other.x+=(enemy.x-other.x)*.35;other.y+=(enemy.y-other.y)*.35;other.slow=3;effect(other.x,other.y-25,'#8aefd6','吸附');}}
     if((kind===2)&&useSkill){enemy.mark=4;effect(enemy.x,enemy.y-65,'#ffe68e','星光印記');}
     if((kind===3)&&useSkill){enemy.frozen=1.5;effect(enemy.x,enemy.y-60,'#a5eaff','冰凍');}
-    if((kind===4)&&useSkill){enemy.shock=1.2;let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.shock=1.2;other.hp-=Math.round(damage*.7);effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
+    if((kind===4)&&useSkill){enemy.shock=1.2;let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.shock=1.2;damageMob(other,Math.round(damage*.7));effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
     if((kind===5||kind===8)&&useSkill){if(kind===5)enemy.drain=1.2;const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
     if(enemy.hp<=0)defeat(enemy,enemy.boss?1250:0);
   }
@@ -1235,7 +1236,7 @@ function strike(enemy,data){
   }
   hits.forEach((victim,i)=>{
     const critical=Math.random()<.12;const damage=Math.round((critical?1.5:1)*data.power*levelResistance(victim)*(victim.mark>0?1.2:1)*(i?(splash?.ratio||.6):1));
-    victim.hp-=damage;victim.hit=victim.boss?.45:.19;
+    damageMob(victim,damage);victim.hit=victim.boss?.45:.19;
     if(data.hero.slow&&player.weapon==='focus')victim.slow=data.hero.slow.duration;
     effect(player.x,player.y-31,critical?"#ffca45":data.hero.color,(critical?"暴擊！":"")+damage,victim.x,victim.y-23,data.bow||data.reach>125);
     if(victim.hp<=0)defeat(victim,victim.boss?1250:0);
@@ -1249,8 +1250,12 @@ function wantAttack(){
   target=enemy;destination=null;
 }
 function scoop(loot){
-  if(!loot)return;
-  drops.splice(drops.indexOf(loot),1);
+  if(!loot||sharedRun&&!communal())return;
+  if(loot.shared){if(communal())requestPickup('d',loot.id,loot.until);return}
+  drops.splice(drops.indexOf(loot),1);collectItem(loot.item);
+}
+function collectItem(key){
+  const loot={item:key};
   const collection=gear[loot.item]?player.owned:player.armors,item=gear[loot.item]||armorItems[loot.item];
   if(collection.has(loot.item)){
     const refund=Math.max(8,Math.floor(item.price/3));
@@ -1260,7 +1265,15 @@ function scoop(loot){
 }
 function modalOpen(){return $("clockPause").open||$('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open||$('mathDialog').open||$('stageVictory').open;}
 function tick(dt){
-  if(!player||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
+  if(sharedRun&&!linkKey)return;
+  if(player&&communal()){
+    for(const m of monsters)if(m.hp>0){
+     const dx=m.goalX-m.x,dy=m.goalY-m.y;
+     if(Math.abs(dx)>1)m.face=Math.sign(dx);
+     m.x+=dx*Math.min(1,dt*5);m.y+=dy*Math.min(1,dt*5);
+    }
+  }else if(player&&!linkKey)soloRefresh();
+  if(!player||(linkKey&&!communal())||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
   if(target?.boss && target.hp>0 && target.answerApproved){
     target.quizRemaining-=dt;
     if(target.quizRemaining<=1e-8){
@@ -1296,7 +1309,7 @@ function tick(dt){
     if(enemy.hp<=0)continue;
     for(const status of ['shock','drain','combo','snipe'])enemy[status]=Math.max(0,(enemy[status]||0)-dt);
     enemy.mark=Math.max(0,(enemy.mark||0)-dt);enemy.frozen=Math.max(0,(enemy.frozen||0)-dt);
-    if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;enemy.hp-=6;effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
+    if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;damageMob(enemy,6);effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
     if(enemy.boss&&enemy.hp<=enemy.max/2&&!enemy.enraged){enemy.enraged=true;gameSound('fire');effect(enemy.x,enemy.y-86,'#ffbe67','第二階段',enemy.x,enemy.y-86,false,1.6)}
     if(enemy.frozen>0)continue;
     const d=distance(enemy,player);
@@ -1309,8 +1322,8 @@ function tick(dt){
       if(canChase)enemy.returning=false;
     }
     enemy.attack=Math.max(0,enemy.attack-dt);
-    if(!inTerritory&&Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)>105)enemy.returning=true;
-    if(enemy.returning){
+    if(!communal()&&!inTerritory&&Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)>105)enemy.returning=true;
+    if(!communal()&&enemy.returning){
       if(Math.hypot(enemy.x-enemy.originX,enemy.y-enemy.originY)<7){enemy.returning=false;if(!enemy.boss&&!enemy.mini)enemy.hp=enemy.max;}
       else move(enemy,enemy.originX,enemy.originY,dt*125);
       continue;
@@ -1329,7 +1342,8 @@ function tick(dt){
         effect(enemy.x,enemy.y-24,'#ff9b80','−'+damage,player.x,player.y-40);
         if(player.hp<=0){returnToCamp();note('生命耗盡，已返回營地休息。裝備與經驗保留。');speakText('生命耗盡，返回營地休息。');break;}
       }
-    }else if(canChase){move(enemy,player.x,player.y,dt*(enemy.slow?51:92+enemy.rank*7));}
+    }else if(communal()){continue}
+    else if(canChase){move(enemy,player.x,player.y,dt*(enemy.slow?51:92+enemy.rank*7));}
     else{
       enemy.change-=dt;
       if(enemy.change<=0){enemy.angle+=.73+(enemy.id%7)*.21;enemy.change=1.4+(enemy.id%4)*.23;}
@@ -1342,6 +1356,7 @@ function tick(dt){
   if(loot)scoop(loot);
   for(const enemy of monsters){
     if(enemy.hp<=0)continue;
+    if(communal())continue;
     const dx=enemy.x-player.x,dy=enemy.y-player.y,d=Math.hypot(dx,dy);
     if(d>=37)continue;
     const angle=d<.1?enemy.id%12:Math.atan2(dy,dx);
@@ -1553,12 +1568,12 @@ function healingPulse(){
  ctx.restore();
 }
 function openChest(chest){
- const key=area+':'+chest.id;if(openedChests.has(key))return;
+ if(sharedRun&&!communal())return;
+ const key=area+':'+chest.id;if(potionGone(chest))return;
  const max=maxHealth();
  if(player.hp>=max){note('血量已滿，藥水留著下次用！');return;}
- openedChests.add(key);potionPulse=aliveTime;
- player.hp=max;
- save();hud();note('❤️ 喝下愛心藥水，血量已回滿！');
+ if(communal()){requestPickup('p',chest.id);return}
+ soloTimes[area+':p'+chest.id]=Date.now()+600000;restoreHealth();
 }
 function interact(){
   if(!player)return;
@@ -1848,7 +1863,7 @@ function draw(){
     label('晨星營地',x,y+22);
   }
   for(const chest of chests){
-    if(openedChests.has(area+':'+chest.id)||!onScreen(chest))continue;
+    if(potionGone(chest)||!onScreen(chest))continue;
     drawPotion(chest);
   }
   const actors=[...houseData().map(h=>({kind:'cottage',...h})),...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstaclesForArea().filter(item=>!item.building&&Math.abs(item.x-riverX(item.y))>200).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
@@ -1942,7 +1957,7 @@ function onMapTap(event){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
   const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left-view.dx)/view.zoom,y=(event.clientY-rect.top-view.dy)/view.zoom;
   const point={x,y};
-  const chest=chests.find(item=>!openedChests.has(area+':'+item.id)&&distance(item,point)<35);
+  const chest=chests.find(item=>!potionGone(item)&&distance(item,point)<35);
   if(chest){if(distance(player,chest)<65)openChest(chest);else{target=null;destination={x:chest.x,y:chest.y};}return;}
 
   const gate=gates.find(candidate=>distance({x:candidate.x,y:candidate.y-10},point)<49);
@@ -2030,6 +2045,58 @@ window.gameRestSession={
 const rest=document.createElement('script');
 rest.src='./game-rest.js?v=8';rest.onerror=()=>{rest.onerror=null;rest.src='./public/game-rest.js?v=8';};
 document.head.append(rest);
+let queue=[],packet=null,sequence=0,synced=-1,sharedRun=false,failures=0;
+function communal(){return synced===area&&!!linkKey}
+function damageMob(e,n){
+ if(!communal()){if(!sharedRun)e.hp-=n;return}
+ const event=queue.find(a=>a[0]==='h'&&a[1]===e.id);
+ if(event)event[3]+=Math.round(n);
+ else queue.push(['h',e.id,e.gen,Math.round(n),+(e.frozen>0),+(e.slow>0)]);
+}
+function requestPickup(type,id,gen=0){
+ const same=a=>a[0]===type&&a[1]===id;
+ if(!queue.some(same)&&!packet?.actions.some(same))queue.push([type,id,gen]);
+}
+function potionGone(c){return communal()?!!worldPots[c.id]:(soloTimes[area+':p'+c.id]||0)>Date.now()}
+let worldPots={};
+function acceptMap(view){
+ if(view.m.length!==monsters.length)throw Error('map version');
+ synced=area;worldPots=view.pots;
+ const received=packet&&view.ack.seq===packet.seq?view.ack.taken:[];
+ packet=null;
+ drops=view.drops.map(d=>({...d,shared:true}));
+ for(const item of received){
+  if(item==='heal'){restoreHealth();continue}
+  if(gear[item]||armorItems[item])collectItem(item)
+ }
+ for(const e of monsters){
+  const [x,y,h,g,until,credit]=view.m[e.id];
+  if(e.gen!==g){
+   Object.assign(e,{gen:g,x,y,answerApproved:false,enraged:false,pursuing:false,returning:false,defeatedAt:undefined,hit:0,frozen:0,slow:0,burn:0,attack:0});
+  }
+  e.goalX=x;e.goalY=y;
+  if(!h){
+   if(combatQuestion?.enemy===e)leaveCombat();
+   if(target===e)target=null;
+   e.x=x;e.y=y;e.hp=0;
+   if(credit&&e.paid!==until){e.paid=until;defeat(e,e.boss?1250:0,true)}
+  }else{
+   if(e.hp>h)e.hit=.18;
+   e.hp=h;
+  }
+ }
+}
+function restoreHealth(){
+ potionPulse=aliveTime;player.hp=maxHealth();save();hud();note('❤️ 喝下愛心藥水，血量已回滿！');
+}
+function soloRefresh(){
+ for(const e of monsters){
+  if(e.hp<=0&&soloTimes[e.defeatKey]&&Date.now()>=soloTimes[e.defeatKey]){
+   delete soloTimes[e.defeatKey];defeated.delete(e.defeatKey);
+   Object.assign(e,{hp:e.max,x:e.originX,y:e.originY,defeatedAt:undefined,answerApproved:false,enraged:false,pursuing:false,returning:false,frozen:0,slow:0,burn:0,attack:0});
+  }
+ }
+}
 const worldURL='https://clock-adventure-world.pda0916.chatgpt.site/world';
 const party=new Map(),classes=['melee','ranged','mage'];
 let linkKey='',worldZone=-1,syncTimer,connection;
@@ -2039,26 +2106,28 @@ function worldStatus(label){
 function disconnectWorld(){
  clearTimeout(syncTimer);connection?.abort();party.clear();worldZone=-1;
  if(linkKey)fetch(worldURL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify({key:linkKey,leave:true})}).catch(()=>{});
- linkKey='';worldStatus('單人');
+ linkKey='';synced=-1;queue=[];packet=null;worldStatus('單人');
 }
 function connectWorld(){
  disconnectWorld();
  if(!player||!$('onlineChoice').checked||document.hidden||pausedByRest||location.protocol!=='https:')return;
  linkKey=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
- worldStatus('連線中');syncWorld(linkKey);
+ sharedRun=true;failures=0;worldStatus('連線中');syncWorld(linkKey);
 }
 async function syncWorld(key){
  if(key!==linkKey||!key)return;
  const zone=area;
- if(worldZone!==zone){worldZone=zone;party.clear()}
+ if(worldZone!==zone){worldZone=zone;synced=-1;packet=null;queue=[];party.clear()}
  const ctrl=connection=new AbortController(),limit=setTimeout(()=>ctrl.abort(),4500);
  let retry=850;
  try{
-  const payload={key,zone,x:Math.round(player.x),y:Math.round(player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.round(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(player.attackAnimation>0&&!modalOpen())};
+  packet??={seq:++sequence,actions:queue.splice(0,12)};
+  const payload={...packet,v:2,safe:modalOpen()||hotZone(player.x,player.y),key,zone,x:Math.round(player.x),y:Math.round(player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.floor(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(player.attackAnimation>0&&!modalOpen())};
   const res=await fetch(worldURL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(payload),signal:ctrl.signal});
   if(!res.ok)throw Error();
-  const data=await res.json();if(!Array.isArray(data))throw Error();
+  const view=await res.json(),data=view.others;if(!Array.isArray(data))throw Error();
   if(key!==linkKey||zone!==area)return;
+  acceptMap(view);failures=0;
   const seen=new Set();
   for(const row of data){
    if(!classes[row.job]||!/^[0-9a-f]{16}$/.test(row.id))continue;
@@ -2070,7 +2139,13 @@ async function syncWorld(key){
   }
   for(const id of party.keys())if(!seen.has(id))party.delete(id);
   worldStatus('同區 '+(party.size+1)+(party.size>=40?'+':'')+' 人');
- }catch{if(key===linkKey){party.clear();worldStatus('單人 · 重連中');retry=5000}}
+ }catch{if(key===linkKey){party.clear();worldStatus('重連中');retry=2000;
+   if(++failures>=3){
+    disconnectWorld();sharedRun=false;$('onlineChoice').checked=false;
+    if(combatQuestion)leaveCombat();
+    target=null;areaStates.clear();monsters=createMonsters();drops=restoredLoot(area);
+    note('連線中斷，已切換到單人地圖。');
+   }}}
  finally{clearTimeout(limit);if(key===linkKey)syncTimer=setTimeout(()=>syncWorld(key),retry)}
 }
 function drawVisitors(onScreen){
