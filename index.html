@@ -139,7 +139,9 @@ form.onsubmit=e=>{
  document.addEventListener('click',e=>{
    const link=e.target.closest('a.game-card:not([hidden]),.clock-actions a.enter');
    if(!link||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-   const title=link.closest('.game-card')?.querySelector('h2')?.textContent||'時鐘大冒險';
+   const heading=link.closest('.game-card')?.querySelector('h2')?.cloneNode(true);
+   heading?.querySelector('.livePlayers')?.remove();
+   const title=heading?.textContent.trim()||'時鐘大冒險';
    e.preventDefault();
    if(current)return;
    try{
