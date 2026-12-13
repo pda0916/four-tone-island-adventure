@@ -117,7 +117,9 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 </main>
 <dialog id="rosterDialog"><header><h2>時鐘大冒險</h2><a href="./index.html">回大廳</a></header>
 <section style="padding:18px;text-align:center">
-<p id="welcome"></p><label style="color:#fff3ca;cursor:pointer"><input id="onlineChoice" type="checkbox" checked> 多人冒險</label><small style="display:block;margin-top:5px;color:#e3f5ff">同區一起打怪，裝備和藥水由先撿的人取得。<br>怪物與藥水 10 分鐘後重生，取消勾選可單人玩。</small><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
+<label style="display:block;color:#ffe5a4;font-weight:700">冒險暱稱 <input id="nickname" placeholder="星野冒險家" autocomplete="off" style="width:10em;font-size:16px;color:#193550;border:2px solid #ffda83;border-radius:10px;padding:7px"></label>
+<small style="display:block;color:white;margin:5px auto">三個角色共用，留白使用預設名稱。<br>多人模式同區可見，請勿填真名或電話。</small>
+<small id="nameError" role="alert" style="color:#ffdb82"></small><p id="welcome"></p><label style="color:#fff3ca;cursor:pointer"><input id="onlineChoice" type="checkbox" checked> 多人冒險</label><small style="display:block;margin-top:5px;color:#e3f5ff">同區一起打怪，裝備和藥水由先撿的人取得。<br>怪物與藥水 10 分鐘後重生，取消勾選可單人玩。</small><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
 
 </section></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
@@ -1298,7 +1300,7 @@ function nearbyGate(){return player&&gates.find(g=>distance(player,g)<105);}
 function nearbyDrop(){return player&&drops.find(d=>distance(player,d)<68);}
 function hud(){
   if(!player)return;
-  $('who').textContent=roster[player.hero].name+' · '+professions[player.hero].role+' · Lv.'+player.lv;
+  $('who').textContent=nickname+' · '+professions[player.hero].role+' · Lv.'+player.lv;
   $('health').textContent='❤️ '+Math.ceil(player.hp)+'／'+maxHealth();
   $('gold').textContent='🪙 '+player.coins.toLocaleString('zh-TW');
   $('equipped').style.color=gear[player.weapon].glow||'';$('equipped').textContent=gear[player.weapon].icon+' '+gear[player.weapon].name;
@@ -1644,7 +1646,7 @@ function equipBestOwned(){
 function renderPaperdoll(){
  const root=$('paperdoll');root.replaceChildren();root.hidden=itemMode==='shop';if(root.hidden)return;
  const heading=document.createElement('div');heading.className='doll-heading';heading.textContent='人物裝備 · 防禦 '+armorBonus('defense')+' · 生命 '+maxHealth();root.append(heading);
- const roleName=document.createElement('strong');roleName.textContent=heroJobs[player.job].name;root.append(roleName);
+ const roleName=document.createElement('strong');roleName.textContent=nickname+' · '+heroJobs[player.job].name;root.append(roleName);
  const forge=document.createElement('button'),key=player.weapon,level=player.forge[key]||0,cost=50*(level+1);
  forge.className='auto-equip';forge.textContent=gear[key].name+' +'+level+(level>=5?' · 已滿級':' ｜ '+cost+' 金幣強化 · 傷害 +4');
  forge.disabled=level>=5||player.coins<cost;
@@ -2268,7 +2270,7 @@ function draw(){
       shadow(player.x,player.y,27,'#234a42a9');
       ctx.strokeStyle='#c0fff2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y+2,25,8,0,0,Math.PI*2);ctx.stroke();
       sprite(data,pose,player.x,player.y+(player.walk?Math.sin(aliveTime*21)*3:0),80,player.face,ctx,player.walk);
-      label(roster[player.hero].name+' Lv.'+player.lv,player.x,player.y+25);
+      label(nickname+' Lv.'+player.lv,player.x,player.y+25);
       healingPulse();drawPlayerHealth(ctx,player.x,player.y-104,player.hp,maxHealth());
   }
   for(const item of effects){
@@ -2500,7 +2502,7 @@ async function syncWorld(key){
  try{
   packet??={seq:++sequence,actions:queue.splice(0,12)};
   const team=companions.slice(0,10).map(c=>[c.hero,Math.round(clamp(c.x,0,6400)),Math.round(clamp(c.y,0,4800)),+(c.face>0),+(c.pose>0)]);
-  const payload={...packet,team,v:2,hpScale:3,layout:3,safe:modalOpen()||hotZone(player.x,player.y),key,zone,x:Math.round(player.x),y:Math.round(player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.floor(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(player.attackAnimation>0&&!modalOpen())};
+  const payload={...packet,team,nickname,v:2,hpScale:3,layout:3,safe:modalOpen()||hotZone(player.x,player.y),key,zone,x:Math.round(player.x),y:Math.round(player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.floor(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(player.attackAnimation>0&&!modalOpen())};
   const res=await fetch(worldURL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(payload),signal:ctrl.signal});
   if(!res.ok)throw Error();
   const view=await res.json(),data=view.others;if(!Array.isArray(data))throw Error();
@@ -2511,7 +2513,7 @@ async function syncWorld(key){
    if(!classes[row.job]||!/^[0-9a-f]{16}$/.test(row.id))continue;
    seen.add(row.id);
    const peer=party.get(row.id)||{x:row.x,y:row.y};
-   Object.assign(peer,{id:row.id,tx:row.x,ty:row.y,job:classes[row.job],face:row.face?1:-1,lv:row.lv,hp:row.hp,comboStep:0,swingTime:.8});
+   Object.assign(peer,{id:row.id,nickname:row.nickname||'星野冒險家',tx:row.x,ty:row.y,job:classes[row.job],face:row.face?1:-1,lv:row.lv,hp:row.hp,comboStep:0,swingTime:.8});
    if(row.attack)peer.strike=performance.now();
    const previous=peer.team||[];
    peer.team=(row.team||[]).filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<protagonistIndex).map(([hero,tx,ty,face,attack])=>{
@@ -2560,7 +2562,7 @@ function drawVisitors(onScreen){
   shadow(x,y,22,'#55d3ff88');
   sprite(roster[protagonistIndex],p.attackAnimation>0?1:0,x,y,68,p.face,ctx,walking,p);
   ctx.fillStyle='#122c50';ctx.fillRect(x-24,y-84,48,6);ctx.fillStyle='#50dfff';ctx.fillRect(x-23,y-83,46*p.hp/100,4);
-  label('旅人'+p.id.slice(0,3).toUpperCase()+' Lv.'+p.lv,x,y-91,'#a1faff','bold 12px system-ui');
+  label(p.nickname+' Lv.'+p.lv,x,y-91,'#a1faff','bold 12px system-ui');
  }
 }
 $('onlineChoice').onchange=()=>{try{localStorage.setItem('clock-world',String($('onlineChoice').checked))}catch{}};
@@ -2571,6 +2573,20 @@ window.addEventListener('pageshow',e=>{if(e.persisted)connectWorld()});
 configureRealm();size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
 
 
+const nicknameKey='clock-nickname-v1';
+let nickname='星野冒險家';
+try{$('nickname').value=localStorage.getItem(nicknameKey)||''}catch{}
+$('nickname').oninput=()=>{$('nameError').textContent=''};
+function useNickname(){
+ const value=$('nickname').value.trim();
+ if(value&&!/^[\p{Script=Han}a-zA-Z0-9]{1,8}$/u.test(value)){
+  $('nameError').textContent='請用 1～8 個中文字、英文字母或數字';
+  $('nickname').focus();return false;
+ }
+ nickname=value||'星野冒險家';
+ try{localStorage.setItem(nicknameKey,value)}catch{}
+ return true;
+}
 function showHome(){
   $('welcome').textContent='選擇冒險角色';
   $('jobCards').replaceChildren();
@@ -2587,7 +2603,7 @@ function showHome(){
     action.textContent=saved?'繼續冒險':'開始冒險';
     card.disabled=!window.gameRest;card.dataset.job=key;
     card.append(preview,job.name,info,action);
-    card.onclick=()=>{if(player)return;const record=readSave(key);enter(protagonistIndex,record,key)};
+    card.onclick=()=>{if(player||!useNickname())return;const record=readSave(key);enter(protagonistIndex,record,key)};
     $('jobCards').append(card);
   }
   openDialog($('rosterDialog'));
