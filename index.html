@@ -45,14 +45,12 @@ body{background:linear-gradient(#092243aa,#123c60e8),url('./public/assets/scene-
 .realm{height:196px;background-size:0;overflow:visible;filter:drop-shadow(0 9px 5px #07182b99)}
 .islet{position:absolute;inset:27% 3% 0;background-image:inherit;background-position:center 74%;background-size:cover;clip-path:polygon(0 35%,9% 22%,21% 18%,32% 5%,58% 0,85% 14%,100% 37%,94% 58%,84% 68%,71% 71%,64% 86%,52% 100%,36% 89%,28% 74%,14% 70%,4% 57%);box-shadow:inset 0 -49px 15px #533b48a8}
 .realm img{bottom:25%;height:74%;max-width:82%;object-fit:contain}.realm b{left:64%;top:7%}
-.realm:after{content:"";position:absolute;left:30%;top:69%;width:10%;height:32%;background:repeating-linear-gradient(90deg,#8cdfff,#e1ffff 25%,#78c5e6 45%);mask-image:linear-gradient(#000,transparent);animation:waterfall 1s infinite alternate}
-@keyframes waterfall{to{opacity:.55;transform:scaleX(.85)}}
 .portal-grid .card-content{width:94%;border-radius:18px;padding:12px;background:linear-gradient(#fff9e7,#f5e6bf);border:2px solid #ffe6a7;box-shadow:0 5px #876337,0 10px 16px #0d193869;z-index:1}
 .portal-grid .card-content h2{margin:4px 0 8px}.realm i{left:8%;text-shadow:32px 39px #fff3af,94px 58px #fff,100px -15px #ffe391}
 .portal-grid .game-card.brawl{position:relative}.brawl .card-content{position:static}.clock-actions a:after{z-index:1}.clock-actions #resetGame{z-index:3}
 @media(max-width:670px){.portal-grid{gap:24px 8px;max-width:500px}.realm{height:132px}.realm b{font-size:21px;line-height:30px;width:35px}.portal-grid .card-content{width:100%;padding:9px 3px}.portal-grid .card-content h2{font-size:clamp(14px,4.3vw,20px)}.portal-grid .card-content p,.portal-grid .card-kicker{display:none}.portal-grid .enter,.clock-actions #resetGame{font-size:clamp(12px,3.5vw,15px);padding:5px 6px;border-radius:10px;min-height:42px}.clock-actions{gap:4px}.clock-actions .arrow{display:none}.portal-grid .game-card .enter{gap:1px}.hero{margin:6px auto 12px;padding:5px}.hero h1{font-size:26px}.hero .spark{display:none}#album{margin-bottom:14px}}
 </style><style>@media(max-width:360px){.clock-actions{gap:2px}.clock-actions #resetGame,.clock-actions .enter{padding:5px 3px;font-size:12px}}
-@media(prefers-reduced-motion:reduce){.realm *,.realm:after{animation:none!important}}</style></head>
+@media(prefers-reduced-motion:reduce){.realm *{animation:none!important}}</style></head>
 <body>
 <main class="shell">
   <div class="brand"><span class="brand-icon">🌟</span><span>星星守衛基地</span><span style="color:#b7dce5;font-weight:700">・遊戲大廳</span></div>
