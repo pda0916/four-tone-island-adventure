@@ -109,12 +109,12 @@ form.onsubmit=e=>{
 .clock-actions a::after{content:"";position:absolute;inset:0}
 .clock-actions #resetGame{position:relative;z-index:2;margin:0;min-height:48px;border:0;border-radius:15px;background:#e1edf4;color:#24405a;font-weight:800;padding:8px 11px;box-shadow:0 4px #7993a8}
 #result:not(:empty){margin-top:12px}
-</style><dialog id="gameIntro" aria-labelledby="introName"><strong id="introName"></strong><button type="button">立即進入 ›</button></dialog>
+</style><dialog id="gameIntro" aria-labelledby="introName"><strong id="introName"></strong></dialog>
 <style>
 #gameIntro{border:3px solid #ffcf70;border-radius:22px;background:#153457;color:#fff5cd;text-align:center;padding:22px}
 #gameIntro::backdrop{background:#091e3966}
-#introName{display:block;font-size:22px;margin-bottom:14px}
-#gameIntro button{background:#ffd16e;color:#432e21;border:0;border-radius:14px;padding:12px 20px;font:bold 17px system-ui}
+#introName{display:block;font-size:22px}
+
 </style>
 <script>
 (()=>{
@@ -132,7 +132,6 @@ form.onsubmit=e=>{
    if(!task||current!==task)return;
    clear();location.assign(task.url);
  }
- box.querySelector('button').onclick=()=>enter(current);
  box.oncancel=clear;
  window.addEventListener('pagehide',clear);
  document.addEventListener('click',e=>{
