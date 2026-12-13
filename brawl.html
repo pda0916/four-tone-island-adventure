@@ -1773,7 +1773,40 @@ function drawEnemy(enemy){
   ctx.fillStyle=enemy.hit?'#ffd092':enemy.boss?'#f3b854':'#f88c78';ctx.fillRect(x-width/2,y-size-10,width*clamp(enemy.hp/enemy.max,0,1),6);
   if(enemy===target){ctx.strokeStyle='#ffe58c';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+1,29,10,0,0,Math.PI*2);ctx.stroke();}
 }
+function drawMythicDrop(drop,item){
+ const t=aliveTime,pulse=.5+.5*Math.sin(t*4),tau=Math.PI*2;
+ ctx.save();ctx.translate(drop.x,drop.y);
+ const aura=ctx.createRadialGradient(0,-24,4,0,-24,60);
+ aura.addColorStop(0,'#fffde6');aura.addColorStop(.45,'#ffce49ab');aura.addColorStop(1,'#ffab1700');
+ ctx.fillStyle=aura;ctx.fillRect(-64,-86,128,128);
+ const ray=ctx.createLinearGradient(0,0,0,-140);
+ ray.addColorStop(0,'#fff7a8ef');ray.addColorStop(.42,'#ffce5899');ray.addColorStop(1,'#ffae3000');
+ ctx.fillStyle=ray;
+ for(let i=-1;i<=1;i++){
+  const dx=i*(32+8*pulse);
+  ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(dx-13,-140);ctx.lineTo(dx+13,-140);ctx.lineTo(9,0);ctx.fill();
+ }
+ ctx.save();ctx.scale(1,.38);ctx.rotate(t*1.4);ctx.strokeStyle='#fff8a3';ctx.lineWidth=4;
+ ctx.shadowColor='#ff9d00';ctx.shadowBlur=9;ctx.setLineDash([12,6]);
+ ctx.beginPath();ctx.arc(0,0,37+3*pulse,0,tau);ctx.stroke();ctx.restore();
+ ctx.shadowColor='#ffb700';ctx.shadowBlur=10;
+ for(let i=0;i<12;i++){
+  const p=(t*.48+i*.38197)%1,r=(4+5*Math.sin(t*6+i*2))*Math.sin(p*Math.PI);
+  if(r<1)continue;
+  ctx.save();ctx.translate((i%2?1:-1)*(21+14*Math.sin(i*5+t*1.8)),4-p*96);
+  ctx.fillStyle=i%3?'#fffde7':'#ffe353';ctx.beginPath();
+  for(let j=0;j<8;j++){const a=j*tau/8,l=j%2?r*.24:r;ctx.lineTo(Math.cos(a)*l,Math.sin(a)*l*1.4)}
+  ctx.closePath();ctx.fill();ctx.restore();
+ }
+ const y=-24+Math.sin(t*3)*4;
+ ctx.beginPath();ctx.arc(0,y,22,0,tau);ctx.fillStyle='#512568';ctx.fill();ctx.strokeStyle='#fff299';ctx.lineWidth=3;ctx.stroke();
+ ctx.shadowBlur=0;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='29px system-ui';ctx.fillStyle='white';ctx.fillText(item.icon,0,y);ctx.restore();
+ label(item.name.split('・').pop(),0,-67,'#fff8a2','bold 16px system-ui');
+ ctx.restore();
+}
 function drawDrop(drop){
+  const item=gear[drop.item]||armorItems[drop.item];
+  if(item.rareDrop)return drawMythicDrop(drop,item);
   const light=hues[grade(drop.item)],beam=ctx.createLinearGradient(0,drop.y-90,0,drop.y);
   beam.addColorStop(0,light+'00');beam.addColorStop(1,light+'bb');ctx.fillStyle=beam;ctx.fillRect(drop.x-7,drop.y-90,14,90);
   const glow=ctx.createRadialGradient(drop.x,drop.y,0,drop.x,drop.y,27);
