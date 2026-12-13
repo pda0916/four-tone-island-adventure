@@ -101,6 +101,10 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 </style><style>#rosterDialog{background:linear-gradient(#10263d99,#111e32f5),url('./public/assets/scene-01.webp') center/cover;border:2px solid #e5c688}#jobCards button{background:linear-gradient(#38506dc9,#172639ef);border:1px solid #ffda94;border-radius:16px;color:#fff2cc}#jobCards canvas{filter:drop-shadow(0 4px 5px #121a29)}</style><style>#zoneMap{pointer-events:auto;touch-action:manipulation;color:#fff1c5;font-size:13px;min-height:34px}#zoneMap:after{content:" ▾";color:#ffd56d}</style><style>.pause-lobby{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#ffcd72;color:#402409;border-radius:12px;padding:6px 10px;font-weight:bold;gap:5px}.pause-lobby:before{content:"";width:23px;height:23px;background:url(./public/assets/home-portal-20261204.png) center/cover;border-radius:6px}.pause-actions{display:grid;gap:10px;margin:12px auto;max-width:240px}.pause-actions>*{min-height:42px;font-size:16px!important;box-sizing:border-box}#clockPause{width:min(85vw,320px);text-align:center}</style><style>#jobCards small,#jobCards strong{display:block;margin:8px auto 3px;font-size:clamp(11px,3.3vw,14px)}#jobCards strong{background:#ffda83;color:#513612;border-radius:9px;padding:7px 0}#jobCards small{color:white}#rosterDialog section{padding:10px!important}</style><style>
 #items .inventory-cell.relic,#paperdoll .doll-slot.relic{border:2px solid var(--glow);background:radial-gradient(ellipse at 50% -55%,var(--glow),#152137 78%);box-shadow:inset 0 0 7px var(--glow);color:white;text-shadow:0 1px 3px #101225}
 .relic[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+</style><style>
+.gear-stars{display:block;color:#ffdb60;font:normal 13px/1.08 "Segoe UI Symbol",sans-serif;letter-spacing:0;text-shadow:0 1px 2px #421c00;white-space:pre;text-align:center}
+.inventory-cell .gear-stars{font-size:clamp(8px,2.45vw,11px);margin:3px auto}
+.doll-slot .gear-stars{position:absolute;left:1px;top:1px;font:bold 11px/15px sans-serif;background:#182334;border-radius:4px;padding:0 2px}
 </style></head>
 <body><main>
 <header><button id="pause">Ⅱ 暫停</button><h1>時鐘大冒險</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
@@ -1152,7 +1156,7 @@ function markRelic(el,item){
  el.classList.add('relic');el.style.setProperty('--glow',item.glow);
 }
 for(let r=1;r<=10;r++){
- const base={rareDrop:true,price:360+40*r},prefix='神話 '+r+'階・';
+ const base={stars:r,rareDrop:true,price:360+40*r},prefix='神話 '+r+'階・';
  for(const [job,name,icon,reach] of [['melee','烈日聖劍','⚔️',135],['ranged','烈日神弓','🏹',390],['mage','烈日法杖','🪄',380]]){
   gear[job+r]={...base,job,glow:relicColors[job],name:prefix+name,icon,bonus:65+15*r,reach};
  }
@@ -1266,6 +1270,19 @@ function compatibleGear(hero,key){
   return Boolean(item&&(key==='focus'||roster[hero].range<125||item.reach>=260));
 }
 const rarities=['普通','精良','稀有','史詩','傳說','神話'],hues=['#ffffff','#82f5af','#79caff','#ce9dff','#ffbc62','#ff829e'];
+function equipmentStars(item){
+ // Mythic ranks follow the zone, not the shop price.
+ return item.stars??[0,45,90,140,200,260].filter(n=>item.price>=n).length;
+}
+function starBadge(item,compact=false){
+ const count=equipmentStars(item);
+ const el=document.createElement('i');
+ el.className='gear-stars';
+ el.textContent=compact?'★'+count:'★'.repeat(Math.min(5,count))+(count>5?'\n'+'★'.repeat(count-5):'');
+ el.title=count+' 星';
+ el.setAttribute('aria-label',el.title);
+ return el;
+}
 function grade(key){return [0,45,90,140,200,260].filter(n=>(gear[key]||armorItems[key]).price>=n).length-1}
 function upgradeBonus(key){return (player.forge?.[key]||0)*4}
 function setBonus(){return Math.floor(Object.keys(player.equipment||{}).length/3)*5}
@@ -1637,7 +1654,7 @@ function renderPaperdoll(){
  const body=document.createElement('div');body.className='doll-body';body.innerHTML='<svg viewBox="0 0 240 310" aria-label="人體裝備位置"><defs><linearGradient id="bodyGold" x2="0" y2="1"><stop stop-color="#e9d5a4"/><stop offset="1" stop-color="#7795a1"/></linearGradient></defs><circle cx="120" cy="43" r="25" fill="url(#bodyGold)"/><path d="M90 80 Q120 65 150 80 L170 153 L151 161 L140 119 L142 191 L137 277 L117 277 L120 199 L112 199 L103 277 L83 277 L89 188 L96 117 L77 161 L59 150 Z" fill="url(#bodyGold)" stroke="#fff0b1" stroke-width="2"/><path d="M91 186 H141 M98 99 H140" stroke="#405d69" stroke-width="4"/></svg>';
  for(const [slot,name] of Object.entries(equipmentSlots)){
   const key=slot==='weapon'?player.weapon:player.equipment[slot],item=slot==='weapon'?gear[key]:armorItems[key];
-  const button=document.createElement('button');button.className='doll-slot '+slot;markRelic(button,item);button.setAttribute('aria-pressed',String(selectedSlot===slot));button.textContent=item?.icon||'＋';button.setAttribute('aria-label',name+' '+(item?.name||'尚未裝備'));const slotName=document.createElement('span');slotName.textContent=name;button.append(slotName);const title=document.createElement('small');title.textContent=item?.name||'尚未裝備';button.append(title);button.onclick=()=>{selectedSlot=slot;selectedInventoryKey=null;renderItems();$('equipmentListTitle').scrollIntoView({block:'nearest',behavior:'smooth'});};body.append(button);
+  const button=document.createElement('button');button.className='doll-slot '+slot;markRelic(button,item);button.setAttribute('aria-pressed',String(selectedSlot===slot));button.textContent=item?.icon||'＋';button.setAttribute('aria-label',name+' '+(item?.name||'尚未裝備'));const slotName=document.createElement('span');slotName.textContent=name;button.append(slotName);if(item)button.append(starBadge(item,true));const title=document.createElement('small');title.textContent=item?.name||'尚未裝備';button.append(title);button.onclick=()=>{selectedSlot=slot;selectedInventoryKey=null;renderItems();$('equipmentListTitle').scrollIntoView({block:'nearest',behavior:'smooth'});};body.append(button);
  }
  const figure=document.createElement('canvas');figure.width=240;figure.height=310;figure.className='outfit-figure';figure.setAttribute('aria-label','主角目前穿戴的裝備');const figureCtx=figure.getContext('2d');sprite(roster[protagonistIndex],0,120,292,270,1,figureCtx);body.querySelector('svg')?.remove();body.prepend(figure);
  root.append(body);const hint=document.createElement('small');hint.textContent='① 點選人物部位　② 在下方點「穿上」或「裝備」';root.append(hint);
@@ -1663,7 +1680,7 @@ function decorateShop(){
   const action=buttons.find(b=>b!==sell);
   const itemTitle=row.querySelector('strong')?.textContent||row.firstElementChild?.textContent||'';
   const itemEntry=[...Object.entries(gear),...Object.entries(armorItems)].find(([key,item])=>itemTitle.includes(item.name));
-  if(itemEntry){const [key,item]=itemEntry;row.dataset.itemKey=key;const tier=grade(key);row.style.borderLeft='5px solid '+(item.glow||hues[tier]);const quality=document.createElement('small');if(item.glow)quality.style.color=item.glow;quality.textContent=rarities[tier]+(upgradeBonus(key)?' · 強化傷害 +'+upgradeBonus(key):'');row.prepend(quality);const details=document.createElement('details');details.className='item-ability';const summary=document.createElement('summary');summary.textContent=item.icon+' 查看能力';const text=document.createElement('p');const type=item.job||(item.reach>=260?'ranged':'melee');text.textContent=item.bonus!==undefined?'傷害 +'+item.bonus+' · 射程 '+(item.reach||'依職業')+' · '+(key==='focus'?'所有職業':heroJobs[type].name)+'適用':'防禦 +'+item.defense+' · 生命 +'+item.health+' · 所有職業適用';if(item.bonus!==undefined&&compatibleGear(player.hero,key))text.textContent+=' · ★ 適合目前職業';details.append(summary,text);row.append(details);}
+  if(itemEntry){const [key,item]=itemEntry;row.dataset.itemKey=key;const tier=grade(key);row.style.borderLeft='5px solid '+(item.glow||hues[tier]);const quality=document.createElement('small');if(item.glow)quality.style.color=item.glow;quality.textContent=rarities[tier]+(upgradeBonus(key)?' · 強化傷害 +'+upgradeBonus(key):'');quality.prepend(starBadge(item));row.prepend(quality);const details=document.createElement('details');details.className='item-ability';const summary=document.createElement('summary');summary.textContent=item.icon+' 查看能力';const text=document.createElement('p');const type=item.job||(item.reach>=260?'ranged':'melee');text.textContent=item.bonus!==undefined?'傷害 +'+item.bonus+' · 射程 '+(item.reach||'依職業')+' · '+(key==='focus'?'所有職業':heroJobs[type].name)+'適用':'防禦 +'+item.defense+' · 生命 +'+item.health+' · 所有職業適用';if(item.bonus!==undefined&&compatibleGear(player.hero,key))text.textContent+=' · ★ 適合目前職業';details.append(summary,text);row.append(details);}
 if(sell){sell.classList.add('sell-action');sell.hidden=itemTab!=='sell';}if(action){action.classList.add('buy-action');action.hidden=shop&&!heroShop&&itemTab==='sell';}
   const equipped=action&&['已裝備','卸下'].includes(action.textContent);if(equipped)row.classList.add('equipped');
   const state=document.createElement('small');state.className='item-state';state.textContent=equipped?'✓ 目前裝備':sell?'✓ 背包已擁有':action?.disabled?(heroShop?'已招募或金幣不足':'金幣不足或職業不適用'):heroShop?'小英雄夥伴':'可使用裝備';row.append(state);
@@ -1677,7 +1694,7 @@ function renderInventoryGrid(){
  const hint=document.createElement('p');hint.textContent='點選物品查看能力，再按裝備或卸下';hint.className='inventory-hint';
  list.replaceChildren(grid,hint,inspector);
  const choose=(key)=>{selectedInventoryKey=key;for(const row of rows){row.hidden=row.dataset.itemKey!==key;const details=row.querySelector('details');if(details)details.open=true;}for(const button of grid.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.key===key));hint.hidden=true;};
- for(const row of rows){const key=row.dataset.itemKey,item=gear[key]||armorItems[key];if(!item)continue;const button=document.createElement('button');button.className='inventory-cell';markRelic(button,item);button.dataset.key=key;button.setAttribute('aria-label',item.name+'，查看能力');button.title=item.name;const icon=document.createElement('span');icon.textContent=item.icon;const name=document.createElement('small');name.textContent=item.name;button.append(icon,name);if(row.classList.contains('equipped')){const badge=document.createElement('b');badge.textContent='E';button.append(badge);}button.onclick=()=>choose(key);grid.append(button);row.hidden=true;inspector.append(row);}
+ for(const row of rows){const key=row.dataset.itemKey,item=gear[key]||armorItems[key];if(!item)continue;const button=document.createElement('button');button.className='inventory-cell';markRelic(button,item);button.dataset.key=key;button.setAttribute('aria-label',item.name+'，查看能力');button.title=item.name;const icon=document.createElement('span');icon.textContent=item.icon;const name=document.createElement('small');name.textContent=item.name.split('・').pop();button.append(icon,starBadge(item),name);if(row.classList.contains('equipped')){const badge=document.createElement('b');badge.textContent='E';button.append(badge);}button.onclick=()=>choose(key);grid.append(button);row.hidden=true;inspector.append(row);}
  for(let i=rows.length;i<Math.max(15,Math.ceil(rows.length/5)*5);i++){const empty=document.createElement('div');empty.className='inventory-cell empty';empty.setAttribute('aria-hidden','true');grid.append(empty);}
  if(selectedInventoryKey&&rows.some(row=>row.dataset.itemKey===selectedInventoryKey))choose(selectedInventoryKey);
  if(!rows.length)hint.textContent='這個部位還沒有裝備，可以到裝備店購買。';
@@ -2173,7 +2190,7 @@ function drawMythicDrop(drop,item){
  const y=-24+Math.sin(t*3)*4;
  ctx.beginPath();ctx.arc(0,y,22,0,tau);ctx.fillStyle='#201930';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=3;ctx.stroke();
  ctx.shadowBlur=0;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='29px system-ui';ctx.fillStyle='white';ctx.fillText(item.icon,0,y);ctx.restore();
- label(item.name.split('・').pop(),0,-67,color,'bold 16px system-ui');
+ label('★'+equipmentStars(item)+' '+item.name.split('・').pop(),0,-67,color,'bold 16px system-ui');
  ctx.restore();
 }
 function drawDrop(drop){
