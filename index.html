@@ -109,5 +109,51 @@ form.onsubmit=e=>{
 .clock-actions a::after{content:"";position:absolute;inset:0}
 .clock-actions #resetGame{position:relative;z-index:2;margin:0;min-height:48px;border:0;border-radius:15px;background:#e1edf4;color:#24405a;font-weight:800;padding:8px 11px;box-shadow:0 4px #7993a8}
 #result:not(:empty){margin-top:12px}
-</style></body>
+</style><dialog id="gameIntro" aria-labelledby="introName"><strong id="introName"></strong><button type="button">立即進入 ›</button></dialog>
+<style>
+#gameIntro{border:3px solid #ffcf70;border-radius:22px;background:#153457;color:#fff5cd;text-align:center;padding:22px}
+#gameIntro::backdrop{background:#091e3966}
+#introName{display:block;font-size:22px;margin-bottom:14px}
+#gameIntro button{background:#ffd16e;color:#432e21;border:0;border-radius:14px;padding:12px 20px;font:bold 17px system-ui}
+</style>
+<script>
+(()=>{
+ const box=document.getElementById('gameIntro'),voice=window.speechSynthesis;
+ if(!voice||!window.SpeechSynthesisUtterance||!box.showModal)return;
+ let current=null;
+ function clear(){
+   if(!current)return;
+   const task=current;current=null;clearTimeout(task.timer);
+   task.line.onend=task.line.onerror=null;
+   if(box.open)box.close();
+   try{voice.cancel()}catch{}
+ }
+ function enter(task){
+   if(!task||current!==task)return;
+   clear();location.assign(task.url);
+ }
+ box.querySelector('button').onclick=()=>enter(current);
+ box.oncancel=clear;
+ window.addEventListener('pagehide',clear);
+ document.addEventListener('click',e=>{
+   const link=e.target.closest('a.game-card:not([hidden]),.clock-actions a.enter');
+   if(!link||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   const title=link.closest('.game-card')?.querySelector('h2')?.textContent||'時鐘大冒險';
+   e.preventDefault();
+   if(current)return;
+   try{
+     const line=new SpeechSynthesisUtterance(title),voices=voice.getVoices();
+     const tw=voices.find(v=>/^zh[-_]TW/i.test(v.lang)&&v.localService)||voices.find(v=>/^zh[-_]TW/i.test(v.lang));
+     if(tw)line.voice=tw;
+     line.lang='zh-TW';line.rate=.95;
+     const task=current={url:link.href,line};
+     document.getElementById('introName').textContent=title;
+     box.showModal();
+     line.onend=line.onerror=()=>enter(task);
+     task.timer=setTimeout(()=>enter(task),4500);
+     voice.speak(line);
+   }catch{clear();location.assign(link.href)}
+ });
+})();
+</script></body>
 </html>
