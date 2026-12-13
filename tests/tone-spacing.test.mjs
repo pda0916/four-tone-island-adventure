@@ -15,30 +15,28 @@ test('Every stage can spawn its full roster and transition after the last defeat
  state=fresh();let s=state;s.wave=${stage};s.running=true;s.waveSize=levels[s.wave-1].count;spawn();
  let count=0;
  for(let i=0;i<16000&&s.wave===${stage}&&!s.result;i++){
-  if(s.enemies.length){count++;s.enemies=[]}
+  if(s.enemies.length){count++;place(0,s.enemies[0].card[2]);s.enemies=[]}
   tick(.05)
  }
  count`);
  assert.equal(count,[6,15,28,45,66,91,30][stage-1]);
  }
 });
-test('Prompt, feedback and crowded entrance delay the next spawn without a tower trigger',()=>{
+test('No automatic timeout, wait for correct feedback and only consume one placement',()=>{
  assert.equal(simulate(`
  state=fresh();Object.assign(state,{wave:1,waveSize:3,running:true});
- let done;say=(q,cb)=>{done=cb};spawn();tick(.05);
- if(state.spawnDue!=null)throw Error('counted during speech');
- done();if(state.spawnDue!==4.25)throw Error('thinking time');
- state.fireClock=5;tick(.01);if(state.spawned!==1)throw Error('crowding');
- state.enemies[0].progress=.2;state.feedback=1;state.feedbackLimit=10;
- tick(.01);if(state.spawned!==1)throw Error('interrupted');
- state.feedback=null;tick(.01);state.spawned`),2);
+ let done;say=(q,cb)=>{done=cb};spawn();done();
+ for(let i=0;i<2000;i++)tick(.05);
+ if(state.spawned!==1||state.lives!==10)throw Error('unanswered timeout');
+ place(0,state.enemies[0].card[2]);place(1,1);tick(.05);
+ if(state.spawned!==1)throw Error('feedback interrupted');
+ done();tick(.05);tick(.05);state.spawned`),2);
 });
-test('Matching a missed enemy enables tower fire without awarding castle help',()=>{
+test('Early wrong answer waits for speech, feedback and entrance clearance',()=>{
  assert.equal(simulate(`
- state=fresh();Object.assign(state,{wave:1,waveSize:3,running:true});spawn();
- const old=state.enemies[0];old.progress=.4;state.fireClock=5;tick(.01);
- if(old.towerActionDone)throw Error('attack before placement');
- changeTowerTone(999,1);
- place(0,old.card[2]);
- old.towerActionDone&&!old.castleAttackReady&&!old.castleAttackUsed`),true);
+ state=fresh();Object.assign(state,{wave:1,waveSize:3,running:true});
+ let done;say=(q,cb)=>{done=cb};spawn();place(0,state.enemies[0].card[2]%5+1);
+ if(state.spawnDue!=null)throw Error('early answer');
+ done();done();tick(.05);if(state.spawned!==1)throw Error('crowded');
+ state.enemies[0].progress=.9;tick(.05);state.spawned`),2);
 });
