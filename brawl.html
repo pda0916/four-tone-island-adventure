@@ -84,7 +84,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 <body><main>
 <header><button id="pause">Ⅱ 暫停</button><h1>時鐘大冒險</h1><div class="header-actions"><button id="music" aria-pressed="true">♫ 音樂</button><button id="soundFx" aria-pressed="true">🔊 音效</button><button id="choose" aria-label="人物裝備">裝備</button></div></header>
 <section class="hud" aria-label="角色狀態"><span id="who">選擇英雄</span><span id="health">❤️ —</span><span id="gold">🪙 —</span><span id="equipped">⚔️ —</span><span>經驗 <progress class="xp" id="xp" max="100" value="0"></progress></span></section>
-<div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><button id="zoneMap" class="mapBadge" aria-label="回到關卡" title="回到關卡"><span id="region">星野冒險</span></button><canvas id="map" width="400" height="300" aria-label="區域小地圖"></canvas></div>
+<div class="field"><canvas id="field" aria-label="可自由探索的大地圖"></canvas><button id="zoneMap" class="mapBadge" aria-label="回到關卡" title="回到關卡"><span id="region">星野冒險</span><small id="onlineStatus" style="display:block;color:#9af4ff">單人</small></button><canvas id="map" width="400" height="300" aria-label="區域小地圖"></canvas></div>
 <div class="controls"><div class="joystick" id="joystick" role="group" tabindex="0" aria-label="移動搖桿，亦可使用方向鍵"><span class="up" aria-hidden="true">▲</span><span class="left" aria-hidden="true">◀</span><span class="right" aria-hidden="true">▶</span><span class="down" aria-hidden="true">▼</span><span class="knob" aria-hidden="true"></span></div>
 <section class="commands"><button class="primary" id="attack">⚔️ 攻擊</button><button id="interact" disabled>互動</button><button id="bag">背包</button></section></div>
 <p id="message" role="status">選擇英雄，開始探索。</p>
@@ -92,7 +92,7 @@ dialog::backdrop{background:#0a1622bf;backdrop-filter:blur(3px)}dialog header{bo
 </main>
 <dialog id="rosterDialog"><header><h2>時鐘大冒險</h2><a href="./index.html">回大廳</a></header>
 <section style="padding:18px;text-align:center">
-<p id="welcome"></p><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
+<p id="welcome"></p><label style="color:#fff3ca;cursor:pointer"><input id="onlineChoice" type="checkbox" checked> 多人冒險</label><small style="display:block;margin-top:5px;color:#e3f5ff">同區可見角色、位置、動作、等級與血條。<br>各自答題打怪，取消勾選可單人遊玩。</small><div id="jobCards" style="display:flex;gap:6px;margin:16px 0;justify-content:center"></div>
 
 </section></dialog>
 <dialog id="itemDialog"><header><h2 id="itemTitle"></h2><button id="closeItems">返回戰場</button></header><div id="paperdoll"></div><div id="shopSummary"></div><nav id="shopTabs" aria-label="商店分類"></nav><p id="shopNotice" role="status"></p><div id="items"></div></dialog>
@@ -215,9 +215,9 @@ function playerMotion(job){
   }
   return motionSets[key];
 }
-function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
+function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false,actor=player) {
   if(hero.protagonist){
-    const m=playerMotion(player?.job), sword=m.hits===38;
+    const m=playerMotion(actor?.job), sword=m.hits===38;
     const attacking=pose>0&&m.attack.naturalWidth;
     const moving=walking&&m.move.naturalWidth;
     const img=attacking?m.attack:moving?m.move:m.idle;
@@ -226,10 +226,10 @@ function sprite(hero,pose,x,y,height,direction=1,target=ctx,walking=false) {
       if(fallback.naturalWidth)target.drawImage(fallback,sx,sy,sw,sh,x-w/2,y-height,w,height);
       return;
     }
-    let i=Math.floor(aliveTime*(moving?(player.job==='mage'?10:12):sword?9:8))%(moving?m.steps:m.idles);
+    let i=Math.floor(aliveTime*(moving?(actor.job==='mage'?10:12):sword?9:8))%(moving?m.steps:m.idles);
     if(attacking){
-      const cuts=sword?[0,13,26,38]:[0,m.hits],part=sword?player.comboStep:0;
-      const progress=clamp(1-player.attackAnimation/player.swingTime,0,.999);
+      const cuts=sword?[0,13,26,38]:[0,m.hits],part=sword?actor.comboStep:0;
+      const progress=clamp(1-actor.attackAnimation/actor.swingTime,0,.999);
       i=cuts[part]+Math.floor(progress*(cuts[part+1]-cuts[part]));
     }
     const w=sword?384:256,k=height/(sword?194:178);
@@ -288,7 +288,16 @@ Object.assign(gear,{gun:{name:'星光步槍',icon:'🔫',bonus:17,reach:330,pric
 const heroJobs={melee:{name:'近戰劍士',icon:'⚔️',life:230,power:45,range:65,speed:140,cooldown:1,armor:.2,recommend:'刀劍、守衛鎧甲、頭盔與護腿'},ranged:{name:'遠程遊俠',icon:'🏹',life:145,power:40,range:290,speed:165,cooldown:1.2,armor:.06,recommend:'長弓或步槍、旅行布甲、鞋子'},mage:{name:'魔法師',icon:'🪄',life:130,power:52,range:300,speed:130,cooldown:1.5,armor:.04,recommend:'法杖、生命披風、項鍊'}};
 function applyHeroJob(key){const job=heroJobs[key]||heroJobs.melee;Object.assign(roster[protagonistIndex],{power:job.power,range:job.range,speed:job.speed,cooldown:job.cooldown,icon:job.icon});Object.assign(professions[protagonistIndex],{life:job.life,armor:job.armor,role:job.name});}
 const chests=Array.from({length:28},(_,id)=>({id,x:id===0?3180:550+worldRand(id+230)*5250,y:id===0?2560:480+worldRand(id+490)*3750}));
-let openedChests=new Set();
+let openedChests=new Set(),defeated=new Set(),groundLoot={};
+function savedLoot(){
+ const result={...groundLoot};
+ for(const [index,prior] of areaStates)result[index]=prior.drops;
+ result[area]=drops;
+ return result;
+}
+function restoredLoot(index){
+ return (Array.isArray(groundLoot[index])?groundLoot[index]:[]).filter(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.y)&&(Object.hasOwn(gear,d.item)||Object.hasOwn(armorItems,d.item)));
+}
 let companions=[],recruitedHeroes=new Set(),lastHeroRewardMessage='';
 const storeKey='hero-brawl:rpg:v1';
 const zones=[
@@ -939,7 +948,7 @@ function readSave(job=player?.job||'melee'){
 }
 function save(){
   if(!player)return;
-  try{localStorage.setItem(progressKey(player.job),JSON.stringify({hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
+  try{localStorage.setItem(progressKey(player.job),JSON.stringify({defeated:[...defeated],groundLoot:savedLoot(),hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
     coins:player.coins,forge:player.forge,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,clearedAreas:[...clearedAreas],job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
 }
 function note(text){$('message').textContent=text;}
@@ -1019,7 +1028,8 @@ function createMonsters(){
     const wild=!mini&&!boss&&id%4===1?[1,2,1,3,4,2,3,4,2,3][area]:0;
     const level=1+(rank-1)*3+(rank===1?(boss?1:0):boss?2:id%3);
     const max=mini?Math.round(bossHpByLevel[rank-1]*.55):boss?bossHpByLevel[rank-1]:Math.round((40+5*(level-1))*(2.7+.24*(rank-1))*(1+.06*(id%4)));
-    return {id,x,y,originX:x,originY:y,rank,mini,level:mini?3*rank:level,wild,type:mini?wardens[mini-1].type:boss?enemies[0][0]:type,name:mini?wardens[mini-1].name:boss?zones[area].name+'魔王':wild?wildSheets[wild-1][1]:name,boss,max,hp:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0,respawn:0};
+    const defeatKey=area+':'+(boss?'boss':mini?'mini'+mini:Math.round(x)+','+Math.round(y));
+    return {defeatKey,id,x,y,originX:x,originY:y,rank,mini,level:mini?3*rank:level,wild,type:mini?wardens[mini-1].type:boss?enemies[0][0]:type,name:mini?wardens[mini-1].name:boss?zones[area].name+'魔王':wild?wildSheets[wild-1][1]:name,boss,max,hp:((boss&&clearedAreas.has(area))||defeated.has(defeatKey))?0:max,returning:false,face:-1,angle:id*.71,change:.2+id%7*.3,attack:0,slow:0,hit:0};
   });
 }
 function openDialog(dialog){
@@ -1044,6 +1054,7 @@ function enter(hero,record=null,initialJob="melee"){
   for(const [slot,key] of Object.entries(record?.equipment||{}))if(player.armors.has(key)&&armorSlot(key)===slot)player.equipment[slot]=key;
   player.armor=player.armors.has(record?.armor)?record.armor:null;
   if(player.armor&&!player.equipment.chest)player.equipment.chest=player.armor;
+  defeated=new Set(Array.isArray(record?.defeated)?record.defeated:[]);groundLoot=record?.groundLoot||{};
   openedChests=new Set((record?.openedChests||[]).filter(value=>typeof value==='string'));
   player.hp=clamp(record&&typeof record.hp==='number'?record.hp*(30/([3,30].includes(record.healthScale)?record.healthScale:1)):maxHealth(),1,maxHealth());
   clearedAreas=new Set((record?.clearedAreas||[]).filter(n=>Number.isInteger(n)&&n>=0&&n<zones.length));
@@ -1051,11 +1062,11 @@ function enter(hero,record=null,initialJob="melee"){
   recruitedHeroes=new Set([...(record?.recruitedHeroes||[]),...(record?.companions||[])].filter(i=>Number.isInteger(i)&&i>=0&&i<protagonistIndex));
   companions=[...new Set(record?.companions||[])].filter(i=>recruitedHeroes.has(i)).slice(0,10).map(hero=>({hero,x:player.x-35,y:player.y+15,face:1,pose:0,cooldown:0}));
   areaStates.clear();zoneImage(area);
-  monsters=createMonsters();drops=[];effects.length=0;aliveTime=0;target=null;destination=null;
+  monsters=createMonsters();drops=restoredLoot(area);effects.length=0;aliveTime=0;target=null;destination=null;
 
   closeDialog($('rosterDialog'));closeDialog($('itemDialog'));closeDialog($('zoneDialog'));
   note('◆ 小魔王掉落神話裝備　👑 擊敗大魔王通關');
-  save();hud();
+  save();hud();connectWorld();
 }
 function compatibleGear(hero,key){
   const item=gear[key];
@@ -1147,9 +1158,10 @@ function awardRandomHero(){
   return roster[hero].name;
 }
 function defeat(enemy,victoryDelay=0){
+  if(defeated.has(enemy.defeatKey))return;defeated.add(enemy.defeatKey);
   gameSound(enemy.boss?'victory':'defeat');
   for(let j=0;j<7;j++)effect(enemy.x,enemy.y-32,'#fff4ac','✦',enemy.x+Math.cos(j*2.4)*46,enemy.y-44+Math.sin(j*2.4)*38,true,.72);
-  enemy.hp=0;enemy.respawn=aliveTime+(enemy.boss?120:enemy.mini?90:28);if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
+  enemy.hp=0;if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
   const multiplier=enemy.boss?5:enemy.mini?3:1;
   const gained=(21+enemy.rank*8)*multiplier, coins=(10+enemy.rank*4)*multiplier;
   player.xp+=gained;player.coins+=coins;
@@ -1281,12 +1293,7 @@ function tick(dt){
   });
   if(target?.hp>0&&target.answerApproved)attackEscorts(target);
   for(const enemy of monsters){
-    if(enemy.hp<=0){
-      if(aliveTime>enemy.respawn&&Math.hypot(player.x-enemy.originX,player.y-enemy.originY)>230){
-        enemy.entrance=false;enemy.enraged=false;enemy.pursuing=false;enemy.answerApproved=false;enemy.hp=enemy.max;enemy.x=enemy.originX;enemy.y=enemy.originY;enemy.attack=0;enemy.hit=0;enemy.slow=0;enemy.burn=0;enemy.frozen=0;enemy.mark=0;enemy.shock=0;enemy.drain=0;enemy.combo=0;enemy.snipe=0;enemy.returning=false;
-      }
-      continue;
-    }
+    if(enemy.hp<=0)continue;
     for(const status of ['shock','drain','combo','snipe'])enemy[status]=Math.max(0,(enemy[status]||0)-dt);
     enemy.mark=Math.max(0,(enemy.mark||0)-dt);enemy.frozen=Math.max(0,(enemy.frozen||0)-dt);
     if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;enemy.hp-=6;effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
@@ -1587,7 +1594,7 @@ function travel(index,fromVictory=false){
   areaStates.set(area,{monsters,drops});
   area=index;zoneImage(area);
   const prior=areaStates.get(area);
-  monsters=prior?.monsters||createMonsters();drops=prior?.drops||[];
+  monsters=prior?.monsters||createMonsters();drops=prior?.drops||restoredLoot(area);
   player.x=home.x;player.y=home.y;regroupAtCamp();player.attack=0;player.attackAnimation=0;
   target=null;pendingBossAttack=null;destination=null;effects.length=0;
   closeDialog($('zoneDialog'));
@@ -1860,6 +1867,7 @@ function draw(){
     else if(actor.kind==='enemy')drawEnemy(actor.enemy);
 
   }
+  drawVisitors(onScreen);
   for(const gate of gates){
     if(!onScreen(gate))continue;
     shadow(gate.x,gate.y,36,'#22174074');
@@ -1921,6 +1929,10 @@ function drawMap(){
   context.fillStyle='#481f35';context.strokeStyle='#ff6b69';context.lineWidth=4;context.beginPath();context.arc(x,y,pulse,0,Math.PI*2);context.fill();context.stroke();
   context.strokeStyle='#ffe0a3';context.lineWidth=2;context.beginPath();context.arc(x,y,pulse+5,0,Math.PI*2);context.stroke();
   mark(x,y,'👑','#ffe298',32);
+ }
+ if(worldZone===area)for(const p of party.values()){
+  let [px,py]=scale(p.tx,p.ty);if(player&&Math.hypot(p.tx-player.x,p.ty-player.y)<290)px+=px>370?-25:25;
+  context.beginPath();context.arc(px,py,10,0,Math.PI*2);context.fillStyle='#009fff';context.fill();context.strokeStyle='#e0ffff';context.lineWidth=3;context.stroke();
  }
  const [x,y]=scale(player?.x??home.x,player?.y??home.y);
  context.strokeStyle='#ffffffcc';context.lineWidth=2;context.strokeRect(x-view.w/view.zoom*w/world.w/2,y-view.h/view.zoom*h/world.h/2,view.w/view.zoom*w/world.w,view.h/view.zoom*h/world.h);
@@ -2012,13 +2024,79 @@ function loop(time){
 window.addEventListener('pagehide',save);
 window.gameRestSession={
   isPlaying:()=>Boolean(player&&(!modalOpen()||$('mathDialog').open)&&!pausedByRest),
-  onLock(){stopMusic();pausedByRest=true;controls.clear();releaseStick();save();},
-  onContinue(){pausedByRest=false;startMusic();}
+  onLock(){stopMusic();pausedByRest=true;disconnectWorld();controls.clear();releaseStick();save();},
+  onContinue(){pausedByRest=false;connectWorld();startMusic();}
 };
 const rest=document.createElement('script');
 rest.src='./game-rest.js?v=8';rest.onerror=()=>{rest.onerror=null;rest.src='./public/game-rest.js?v=8';};
 document.head.append(rest);
+const worldURL='https://clock-adventure-world.pda0916.chatgpt.site/world';
+const party=new Map(),classes=['melee','ranged','mage'];
+let linkKey='',worldZone=-1,syncTimer,connection;
+function worldStatus(label){
+ $('onlineStatus').textContent=label;
+}
+function disconnectWorld(){
+ clearTimeout(syncTimer);connection?.abort();party.clear();worldZone=-1;
+ if(linkKey)fetch(worldURL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify({key:linkKey,leave:true})}).catch(()=>{});
+ linkKey='';worldStatus('單人');
+}
+function connectWorld(){
+ disconnectWorld();
+ if(!player||!$('onlineChoice').checked||document.hidden||pausedByRest||location.protocol!=='https:')return;
+ linkKey=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+ worldStatus('連線中');syncWorld(linkKey);
+}
+async function syncWorld(key){
+ if(key!==linkKey||!key)return;
+ const zone=area;
+ if(worldZone!==zone){worldZone=zone;party.clear()}
+ const ctrl=connection=new AbortController(),limit=setTimeout(()=>ctrl.abort(),4500);
+ let retry=850;
+ try{
+  const payload={key,zone,x:Math.round(player.x),y:Math.round(player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.round(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(player.attackAnimation>0&&!modalOpen())};
+  const res=await fetch(worldURL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(payload),signal:ctrl.signal});
+  if(!res.ok)throw Error();
+  const data=await res.json();if(!Array.isArray(data))throw Error();
+  if(key!==linkKey||zone!==area)return;
+  const seen=new Set();
+  for(const row of data){
+   if(!classes[row.job]||!/^[0-9a-f]{16}$/.test(row.id))continue;
+   seen.add(row.id);
+   const peer=party.get(row.id)||{x:row.x,y:row.y};
+   Object.assign(peer,{id:row.id,tx:row.x,ty:row.y,job:classes[row.job],face:row.face?1:-1,lv:row.lv,hp:row.hp,comboStep:0,swingTime:.8});
+   if(row.attack)peer.strike=performance.now();
+   party.set(row.id,peer);
+  }
+  for(const id of party.keys())if(!seen.has(id))party.delete(id);
+  worldStatus('同區 '+(party.size+1)+(party.size>=40?'+':'')+' 人');
+ }catch{if(key===linkKey){party.clear();worldStatus('單人 · 重連中');retry=5000}}
+ finally{clearTimeout(limit);if(key===linkKey)syncTimer=setTimeout(()=>syncWorld(key),retry)}
+}
+function drawVisitors(onScreen){
+ if(!player||worldZone!==area)return;
+ let stacked=0;
+ for(const p of party.values()){
+  const now=performance.now(),f=1-Math.exp(-Math.min(100,now-(p.frame||now))/240);p.frame=now;
+  const walking=Math.hypot(p.tx-p.x,p.ty-p.y)>3;
+  p.x+=(p.tx-p.x)*f;p.y+=(p.ty-p.y)*f;
+  if(!onScreen(p))continue;
+  let x=p.x,y=p.y;
+  if(distance(p,player)<58){const i=stacked++;x=player.x+(i%2? -1:1)*(94+Math.floor(i/6)*48);y=player.y+25+Math.floor(i%6/2)*68}
+  p.attackAnimation=Math.max(0,.8-(now-(p.strike??-2000))/1000);
+  shadow(x,y,22,'#55d3ff88');
+  sprite(roster[protagonistIndex],p.attackAnimation>0?1:0,x,y,68,p.face,ctx,walking,p);
+  ctx.fillStyle='#122c50';ctx.fillRect(x-24,y-84,48,6);ctx.fillStyle='#50dfff';ctx.fillRect(x-23,y-83,46*p.hp/100,4);
+  label('旅人'+p.id.slice(0,3).toUpperCase()+' Lv.'+p.lv,x,y-91,'#a1faff','bold 12px system-ui');
+ }
+}
+$('onlineChoice').onchange=()=>{try{localStorage.setItem('clock-world',String($('onlineChoice').checked))}catch{}};
+try{$('onlineChoice').checked=localStorage.getItem('clock-world')!=='false'}catch{}
+window.addEventListener('pagehide',disconnectWorld);
+document.addEventListener('visibilitychange',()=>document.hidden?disconnectWorld():connectWorld());
+window.addEventListener('pageshow',e=>{if(e.persisted)connectWorld()});
 size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
+
 
 function showHome(){
   $('welcome').textContent='選擇冒險角色';
