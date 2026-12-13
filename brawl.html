@@ -1584,6 +1584,21 @@ function interact(){
   else if(loot)scoop(loot);
   else note('現在沒有可互動的物件。');
 }
+let countRequest;
+async function showZoneCounts(){
+ if(!$('zoneDialog').open||document.hidden||countRequest)return;
+ const request=countRequest=new AbortController(),timer=setTimeout(()=>request.abort(),4500);
+ let counts=null;
+ try{
+  const res=await fetch(worldURL,{signal:request.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+  if(res.ok){const body=await res.json();if(Array.isArray(body.counts)&&body.counts.length===zones.length&&body.counts.every(n=>Number.isSafeInteger(n)&&n>=0))counts=body.counts}
+ }catch{}finally{clearTimeout(timer);countRequest=null}
+ document.querySelectorAll('#zoneList .zone-online').forEach((el,i)=>{
+  el.textContent=counts?'遊玩中 '+counts[i]+' 人':'人數暫無資料';
+  el.style.color=counts?.[i]?'#88ffdc':'#c2cde2';
+ });
+}
+setInterval(showZoneCounts,5000);
 function openZones(){
   const canTravel=Boolean(nearbyGate());
   $('zoneHint').textContent=canTravel?'選擇你要傳送的區域。':'走到小地圖上紫色標記的傳送門，即可前往其他區域。';
@@ -1600,9 +1615,10 @@ function openZones(){
     button.textContent=index>unlockedArea()?'🔒 擊敗前關魔王解鎖':index===area?'目前關卡':clearedAreas.has(index)?'已通關 · 前往':'前往挑戰';
     button.disabled=!canTravel||index===area||index>unlockedArea();
     button.onclick=()=>travel(index);
-    contents.append(title,detail,button);card.append(preview,contents);list.append(card);
+    const online=document.createElement('small');online.className='zone-online';online.style.fontWeight='bold';online.textContent='查詢人數中…';
+    contents.append(title,online,detail,button);card.append(preview,contents);list.append(card);
   });
-  openDialog($('zoneDialog'));
+  openDialog($('zoneDialog'));showZoneCounts();
 }
 function travel(index,fromVictory=false){
   if(!player||!zones[index]||index===area||index>unlockedArea()||(!nearbyGate()&&!(fromVictory&&index===area+1&&clearedAreas.has(area)))||window.gameRest?.blocked())return;
