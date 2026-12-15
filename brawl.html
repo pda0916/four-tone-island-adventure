@@ -425,24 +425,24 @@ function resetFight(){
 function enterTrial(){
   if(trial||!player||modalOpen()||window.gameRest?.blocked())return;
   save();
-  trial={x:player.x,y:player.y,guards:Array.from({length:10},(_,id)=>{
+  trial={earned:0,x:player.x,y:player.y,guards:Array.from({length:10},(_,id)=>{
     const a=id*Math.PI/5,r=175+(id%2)*55,hero=(id+area)%10;
     const hp=Math.ceil(roster[hero].hp*(.62+area*.14));
     return {id,hero,guard:true,x:home.x+r*Math.cos(a),y:home.y+r*Math.sin(a),hp,max:hp,
       attack:1.5+id*.24,face:-Math.sign(Math.cos(a)),level:area+1,rank:area+1,hit:0,slow:0,pose:0};
   })};
   Object.assign(player,home);resetFight();hud();drawMap();gameSound('fire');
-  note('赤焰試煉 · 點敵方隨扈，答對時鐘就能反擊！');
-  speakText('打敗十名隨扈，倒下就會回到原來的關卡。');
+  note('赤焰試煉 · 每名隨扈考一題時鐘，擊敗可得 '+baseXP(area+1)+' 經驗。');
+  speakText('點選隨扈，答對時鐘再攻擊。打敗隨扈就能獲得經驗！');
 }
 function exitTrial(reason){
   if(!trial)return;
-  const {x,y}=trial;trial=null;
+  const {x,y,earned}=trial;trial=null;
   Object.assign(player,{x,y});resetFight();
   if(reason==='down')player.hp=maxHealth();
   const msg=reason==='down'?'已回到原關卡，生命已恢復。':reason==='win'?'挑戰成功！已回到原關卡。':'已離開赤焰試煉。';
   if(reason==='win')gameSound('victory');
-  note(msg);speakText(msg);save();hud();drawMap();
+  note(msg+' 本次獲得 '+earned+' 經驗，目前 Lv.'+player.lv);speakText(msg);save();hud();drawMap();
 }
 function drawRedGate(){
   ctx.save();ctx.translate(redGate.x,redGate.y-21);
@@ -1165,7 +1165,7 @@ function askCombat(enemy){
       combatQuestion=null;
       closeDialog($('mathDialog'));
       if(victim.boss&&!victim.entrance){victim.entrance=true;gameSound('lightning');effect(victim.x,victim.y-80,'#ffe39c','魔王現身！',victim.x,victim.y-80,false,1.4)}
-      if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;victim.quizRemaining=victim.boss?10:victim.mini?15:0;if(distance(player,victim)<=stats().reach)strike(victim,stats());note(victim.quizRemaining?'答對了！繼續攻擊，'+victim.quizRemaining+' 秒後再讀時鐘。':'答對了！持續攻擊這隻怪物。');}
+      if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;victim.quizRemaining=victim.boss?10:victim.mini?15:0;if(distance(player,victim)<=stats().reach)strike(victim,stats());if(!victim.guard||victim.hp>0)note(victim.quizRemaining?'答對了！繼續攻擊，'+victim.quizRemaining+' 秒後再讀時鐘。':'答對了！持續攻擊這隻怪物。');}
     };
     $('mathAnswers').append(button);
   });
@@ -1458,14 +1458,34 @@ function awardRandomHero(){
   if(companions.length<10)companions.push({hero,x:player.x-35,y:player.y+15,face:1,pose:0,cooldown:0});
   return roster[hero].name;
 }
+function baseXP(rank){return 21+rank*8;}
+function checkLevelUp(){
+  while(player.xp>=levelXP()){
+    player.xp-=levelXP();player.lv++;player.hp=maxHealth();
+    effect(player.x,player.y-70,'#fff1a3','升到 Lv.'+player.lv);
+    note('升到 Lv.'+player.lv+'！生命已補滿，攻擊力也提高了。');
+  }
+}
 function defeat(enemy,victoryDelay=0,shared=false){
-  if(enemy.guard){enemy.hp=0;if(target===enemy)target=null;gameSound('defeat');effect(enemy.x,enemy.y-35,'#ffe282','✦');return;}
+  if(enemy.guard){
+    if(!trial||enemy.rewarded||!enemy.answerApproved||enemy.hp>0||!trial.guards.includes(enemy))return;
+    enemy.rewarded=true;
+    if(target===enemy)target=null;
+    const gained=baseXP(enemy.rank);
+    trial.earned+=gained;
+    player.xp+=gained;
+    gameSound('defeat');
+    effect(enemy.x,enemy.y-35,'#ffe282','+'+gained+' 經驗');
+    note('擊敗'+roster[enemy.hero].name+'！獲得 '+gained+' 經驗，本次累計 '+trial.earned+'。');
+    checkLevelUp();
+    save();hud();return;
+  }
   if(!shared){if(soloTimes[enemy.defeatKey]>Date.now())return;defeated.add(enemy.defeatKey);soloTimes[enemy.defeatKey]=Date.now()+600000}
   gameSound(enemy.boss?'victory':'defeat');
   for(let j=0;j<7;j++)effect(enemy.x,enemy.y-32,'#fff4ac','✦',enemy.x+Math.cos(j*2.4)*46,enemy.y-44+Math.sin(j*2.4)*38,true,.72);
   enemy.hp=0;if(enemy.boss)enemy.defeatedAt=aliveTime;player.kills++;
   const multiplier=enemy.boss?5:enemy.mini?3:1;
-  const gained=(21+enemy.rank*8)*multiplier, coins=(10+enemy.rank*4)*multiplier;
+  const gained=baseXP(enemy.rank)*multiplier, coins=(10+enemy.rank*4)*multiplier;
   player.xp+=gained;player.coins+=coins;
   effect(enemy.x,enemy.y-35,'#ffe183','+'+gained+' 經驗');
   if(shared){note('合力擊敗'+enemy.name+'！獲得 '+coins+' 金幣和 '+gained+' 經驗。')}else if(enemy.mini){
@@ -1479,11 +1499,7 @@ function defeat(enemy,victoryDelay=0,shared=false){
     drops.push({x:enemy.x,y:enemy.y,item});
     note('怪物掉落「'+gear[item].name+'」，走過去可撿取。');
   }else note('擊敗'+(enemy.name||'怪物')+'！獲得 '+coins+' 金幣和 '+gained+' 經驗。');
-  while(player.xp>=levelXP()){
-    player.xp-=levelXP();player.lv++;player.hp=maxHealth();
-    effect(player.x,player.y-70,'#fff1a3','升到 Lv.'+player.lv);
-    note('升到 Lv.'+player.lv+'！生命已補滿，攻擊力也提高了。');
-  }
+  checkLevelUp();
   if(target===enemy)target=null;
   if(enemy.boss){
     const firstClear=!clearedAreas.has(area);
