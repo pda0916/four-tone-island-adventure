@@ -404,6 +404,98 @@ const realms=[
  ['日輪天宮','天梯星陣',[52,7,30,7,14,16,32,24,51,19,56,38,36,39,19,29,8,8],'01234 04567 72 136 297 82 69',[-135,74,-115,-111,23,207,146,58,129,-103],'#976222','#fff29a']
 ];
 const potionLayouts=new Map(),routeCache=new Map(),camp={x:0,y:0};
+let trial=null;
+const redGate={x:0,y:0};
+function positionRedGate(){
+  const buildings=[camp,...shops,...gates];
+  let best=-Infinity;
+  for(let i=0;i<32;i++){
+    const a=i*Math.PI/16,x=home.x+145*Math.cos(a),y=home.y+145*Math.sin(a);
+    const score=Math.min(...buildings.map(b=>Math.hypot(x-b.x,y-b.y)))-Math.abs(y-home.y-75)*.25;
+    if(score>best&&!terrainBlocked(x,y)&&[.25,.5,.75].every(t=>!terrainBlocked(home.x+(x-home.x)*t,home.y+(y-home.y)*t))){
+      best=score;Object.assign(redGate,{x,y});
+    }
+  }
+}
+function enemiesHere(){return trial?.guards||monsters}
+function resetFight(){
+  target=destination=pendingBossAttack=null;controls.clear();releaseStick();effects.length=0;
+  player.attack=player.attackAnimation=player.hit=0;regroupAtCamp();
+}
+function enterTrial(){
+  if(trial||!player||modalOpen()||window.gameRest?.blocked())return;
+  save();
+  trial={x:player.x,y:player.y,guards:Array.from({length:10},(_,id)=>{
+    const a=id*Math.PI/5,r=175+(id%2)*55,hero=(id+area)%10;
+    const hp=Math.ceil(roster[hero].hp*(.62+area*.14));
+    return {id,hero,guard:true,x:home.x+r*Math.cos(a),y:home.y+r*Math.sin(a),hp,max:hp,
+      attack:1.5+id*.24,face:-Math.sign(Math.cos(a)),level:area+1,rank:area+1,hit:0,slow:0,pose:0};
+  })};
+  Object.assign(player,home);resetFight();hud();drawMap();gameSound('fire');
+  note('赤焰試煉 · 點敵方隨扈，答對時鐘就能反擊！');
+  speakText('打敗十名隨扈，倒下就會回到原來的關卡。');
+}
+function exitTrial(reason){
+  if(!trial)return;
+  const {x,y}=trial;trial=null;
+  Object.assign(player,{x,y});resetFight();
+  if(reason==='down')player.hp=maxHealth();
+  const msg=reason==='down'?'已回到原關卡，生命已恢復。':reason==='win'?'挑戰成功！已回到原關卡。':'已離開赤焰試煉。';
+  if(reason==='win')gameSound('victory');
+  note(msg);speakText(msg);save();hud();drawMap();
+}
+function drawRedGate(){
+  ctx.save();ctx.translate(redGate.x,redGate.y-21);
+  const glow=ctx.createRadialGradient(0,0,2,0,0,47);
+  glow.addColorStop(0,'#fff7ca');glow.addColorStop(.4,'#ff3737');glow.addColorStop(1,'#ff001000');
+  ctx.fillStyle=glow;ctx.fillRect(-48,-48,96,96);
+  ctx.scale(.78,1);ctx.rotate(aliveTime*1.8);
+  for(const [r,c,d] of [[33,'#9c1028',[]],[31,'#ff5143',[]],[29,'#ffe6a1',[9,5]],[19,'#fff8db',[14,7]]]){
+    ctx.setLineDash(d);ctx.strokeStyle=c;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();label('赤焰試煉',redGate.x,redGate.y+26,'#fff1b3');
+}
+function drawTrialFloor(l,t,r,b){
+  ctx.save();ctx.fillStyle='#190f22';ctx.fillRect(l,t,r-l,b-t);ctx.translate(home.x,home.y);
+  const g=ctx.createRadialGradient(0,0,30,0,0,370);
+  g.addColorStop(0,'#633345');g.addColorStop(.9,'#392238');g.addColorStop(1,'#be3929');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,370,0,7);ctx.fill();
+  for(let i=0;i<24;i++){
+    ctx.rotate(Math.PI/12);ctx.fillStyle='#ffb269';ctx.fillRect(354,-5,10,10);
+    ctx.fillStyle='#ffb26925';ctx.fillRect(98,0,245,2);
+  }
+  ctx.setLineDash([12,6]);ctx.lineDashOffset=-aliveTime*14;
+  for(const radius of [92,105,320,340]){
+    ctx.strokeStyle='#ff9a68aa';ctx.beginPath();ctx.arc(0,0,radius,0,7);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawGuard(e){
+  shadow(e.x,e.y,22,'#ff1739aa');
+  sprite(roster[e.hero],e.pose>.22?1:e.pose>0?2:0,e.x,e.y-(e.hit?5:0),62,e.face,ctx,e.walk);
+  ctx.fillStyle='#300e21';ctx.fillRect(e.x-22,e.y-72,44,7);
+  ctx.fillStyle='#ff4657';ctx.fillRect(e.x-21,e.y-71,42*e.hp/e.max,5);
+  drawEnemySkills(e,62);
+}
+function guardTurn(e,dt){
+  e.attack-=dt;e.pose-=dt;e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);
+  const hero=roster[e.hero],reach=hero.range>120?135:52;
+  const d=distance(e,player);e.walk=d>reach;
+  if(e.walk)move(e,player.x,player.y,dt*(e.slow?40:hero.speed*.72));
+  for(const other of trial.guards){
+    if(other===e||other.hp<=0)continue;
+    const gap=distance(e,other);
+    if(gap<48&&gap>0)move(e,e.x+(e.x-other.x),e.y+(e.y-other.y),Math.min((48-gap)*.5,dt*70));
+  }
+  e.face=player.x>=e.x?1:-1;
+  if(d<=reach+5&&e.attack<=0){
+    e.pose=.42;e.attack=1.8+hero.cooldown;
+    const damage=Math.max(5,Math.round((hero.power+24)*(1+area*.2))-armorBonus('defense'));
+    player.hp=Math.max(0,player.hp-damage);player.hit=.2;gameSound('hurt');
+    effect(e.x,e.y-32,hero.color,hero.icon+' −'+damage,player.x,player.y-42,true);
+  }
+}
+
 const fortStyles=[1,2,3,4].map(i=>art('horde-castle-'+i+'.webp'));
 function configureRealm(){
  const [name,theme,xy,paths,offsets]=realms[area],nodes=[];
@@ -1066,7 +1158,7 @@ function askCombat(enemy){
         const now=performance.now();if(combatQuestion.lastPenaltyAt&&now-combatQuestion.lastPenaltyAt<600)return;combatQuestion.lastPenaltyAt=now;
         const damage=Math.ceil(maxHealth()*.1);player.hp=Math.max(0,player.hp-damage);player.hit=.3;gameSound('hurt');hud();
         $('mathFeedback').textContent=feedback+' 扣除 10% 生命。';
-        if(player.hp<=0){leaveCombat();returnToCamp();note('答錯扣除生命，已返回營地休息。');speakText('生命耗盡，返回營地休息。');}
+        if(player.hp<=0){leaveCombat();if(trial){exitTrial("down");return;}returnToCamp();note('答錯扣除生命，已返回營地休息。');speakText('生命耗盡，返回營地休息。');}
         return;
       }
       const victim=combatQuestion.enemy;
@@ -1104,7 +1196,7 @@ function readSave(job=player?.job||'melee'){
 }
 function save(){
   if(!player)return;
-  try{localStorage.setItem(progressKey(player.job),JSON.stringify({layout:3,soloTimes,defeated:[...defeated],groundLoot:savedLoot(),hero:player.hero,x:player.x,y:player.y,hp:player.hp,healthScale:30,lv:player.lv,xp:player.xp,
+  try{localStorage.setItem(progressKey(player.job),JSON.stringify({layout:3,soloTimes,defeated:[...defeated],groundLoot:savedLoot(),hero:player.hero,x:trial?.x??player.x,y:trial?.y??player.y,hp:Math.max(1,player.hp),healthScale:30,lv:player.lv,xp:player.xp,
     coins:player.coins,forge:player.forge,owned:[...player.owned],weapon:player.weapon,kills:player.kills,area,clearedAreas:[...clearedAreas],job:player.job,equipment:player.equipment,armor:player.armor,armors:[...player.armors],openedChests:[...openedChests],recruitedHeroes:[...recruitedHeroes],companions:companions.map(c=>c.hero)}));}catch{}
 }
 function note(text){$('message').textContent=text;}
@@ -1253,7 +1345,7 @@ function enter(hero,record=null,initialJob="melee"){
   area=Number.isInteger(record?.area)&&zones[record.area]&&record.area<=unlockedArea()?record.area:0;
   recruitedHeroes=new Set([...(record?.recruitedHeroes||[]),...(record?.companions||[])].filter(i=>Number.isInteger(i)&&i>=0&&i<protagonistIndex));
   companions=[...new Set(record?.companions||[])].filter(i=>recruitedHeroes.has(i)).slice(0,10).map(hero=>({hero,x:player.x-35,y:player.y+15,face:1,pose:0,cooldown:0}));
-  configureRealm();
+  configureRealm();positionRedGate();
   if(record?.layout!==3||terrainBlocked(player.x,player.y)){player.x=home.x;player.y=home.y;regroupAtCamp()}
   areaStates.clear();zoneImage(area);
   monsters=createMonsters();drops=restoredLoot(area);effects.length=0;aliveTime=0;target=null;destination=null;
@@ -1303,6 +1395,8 @@ function hud(){
   $('xp').max=levelXP();$('xp').value=player.xp;
   $('xp').setAttribute('aria-label','經驗 '+player.xp+'／'+levelXP());
   $('region').textContent='第 '+(area+1)+' 關 · '+zones[area].name+(tinyTownPreview&&area===0?' · Tiny Town 預覽':'')+(clearedAreas.has(area)?' ✓':'');
+  if(trial){$('region').textContent='赤焰試煉 · 剩 '+trial.guards.filter(e=>e.hp>0).length+' 人';$('interact').disabled=false;$('interact').textContent='離開';return;}
+  if(distance(player,redGate)<70){$('interact').disabled=false;$('interact').textContent='試煉';return;}
   const shop=nearbyShop(),loot=nearbyDrop(),gate=nearbyGate(),chest=nearbyChest();
   $('interact').disabled=!shop&&!loot&&!gate&&!chest;
   $('interact').textContent=gate?'傳送':shop?'商店':chest?'補血':loot?'撿取':'互動';
@@ -1313,7 +1407,7 @@ function move(unit,x,y,amount,ignoreTerrain=false){
   const speed=Math.min(amount,d)/d;
   if(unit===player)heading={x:dx/d,y:dy/d};
   const nextX=clamp(unit.x+dx*speed,50,world.w-50),nextY=clamp(unit.y+dy*speed,50,world.h-50);
-  const blocked=terrainBlocked;
+  const blocked=trial?(x,y)=>Math.hypot(x-home.x,y-home.y)>330:terrainBlocked;
   if(ignoreTerrain||!blocked(nextX,unit.y))unit.x=nextX;
   if(ignoreTerrain||!blocked(unit.x,nextY))unit.y=nextY;
   if(Math.abs(dx)>2)unit.face=Math.sign(dx);
@@ -1345,7 +1439,7 @@ function drawRock(rock){
 }
 function nearestEnemy(origin,range){
   let nearest=null,min=range;
-  for(const enemy of monsters){
+  for(const enemy of enemiesHere()){
     if(enemy.hp<=0)continue;
     const d=distance(origin,enemy);
     if(d<min){min=d;nearest=enemy;}
@@ -1365,6 +1459,7 @@ function awardRandomHero(){
   return roster[hero].name;
 }
 function defeat(enemy,victoryDelay=0,shared=false){
+  if(enemy.guard){enemy.hp=0;if(target===enemy)target=null;gameSound('defeat');effect(enemy.x,enemy.y-35,'#ffe282','✦');return;}
   if(!shared){if(soloTimes[enemy.defeatKey]>Date.now())return;defeated.add(enemy.defeatKey);soloTimes[enemy.defeatKey]=Date.now()+600000}
   gameSound(enemy.boss?'victory':'defeat');
   for(let j=0;j<7;j++)effect(enemy.x,enemy.y-32,'#fff4ac','✦',enemy.x+Math.cos(j*2.4)*46,enemy.y-44+Math.sin(j*2.4)*38,true,.72);
@@ -1415,10 +1510,10 @@ function attackEscorts(enemy){
     if(kind===9){enemy.snipe=.9;if(enemy.hp/enemy.max<.3)damage*=2;}
     damageMob(enemy,damage);enemy.hit=.2;effect(companion.x,companion.y-24,ally.color,String(damage),enemy.x,enemy.y-24,ally.range>125);
     if((kind===0)&&useSkill){enemy.burn=3;enemy.burnTick=0;}
-    if((kind===1)&&useSkill){enemy.slow=3;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<150){other.x+=(enemy.x-other.x)*.35;other.y+=(enemy.y-other.y)*.35;other.slow=3;effect(other.x,other.y-25,'#8aefd6','吸附');}}
+    if((kind===1)&&useSkill){enemy.slow=3;for(const other of enemiesHere())if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<150){other.x+=(enemy.x-other.x)*.35;other.y+=(enemy.y-other.y)*.35;other.slow=3;effect(other.x,other.y-25,'#8aefd6','吸附');}}
     if((kind===2)&&useSkill){enemy.mark=4;effect(enemy.x,enemy.y-65,'#ffe68e','星光印記');}
     if((kind===3)&&useSkill){enemy.frozen=1.5;effect(enemy.x,enemy.y-60,'#a5eaff','冰凍');}
-    if((kind===4)&&useSkill){enemy.shock=1.2;let jumps=0;for(const other of monsters)if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.shock=1.2;damageMob(other,Math.round(damage*.7));effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
+    if((kind===4)&&useSkill){enemy.shock=1.2;let jumps=0;for(const other of enemiesHere())if(other!==enemy&&other.hp>0&&other.answerApproved&&distance(other,enemy)<180&&jumps++<2){other.shock=1.2;damageMob(other,Math.round(damage*.7));effect(enemy.x,enemy.y-25,'#d9b3ff','⚡',other.x,other.y-25,true);if(other.hp<=0)defeat(other);}}
     if((kind===5||kind===8)&&useSkill){if(kind===5)enemy.drain=1.2;const heal=kind===8?18:8;player.hp=Math.min(maxHealth(),player.hp+heal);effect(player.x,player.y-65,'#a5f2b7','+'+heal+' 生命');}
     if(enemy.hp<=0)defeat(enemy,enemy.boss?1250:0);
   }
@@ -1435,7 +1530,7 @@ function strike(enemy,data){
   if(Math.abs(enemy.x-player.x)>2)player.face=Math.sign(enemy.x-player.x);
   const hits=[enemy],splash=data.hero.splash||data.hero.chain;
   if(splash&&player.weapon==='focus'){
-    for(const candidate of monsters){
+    for(const candidate of enemiesHere()){
       if(hits.length>=splash.max)break;
       if(candidate!==enemy&&candidate.hp>0&&candidate.answerApproved&&distance(candidate,enemy)<splash.radius)hits.push(candidate);
     }
@@ -1479,7 +1574,7 @@ function tick(dt){
      m.x+=dx*Math.min(1,dt*5);m.y+=dy*Math.min(1,dt*5);
     }
   }else if(player&&!linkKey)soloRefresh();
-  if(!player||(linkKey&&!communal())||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
+  if(!player||(!trial&&linkKey&&!communal())||combatQuestion||modalOpen()||pausedByRest||window.gameRest?.blocked())return;
   if((target?.boss||target?.mini) && target.hp>0 && target.answerApproved){
     target.quizRemaining-=dt;
     if(target.quizRemaining<=1e-8){
@@ -1489,6 +1584,7 @@ function tick(dt){
     }
   }
   aliveTime+=dt;
+  if(trial&&trial.guards.every(e=>e.hp<=0)){exitTrial('win');return;}
   player.attackAnimation=Math.max(0,(player.attackAnimation||0)-dt);player.attack=Math.max(0,player.attack-dt);player.hit=Math.max(0,player.hit-dt);player.walk=false;
   const data=stats();
   let dx=stick.x,dy=stick.y;
@@ -1511,13 +1607,14 @@ function tick(dt){
     }else {const spot=escortSpot(index);ally.walk=move(ally,spot.x,spot.y,dt*195,true);}
   });
   if(target?.hp>0&&target.answerApproved)attackEscorts(target);
-  for(const enemy of monsters){
+  for(const enemy of enemiesHere()){
     if(enemy.hp<=0)continue;
     for(const status of ['shock','drain','combo','snipe'])enemy[status]=Math.max(0,(enemy[status]||0)-dt);
     enemy.mark=Math.max(0,(enemy.mark||0)-dt);enemy.frozen=Math.max(0,(enemy.frozen||0)-dt);
     if(enemy.burn>0){enemy.burn=Math.max(0,enemy.burn-dt);enemy.burnTick=(enemy.burnTick||0)+dt;if(enemy.burnTick>=1){enemy.burnTick-=1;damageMob(enemy,6);effect(enemy.x,enemy.y-40,'#ff9e65','灼燒 6');if(enemy.hp<=0){defeat(enemy);continue;}}}
     if(enemy.boss&&enemy.hp<=enemy.max/2&&!enemy.enraged){enemy.enraged=true;gameSound('fire');effect(enemy.x,enemy.y-86,'#ffbe67','第二階段',enemy.x,enemy.y-86,false,1.6)}
     if(enemy.frozen>0)continue;
+    if(enemy.guard){guardTurn(enemy,dt);if(player.hp<=0){exitTrial('down');return;}continue;}
     const d=distance(enemy,player);
     const leash=enemy.boss?1200:210;
     const inTerritory=Math.hypot(player.x-enemy.originX,player.y-enemy.originY)<=leash&&!hotZone(player.x,player.y);
@@ -1557,12 +1654,12 @@ function tick(dt){
       if(!hotZone(x,y))move(enemy,x,y,dt*31);
     }
   }
-  if(hotZone(player.x,player.y)){const atShop=shops.some(shop=>distance(player,shop)<124);player.hp=Math.min(maxHealth(),player.hp+dt*(atShop?95:19));}
-  const loot=drops.find(item=>distance(player,item)<32);
+  if(!trial&&hotZone(player.x,player.y)){const atShop=shops.some(shop=>distance(player,shop)<124);player.hp=Math.min(maxHealth(),player.hp+dt*(atShop?95:19));}
+  const loot= !trial&&drops.find(item=>distance(player,item)<32);
   if(loot)scoop(loot);
-  for(const enemy of monsters){
+  for(const enemy of enemiesHere()){
     if(enemy.hp<=0)continue;
-    if(communal())continue;
+    if(!trial&&communal())continue;
     const dx=enemy.x-player.x,dy=enemy.y-player.y,d=Math.hypot(dx,dy);
     if(d>=37)continue;
     const angle=d<.1?enemy.id%12:Math.atan2(dy,dx);
@@ -1783,6 +1880,7 @@ function openChest(chest){
 }
 function interact(){
   if(!player)return;
+  if(trial){exitTrial('leave');return;}if(distance(player,redGate)<70){enterTrial();return;}
   const loot=nearbyDrop();
   if(nearbyGate())openZones();
   else if(nearbyShop())openItems('shop');
@@ -1806,6 +1904,7 @@ async function showZoneCounts(){
 }
 setInterval(showZoneCounts,5000);
 function openZones(){
+  if(trial)exitTrial('leave');
   const canTravel=Boolean(nearbyGate());
   $('zoneHint').textContent=canTravel?'選擇你要傳送的區域。':'走到小地圖上紫色標記的傳送門，即可前往其他區域。';
   const list=$('zoneList');
@@ -1829,7 +1928,7 @@ function openZones(){
 function travel(index,fromVictory=false){
   if(!player||!zones[index]||index===area||index>unlockedArea()||(!nearbyGate()&&!(fromVictory&&index===area+1&&clearedAreas.has(area)))||window.gameRest?.blocked())return;
   areaStates.set(area,{monsters,drops});
-  area=index;configureRealm();zoneImage(area);
+  area=index;configureRealm();positionRedGate();zoneImage(area);
   const prior=areaStates.get(area);
   monsters=prior?.monsters||createMonsters();drops=prior?.drops||restoredLoot(area);
   player.x=home.x;player.y=home.y;regroupAtCamp();player.attack=0;player.attackAnimation=0;
@@ -2208,7 +2307,7 @@ function draw(){
   ctx.setTransform(unit,0,0,unit,view.dx*view.dpr,view.dy*view.dpr);
   const left=-view.dx/view.zoom,top=-view.dy/view.zoom,right=left+view.w/view.zoom,bottom=top+view.h/view.zoom;
   const onScreen=thing=>thing.x>left-135&&thing.x<right+135&&thing.y>top-100&&thing.y<bottom+160;
-  ground(left,top,right,bottom);
+  if(trial)drawTrialFloor(left,top,right,bottom);else   ground(left,top,right,bottom);
   ctx.save();
   for(let i=0;i<30;i++){
     const px=left+((i*.618+aliveTime*.016)%1)*(right-left),py=top+((i*.337+aliveTime*(area===4?.09:.014))%1)*(bottom-top);
@@ -2216,12 +2315,12 @@ function draw(){
     ctx.beginPath();ctx.arc(px,py,1.5+i%3,0,Math.PI*2);ctx.fill();
   }
   ctx.globalAlpha=.55;ctx.strokeStyle='#e4ffff';ctx.lineWidth=2;
-  for(let y=top+aliveTime*35%45;y<bottom;y+=45){const x=riverX(y)+Math.sin(y*.04)*44;if(x>left&&x<right&&!onBridge(y)){ctx.beginPath();ctx.ellipse(x,y,14,4,0,0,Math.PI);ctx.stroke()}}
+  if(!trial)  for(let y=top+aliveTime*35%45;y<bottom;y+=45){const x=riverX(y)+Math.sin(y*.04)*44;if(x>left&&x<right&&!onBridge(y)){ctx.beginPath();ctx.ellipse(x,y,14,4,0,0,Math.PI);ctx.stroke()}}
   ctx.restore();
   if(destination&&onScreen(destination)){
     ctx.strokeStyle='#ffe6aedd';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(destination.x,destination.y,11,5,0,0,Math.PI*2);ctx.stroke();
   }
-  if(onScreen(home)){
+  if(!trial){  if(onScreen(home)){
     const x=camp.x,y=camp.y;
     shadow(x,y,56);
     drawDistrict(x,y,true);
@@ -2231,10 +2330,11 @@ function draw(){
     if(potionGone(chest)||!onScreen(chest))continue;
     drawPotion(chest);
   }
+  }
   const actors=[...houseData().map(h=>({kind:'cottage',...h})),...companions.map(companion=>({kind:'ally',x:companion.x,y:companion.y,companion})),...obstaclesForArea().filter(item=>!item.building&&Math.abs(item.x-riverX(item.y))>200).map(item=>({kind:'rock',...item})),...shops.map(shop=>({kind:'shop',...shop})),
     ...drops.map(drop=>({kind:'drop',...drop})),
-    ...monsters.filter(e=>e.hp>0||e.boss&&aliveTime-(e.defeatedAt??-Infinity)<1.45).map(enemy=>({kind:'enemy',y:enemy.y,x:enemy.x,enemy})),
-    ...[]].filter(onScreen).sort((a,b)=>a.y-b.y);
+    ...enemiesHere().filter(e=>e.hp>0||e.boss&&aliveTime-(e.defeatedAt??-Infinity)<1.45).map(enemy=>({kind:'enemy',y:enemy.y,x:enemy.x,enemy})),
+    ...[]].filter(a=>onScreen(a)&&(!trial||a.kind==="ally"||a.kind==="enemy")).sort((a,b)=>a.y-b.y);
   for(const actor of actors){
     if(actor.kind==='ally'){
       const ally=actor.companion;shadow(ally.x,ally.y,16);
@@ -2244,10 +2344,10 @@ function draw(){
     else if(actor.kind==='rock')drawRock(actor);
     else if(actor.kind==='shop')drawShop(actor);
     else if(actor.kind==='drop')drawDrop(actor);
-    else if(actor.kind==='enemy')drawEnemy(actor.enemy);
+    else if(actor.kind==='enemy')actor.enemy.guard?drawGuard(actor.enemy):drawEnemy(actor.enemy);
 
   }
-  drawVisitors(onScreen);
+  if(!trial){  drawVisitors(onScreen);
   for(const gate of gates){
     if(!onScreen(gate))continue;
     shadow(gate.x,gate.y,36,'#22174074');
@@ -2258,6 +2358,7 @@ function draw(){
     ctx.strokeStyle='#e9c8ff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(gate.x,gate.y-11,19,24,0,0,Math.PI*2);ctx.stroke();
     label('傳送門',gate.x,gate.y+25,'#ffe2fc','800 15px system-ui');
   }
+  if(onScreen(redGate))drawRedGate();}
   // Keep the protagonist in front of scenery and escorts so the head stays visible.
   if(player){
       drawRelicAura();
@@ -2296,6 +2397,11 @@ function drawMap(){
  if(terrainCache&&terrainArea===area)context.drawImage(terrainCache,0,0,w,h);
  const scale=(x,y)=>[x*w/world.w,y*h/world.h];
  const mark=(x,y,text,color,size=20)=>{context.font='bold '+size+'px system-ui';context.textAlign='center';context.textBaseline='middle';context.lineWidth=5;context.strokeStyle='#122331';context.strokeText(text,x,y);context.fillStyle=color;context.fillText(text,x,y);};
+ if(trial){
+   context.fillStyle='#41172c';context.fillRect(0,0,w,h);
+   for(const e of [...trial.guards,player])if(e.hp>0)mark(w/2+(e.x-home.x)*.4,h/2+(e.y-home.y)*.4,e===player?'▲':'●',e===player?'white':'#ff4545',28);
+   return;
+ }
  for(const enemy of monsters){if(enemy.hp<=0||enemy.boss||enemy.mini)continue;const [x,y]=scale(enemy.x,enemy.y);context.fillStyle='#fa6c68';context.strokeStyle='#502830';context.lineWidth=1;context.beginPath();context.arc(x,y,3,0,Math.PI*2);context.fill();context.stroke();}
  const offsets=[[-8,-20],[0,0],[0,0],[-10,22],[20,20]];
  shops.forEach((shop,i)=>{const [x,y]=scale(shop.x,shop.y),[dx,dy]=offsets[i]||[0,0];context.strokeStyle='#fff1b0';context.lineWidth=2;context.beginPath();context.moveTo(x,y);context.lineTo(x+dx,y+dy);context.stroke();mark(x+dx,y+dy,shop.heroes?'🤝':shop.armor?'🛡':'⚔','#ffe48b',23);});
@@ -2319,11 +2425,18 @@ function drawMap(){
  const [x,y]=scale(player?.x??home.x,player?.y??home.y);
  context.strokeStyle='#ffffffcc';context.lineWidth=2;context.strokeRect(x-view.w/view.zoom*w/world.w/2,y-view.h/view.zoom*h/world.h/2,view.w/view.zoom*w/world.w,view.h/view.zoom*h/world.h);
  mark(x,y,'▲','#fff',25);
+ const [gx,gy]=scale(redGate.x,redGate.y);mark(gx+(gx>=x?20:-20),gy,'◎','#ff3232',34);
 }
 function onMapTap(event){
   if(!player||modalOpen()||window.gameRest?.blocked())return;
   const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left-view.dx)/view.zoom,y=(event.clientY-rect.top-view.dy)/view.zoom;
   const point={x,y};
+  if(!trial){
+    if(distance(point,{x:redGate.x,y:redGate.y-14})<48){
+      if(distance(player,redGate)<190)enterTrial();
+      else{target=null;destination={...redGate};note('靠近紅色傳送點後，按試煉進入。');}
+      return;
+    }
   const chest=chests.find(item=>!potionGone(item)&&distance(item,point)<35);
   if(chest){if(distance(player,chest)<65)openChest(chest);else{target=null;destination={x:chest.x,y:chest.y};}return;}
 
@@ -2337,7 +2450,8 @@ function onMapTap(event){
   if(shop&&distance(player,shop)<115){openItems('shop');return;}
   const loot=drops.find(candidate=>distance(candidate,point)<36);
   if(loot&&distance(player,loot)<68){scoop(loot);return;}
-  const enemy=monsters.filter(unit=>{
+  }
+  const enemy=enemiesHere().filter(unit=>{
     const height=unit.boss?144:unit.mini?110:(unit.rank===1?58:77+Math.min(unit.rank,5)*6)*.8;
     return unit.hp>0&&Math.abs(unit.x-x)<=height*.55&&y>=unit.y-height&&y<=unit.y+14;
   }).sort((a,b)=>b.y-a.y)[0];
@@ -2419,6 +2533,7 @@ function loadRestTimer(fallback=false){
 let queue=[],packet=null,sequence=0,synced=-1,sharedRun=false,failures=0;
 function communal(){return synced===area&&!!linkKey}
 function damageMob(e,n){
+ if(e.guard){e.hp=Math.max(0,e.hp-n);return;}
  if(!communal()){if(!sharedRun)e.hp-=n;return}
  const event=queue.find(a=>a[0]==='h'&&a[1]===e.id);
  if(event)event[3]+=Math.round(n);
@@ -2498,7 +2613,7 @@ async function syncWorld(key){
  try{
   packet??={seq:++sequence,actions:queue.splice(0,12)};
   const team=companions.slice(0,10).map(c=>[c.hero,Math.round(clamp(c.x,0,6400)),Math.round(clamp(c.y,0,4800)),+(c.face>0),+(c.pose>0)]);
-  const payload={...packet,team,nickname,v:2,hpScale:3,layout:3,safe:modalOpen()||hotZone(player.x,player.y),key,zone,x:Math.round(player.x),y:Math.round(player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.floor(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(player.attackAnimation>0&&!modalOpen())};
+  const payload={...packet,team:trial?[]:team,nickname,v:2,hpScale:3,layout:3,safe:!!trial||modalOpen()||hotZone(player.x,player.y),key,zone,x:Math.round(trial?.x??player.x),y:Math.round(trial?.y??player.y),job:classes.indexOf(player.job),lv:player.lv,hp:clamp(Math.floor(player.hp/maxHealth()*100),0,100),face:+(player.face>0),attack:+(!trial&&player.attackAnimation>0&&!modalOpen())};
   const res=await fetch(worldURL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(payload),signal:ctrl.signal});
   if(!res.ok)throw Error();
   const view=await res.json(),data=view.others;if(!Array.isArray(data))throw Error();
@@ -2525,7 +2640,7 @@ async function syncWorld(key){
    if(++failures>=3){
     disconnectWorld();sharedRun=false;$('onlineChoice').checked=false;
     if(combatQuestion)leaveCombat();
-    target=null;areaStates.clear();monsters=createMonsters();drops=restoredLoot(area);
+    if(!trial)target=null;areaStates.clear();monsters=createMonsters();drops=restoredLoot(area);
     note('連線中斷，已切換到單人地圖。');
    }}}
  finally{clearTimeout(limit);if(key===linkKey)syncTimer=setTimeout(()=>syncWorld(key),retry)}
@@ -2566,7 +2681,7 @@ try{$('onlineChoice').checked=localStorage.getItem('clock-world')!=='false'}catc
 window.addEventListener('pagehide',disconnectWorld);
 document.addEventListener('visibilitychange',()=>document.hidden?disconnectWorld():connectWorld());
 window.addEventListener('pageshow',e=>{if(e.persisted)connectWorld()});
-configureRealm();size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
+configureRealm();positionRedGate();size();new ResizeObserver(size).observe(canvas);drawMap();requestAnimationFrame(loop);
 
 
 const nicknameKey='clock-nickname-v1';
