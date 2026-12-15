@@ -425,17 +425,17 @@ function resetFight(){
 function enterTrial(){
   if(trial||!player||modalOpen()||window.gameRest?.blocked())return;
   save();
-  // Keep enough health for a visible exchange even with a full escort party.
+  // Pace each opponent independently, even when the player switches targets.
   const volley=stats().power+companions.reduce((sum,c)=>sum+(roster[c.hero].power+(player.lv-1)*3)*.55,0);
   trial={earned:0,x:player.x,y:player.y,guards:Array.from({length:10},(_,id)=>{
     const a=id*Math.PI/5,r=175+(id%2)*55,hero=(id+area)%10;
-    const hp=Math.ceil(Math.max(roster[hero].hp*(.62+area*.14),volley*1.65));
-    return {id,hero,guard:true,x:home.x+r*Math.cos(a),y:home.y+r*Math.sin(a),hp,max:hp,
+    const hp=Math.ceil(volley*30);
+    return {id,hero,guard:true,fought:0,checkpoint:10,x:home.x+r*Math.cos(a),y:home.y+r*Math.sin(a),hp,max:hp,
       attack:1.5+id*.24,face:-Math.sign(Math.cos(a)),level:area+1,rank:area+1,hit:0,slow:0,pose:0};
   })};
   Object.assign(player,home);resetFight();hud();drawMap();gameSound('fire');
-  note('赤焰試煉 · 每名隨扈考一題時鐘，擊敗可得 '+baseXP(area+1)+' 經驗。');
-  speakText('點選隨扈，答對時鐘再攻擊。打敗隨扈就能獲得經驗！');
+  note('每名敵人打 30 秒，每 10 秒讀一次時鐘。擊敗可得 '+baseXP(area+1)+' 經驗。');
+  speakText('每十秒讀一次時鐘，答對才能繼續攻擊！');
 }
 function exitTrial(reason){
   if(!trial)return;
@@ -493,6 +493,7 @@ function drawGuard(e){
   sprite(roster[e.hero],e.pose>.22?1:e.pose>0?2:0,e.x+e.face*10*Math.sin(e.pose*Math.PI/.42)*(e.pose>0),e.y-(e.hit?5:0),62,e.face,ctx,e.walk&&e.pose<=0);
   ctx.fillStyle='#300e21';ctx.fillRect(e.x-22,e.y-72,44,7);
   ctx.fillStyle='#ff4657';ctx.fillRect(e.x-21,e.y-71,42*e.hp/e.max,5);
+  if(e===target)label('剩 '+Math.ceil(30-e.fought)+' 秒',e.x,e.y-80,'#fff49d','bold 16px system-ui');
   drawEnemySkills(e,62);
 }
 function guardTurn(e,dt){
@@ -508,7 +509,8 @@ function guardTurn(e,dt){
   e.face=player.x>=e.x?1:-1;
   if(distance(e,player)<=reach+8&&e.attack<=0){
     e.pose=.42;e.attack=1.8+hero.cooldown;
-    const damage=Math.max(5,Math.round((hero.power+24)*(1+area*.2))-armorBonus('defense'));
+    // Ten enemies can attack throughout a five-minute trial.
+    const damage=Math.max(1,Math.round(((hero.power+24)*(1+area*.2)-armorBonus('defense'))/6));
     player.hp=Math.max(0,player.hp-damage);player.hit=.2;gameSound('hurt');
     trialHit(e,player,hero,damage,false);
   }
@@ -1186,7 +1188,7 @@ function askCombat(enemy){
       if(victim.hp>0){pendingBossAttack=null;target=victim;victim.answerApproved=true;victim.quizRemaining=victim.boss?10:victim.mini?15:0;if(victim.guard){
         destination=null;
         companions.forEach((c,i)=>{c.cooldown=Math.max(c.cooldown||0,.25+i*.085);});
-      }else if(distance(player,victim)<=stats().reach)strike(victim,stats());if(!victim.guard||victim.hp>0)note(victim.quizRemaining?'答對了！繼續攻擊，'+victim.quizRemaining+' 秒後再讀時鐘。':'答對了！持續攻擊這隻怪物。');}
+      }else if(distance(player,victim)<=stats().reach)strike(victim,stats());if(victim.guard)note(victim.checkpoint===30?'答對了！最後 10 秒，加油！':'答對了！再打 10 秒就要讀時鐘。');else note(victim.quizRemaining?'答對了！繼續攻擊，'+victim.quizRemaining+' 秒後再讀時鐘。':'答對了！持續攻擊這隻怪物。');}
     };
     $('mathAnswers').append(button);
   });
@@ -1602,6 +1604,18 @@ function collectItem(key){
   save();hud();
 }
 function modalOpen(){return $("clockPause").open||$('rosterDialog').open||$('itemDialog').open||$('zoneDialog').open||$('mathDialog').open||$('stageVictory').open;}
+function advanceTrialFight(e,dt){
+  e.fought=Math.min(e.checkpoint,e.fought+dt);
+  if(e.checkpoint-e.fought<1e-7)e.fought=e.checkpoint;
+  // Keep the health bar in step with combat time across different party sizes.
+  e.hp=Math.ceil(e.max*(30-e.fought)/30);
+  if(e.fought<e.checkpoint)return false;
+  if(e.fought===30){defeat(e);return false;}
+  e.checkpoint+=10;
+  e.answerApproved=false;
+  askCombat(e);
+  return true;
+}
 function tick(dt){
   if(sharedRun&&!linkKey)return;
   if(player&&communal()){
@@ -1650,6 +1664,10 @@ function tick(dt){
     }else {const spot=escortSpot(index);ally.walk=move(ally,spot.x,spot.y,dt*195,true);}
   });
   if(target?.hp>0&&target.answerApproved)attackEscorts(target);
+  if(target?.guard&&target.answerApproved&&target.hp>0){
+    const engaged=distance(player,target)<=data.reach||companions.some(c=>distance(c,target)<=Math.max(105,roster[c.hero].range)+25);
+    if(engaged&&advanceTrialFight(target,dt))return;
+  }
   for(const enemy of enemiesHere()){
     if(enemy.hp<=0)continue;
     for(const status of ['shock','drain','combo','snipe'])enemy[status]=Math.max(0,(enemy[status]||0)-dt);
@@ -2581,7 +2599,7 @@ function loadRestTimer(fallback=false){
 let queue=[],packet=null,sequence=0,synced=-1,sharedRun=false,failures=0;
 function communal(){return synced===area&&!!linkKey}
 function damageMob(e,n){
- if(e.guard){e.hp=Math.max(0,e.hp-n);return;}
+ if(e.guard)return; // Trial health is resolved once per active combat frame.
  if(!communal()){if(!sharedRun)e.hp-=n;return}
  const event=queue.find(a=>a[0]==='h'&&a[1]===e.id);
  if(event)event[3]+=Math.round(n);
